@@ -5,7 +5,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 |---|---|---|---|---|
 | M00 | Done (read-only diagnostics) | Not performed | 42ecb8d pushed to origin/develop | Brand assets missing (see M00) |
 | M01 | analyze/test/debug APK pass (provisional, host only) | Not performed | See M01 entry | None |
-| M02 | Not started | Not performed | None | Blocked: C1 SVG assets and color-tokens.json missing from repo |
+| M02 | analyze/test/debug APK pass (host only) | Not performed | See M02 entry | None (device launcher/splash checks pending) |
 | M03 | Not started | Not performed | None | — |
 | M04 | Not started | Not performed | None | — |
 | M05 | Not started | Not performed | None | — |
@@ -72,3 +72,15 @@ Alternatively, owner may confirm in writing that Manrope-based wordmark and hand
 
 ### Next action when unblocked
 Place assets under `02_Branding_and_Assets/`, then resume at M02 (Manrope download from official source with OFL, theme/tokens, launcher icon + splash, widget/contrast tests, debug build), then continue M03–M11 per master prompt. Device-only checks remain NOT PERFORMED until a physical phone is connected.
+
+## 2026-12-24 — M02 branding, theme and design system
+
+Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Assets/`: `color-tokens.json`, `logos/` (SVG + PNG), `android/` (icon-master + adaptive foreground/background/monochrome SVG and PNG exports), `previews/`. No approved logo was redrawn or replaced.
+
+- Manrope fetched from official Google Fonts repository with OFL 1.1 license: `assets/fonts/Manrope-Variable.ttf`, `assets/licenses/Manrope-OFL.txt` (bundled, no runtime font download).
+- Implemented approved tokens (`app_colors.dart`), English strings (`app_strings.dart`), spacing/radius/size tokens (`app_dimens.dart`), Manrope typography (`app_typography.dart`), Material 3 light/dark themes with component theming and light/dark/system support (`app_theme.dart`), reusable brand widgets.
+- Android adaptive/legacy icons generated from the supplied PNG layers (no redraw); native splash light `#F8F7FC` / dark `#19182B` with centered primary icon; Android 12+ splash attributes in `values-v31`/`values-night-v31`; backup excluded in manifest + rules.
+- Approved dependencies added and locked: sqflite 2.4.8, image_picker 1.2.4, image_picker_android 0.8.13+26, path_provider 2.1.7, path 1.9.1, google_mlkit_text_recognition 1.0.3, share_plus 13.3.1.
+- Host checks: `flutter analyze` exit 0 ("No issues found!"); `flutter test` exit 0 (14 tests); `flutter build apk --debug` exit 0 (`app-debug.apk`). First build failed on `android:postSplashScreenTheme`; the invalid attribute was removed and the rebuild passed.
+- Physical device: launcher masks, themed icons, native splash and device accessibility checks NOT PERFORMED (no device detected). M02 is provisional.
+- Report: `07_Testing_and_QA/TEST_REPORTS/M02_TEST_REPORT.md`.

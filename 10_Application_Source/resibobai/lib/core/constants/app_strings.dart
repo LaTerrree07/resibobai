@@ -1,0 +1,136 @@
+/// Approved English copy from BRAND_GUIDELINES.md §6 and
+/// UI_UX_SPECIFICATION.md §7. The brand name and tagline are the only
+/// non-English strings.
+abstract final class AppStrings {
+  static const String appName = 'ResiboBai';
+  static const String tagline = 'Naay resibo, walay lusot.';
+
+  // Home.
+  static const String homeHeadline = 'Find what matters.';
+  static const String homeSubtitle = 'Your screenshots, organized and searchable.';
+  static const String importScreenshots = 'Import screenshots';
+  static const String recentSection = 'Recently added';
+  static const String viewAll = 'View all';
+
+  // Search.
+  static const String searchHint = 'Search your screenshots';
+  static const String searchEmpty = 'Search for words inside your screenshots.';
+  static const String noResultsHeadline = 'No matching screenshots found.';
+  static const String noResultsHint = 'Try another keyword or clear your filters.';
+  static const String searchPendingNote =
+      'Some screenshots are still waiting for text recognition and are not searchable yet.';
+
+  // Library.
+  static const String libraryTitle = 'Library';
+  static const String emptyLibrary = 'Your library is empty.';
+  static const String emptyLibraryHint = 'Import screenshots to get started.';
+  static const String emptyCategory = 'No screenshots in this category.';
+  static const String allCategories = 'All';
+
+  // Import.
+  static const String importSuccess = 'Screenshots imported successfully.';
+  static const String partialImport = 'Some screenshots need attention.';
+  static const String reviewFailedItems = 'Review failed items';
+  static const String notEnoughStorage = 'Not enough storage.';
+  static const String freeUpSpace = 'Free up space and try again.';
+  static const String importFailure = 'Could not import this image.';
+
+  // OCR.
+  static const String ocrInProgress = 'Recognizing text…';
+  static const String ocrComplete = 'Text recognized.';
+  static const String noReadableText = 'No readable text detected.';
+  static const String noReadableTextHint =
+      'No readable text detected. Your image is still saved.';
+  static const String ocrPending = 'Waiting for text recognition.';
+  static const String ocrError = 'Text recognition failed.';
+  static const String retryOcr = 'Retry text recognition';
+  static const String ocrInfo =
+      'Text recognition runs on this device using the bundled Latin model. '
+      'It works without an internet connection. Results can be inaccurate.';
+
+  // Actions and feedback.
+  static const String copyText = 'Copy extracted text';
+  static const String textCopied = 'Text copied.';
+  static const String share = 'Share';
+  static const String delete = 'Delete';
+  static const String cancel = 'Cancel';
+  static const String retry = 'Retry';
+  static const String saveCategory = 'Save category';
+  static const String changeCategory = 'Change category';
+  static const String deleteTitle = 'Delete this screenshot?';
+  static const String genericError = 'Something went wrong.';
+  static const String offlineNote = 'Available offline.';
+
+  // Details.
+  static const String detailsTitle = 'Screenshot details';
+  static const String imageUnavailable = 'Image unavailable.';
+  static const String backToLibrary = 'Back to library';
+  static const String recognizedText = 'Recognized text';
+  static const String importedOn = 'Imported';
+
+  // Library / filters.
+  static const String sortNewest = 'Newest first';
+  static const String sortOldest = 'Oldest first';
+  static const String gridView = 'Grid view';
+  static const String listView = 'List view';
+  static const String sortBy = 'Sort';
+
+  // Settings.
+  static const String settings = 'Settings';
+  static const String theme = 'Theme';
+  static const String themeLight = 'Light';
+  static const String themeDark = 'Dark';
+  static const String themeSystem = 'System';
+  static const String storagePrivacy = 'Storage and privacy';
+  static const String ocrInformation = 'Text recognition';
+  static const String about = 'About';
+  static const String licenses = 'Open source licenses';
+
+  // Onboarding.
+  static const String onboarding1Title = 'A home for your screenshots.';
+  static const String onboarding1Body =
+      'Organize your screenshots without endless gallery scrolling.';
+  static const String onboarding2Title = 'Find what matters.';
+  static const String onboarding2Body =
+      'Search for words inside screenshots using on-device text recognition.';
+  static const String onboarding3Title = 'Your data stays yours.';
+  static const String onboarding3Body =
+      'Core features are designed to use local storage and on-device '
+      'recognition without an account or cloud upload.';
+  static const String next = 'Next';
+  static const String skip = 'Skip';
+  static const String getStarted = 'Get started';
+
+  // Preferences keys.
+  static const String keyThemeMode = 'theme_mode';
+  static const String keyOnboardingCompleted = 'onboarding_completed';
+  static const String keyLibraryViewMode = 'library_view_mode';
+  static const String keyLibrarySortOrder = 'library_sort_order';
+
+  // Privacy text (matches verified implementation).
+  static const String privacySummary =
+      'ResiboBai keeps its archive in this app\'s private storage. '
+      'Screenshots you import are copied into the app archive. '
+      'Text recognition runs on this device. Core features do not need an account.';
+  static const String privacyPermissions =
+      'ResiboBai uses the Android system photo picker. It does not request '
+      'broad access to your gallery, camera, microphone, location or contacts.';
+  static const String privacyDeletion =
+      'Deleting a screenshot removes the app-managed copy, its recognized text '
+      'and its archive details. The original image in your gallery is not changed. '
+      'Deletion cannot be undone in the app.';
+  static const String privacyUninstall =
+      'Clearing app data or uninstalling ResiboBai removes the local archive. '
+      'ResiboBai has no backup or restore feature.';
+  static const String privacyBackup =
+      'App backup is disabled in the Android manifest, and backup and '
+      'device-transfer rules exclude app data. Manufacturer backup tools may '
+      'behave differently.';
+  static const String privacyNetwork =
+      'Core features work offline. The bundled text recognition library may '
+      'record operational metrics. No screenshots are sent to a cloud service by ResiboBai.';
+
+  static const String aboutDescription =
+      'An offline-first screenshot organizer. Less scrolling. More finding.';
+  static const String appVersion = '0.1.0 (build 1)';
+}
