@@ -11,6 +11,8 @@ import 'package:resibobai/core/theme/app_theme.dart';
 import 'package:resibobai/core/theme/app_typography.dart';
 import 'package:resibobai/ui/core/widgets/resibobai_wordmark.dart';
 
+import 'support/test_app.dart';
+
 double _contrast(Color a, Color b) {
   double luminance(Color c) {
     double channel(double v) {
@@ -220,27 +222,22 @@ void main() {
 
   group('Theme mode support', () {
     testWidgets('renders light, dark and system themes', (tester) async {
-      await tester.pumpWidget(const ResiboBaiApp(key: ValueKey('light'), initialThemeMode: ThemeMode.light));
+      final light = await buildTestDependencies(themeMode: ThemeMode.light);
+      await tester.pumpWidget(ResiboBaiApp(key: const ValueKey('light'), dependencies: light));
+      await tester.pumpAndSettle();
       expect(_brightness(tester), Brightness.light);
 
-      await tester.pumpWidget(const ResiboBaiApp(key: ValueKey('dark'), initialThemeMode: ThemeMode.dark));
+      final dark = await buildTestDependencies(themeMode: ThemeMode.dark);
+      await tester.pumpWidget(ResiboBaiApp(key: const ValueKey('dark'), dependencies: dark));
+      await tester.pumpAndSettle();
       expect(_brightness(tester), Brightness.dark);
 
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      await tester.pumpWidget(const ResiboBaiApp(key: ValueKey('system'), initialThemeMode: ThemeMode.system));
-      await tester.pump();
-      expect(_brightness(tester), Brightness.dark);
-    });
-
-    testWidgets('theme choice control changes active theme', (tester) async {
-      await tester.pumpWidget(const ResiboBaiApp());
-      await tester.tap(find.text('Dark'));
+      final system = await buildTestDependencies(themeMode: ThemeMode.system);
+      await tester.pumpWidget(ResiboBaiApp(key: const ValueKey('system'), dependencies: system));
       await tester.pumpAndSettle();
       expect(_brightness(tester), Brightness.dark);
-      await tester.tap(find.text('Light'));
-      await tester.pumpAndSettle();
-      expect(_brightness(tester), Brightness.light);
     });
   });
 

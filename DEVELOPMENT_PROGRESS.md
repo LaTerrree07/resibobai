@@ -6,7 +6,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M00 | Done (read-only diagnostics) | Not performed | 42ecb8d pushed to origin/develop | Brand assets missing (see M00) |
 | M01 | analyze/test/debug APK pass (provisional, host only) | Not performed | See M01 entry | None |
 | M02 | analyze/test/debug APK pass (host only) | Not performed | See M02 entry | None (device launcher/splash checks pending) |
-| M03 | Not started | Not performed | None | — |
+| M03 | analyze/test/debug APK pass (host only) | Not performed | See M03 entry | None (settings persistence completed in M04) |
 | M04 | Not started | Not performed | None | — |
 | M05 | Not started | Not performed | None | — |
 | M06 | Not started | Not performed | None | — |
@@ -84,3 +84,11 @@ Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Ass
 - Host checks: `flutter analyze` exit 0 ("No issues found!"); `flutter test` exit 0 (14 tests); `flutter build apk --debug` exit 0 (`app-debug.apk`). First build failed on `android:postSplashScreenTheme`; the invalid attribute was removed and the rebuild passed.
 - Physical device: launcher masks, themed icons, native splash and device accessibility checks NOT PERFORMED (no device detected). M02 is provisional.
 - Report: `07_Testing_and_QA/TEST_REPORTS/M02_TEST_REPORT.md`.
+
+## 2026-12-24 — M03 application shell and onboarding
+
+- Implemented root routing between skippable three-page onboarding and the Home/Library/Search shell (IndexedStack, labelled NavigationBar), Settings from Home, shared widgets (`app_widgets`, `app_search_field`), models/enums, `SettingsController`, temporary session settings store, and honest empty states. Import is disabled until M05.
+- Android system Photo Picker configured in `main.dart` via `ImagePickerAndroid.useAndroidPhotoPicker = true`. Added direct `image_picker_platform_interface` ^2.11.2 (already transitive of approved image_picker) to access the platform instance.
+- Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (26 tests); `flutter build apk --debug` exit 0.
+- Device checks (onboarding, Back, screen reader, large font): NOT PERFORMED (no device).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M03_TEST_REPORT.md`.

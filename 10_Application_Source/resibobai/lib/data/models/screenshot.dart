@@ -1,0 +1,120 @@
+import 'app_enums.dart';
+import 'settings_models.dart';
+
+/// Screenshot row from the `screenshots` table. Dates are UTC.
+class Screenshot {
+  const Screenshot({
+    required this.id,
+    required this.imagePath,
+    required this.originalFilename,
+    required this.categoryId,
+    required this.categorySource,
+    required this.ocrText,
+    required this.searchText,
+    required this.ocrStatus,
+    required this.ocrErrorCode,
+    required this.ocrAttempts,
+    required this.importedAt,
+    required this.updatedAt,
+    required this.fileSizeBytes,
+    required this.lifecycleStatus,
+    required this.searchFilename,
+  });
+
+  final int id;
+
+  /// App-generated relative path inside the private archive (`images/...`).
+  final String imagePath;
+  final String originalFilename;
+  final int categoryId;
+  final CategorySource categorySource;
+
+  /// Original recognized text. Displayed and copied unchanged.
+  final String ocrText;
+
+  /// Normalized recognized text used only for search and classification.
+  final String searchText;
+  final OcrStatus ocrStatus;
+  final String? ocrErrorCode;
+  final int ocrAttempts;
+  final DateTime importedAt;
+  final DateTime updatedAt;
+  final int fileSizeBytes;
+  final LifecycleStatus lifecycleStatus;
+
+  /// Normalized original filename used for filename search.
+  final String searchFilename;
+
+  String get categoryName => Category.nameForId(categoryId);
+
+  Screenshot copyWith({
+    int? id,
+    String? imagePath,
+    String? originalFilename,
+    int? categoryId,
+    CategorySource? categorySource,
+    String? ocrText,
+    String? searchText,
+    OcrStatus? ocrStatus,
+    String? ocrErrorCode,
+    bool clearOcrErrorCode = false,
+    int? ocrAttempts,
+    DateTime? importedAt,
+    DateTime? updatedAt,
+    int? fileSizeBytes,
+    LifecycleStatus? lifecycleStatus,
+    String? searchFilename,
+  }) {
+    return Screenshot(
+      id: id ?? this.id,
+      imagePath: imagePath ?? this.imagePath,
+      originalFilename: originalFilename ?? this.originalFilename,
+      categoryId: categoryId ?? this.categoryId,
+      categorySource: categorySource ?? this.categorySource,
+      ocrText: ocrText ?? this.ocrText,
+      searchText: searchText ?? this.searchText,
+      ocrStatus: ocrStatus ?? this.ocrStatus,
+      ocrErrorCode: clearOcrErrorCode
+          ? null
+          : (ocrErrorCode ?? this.ocrErrorCode),
+      ocrAttempts: ocrAttempts ?? this.ocrAttempts,
+      importedAt: importedAt ?? this.importedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      lifecycleStatus: lifecycleStatus ?? this.lifecycleStatus,
+      searchFilename: searchFilename ?? this.searchFilename,
+    );
+  }
+}
+
+/// Real OCR status totals for ready records.
+class OcrStatusCounts {
+  const OcrStatusCounts({
+    this.total = 0,
+    this.pending = 0,
+    this.processing = 0,
+    this.recognized = 0,
+    this.noText = 0,
+    this.failed = 0,
+  });
+
+  final int total;
+  final int pending;
+  final int processing;
+  final int recognized;
+  final int noText;
+  final int failed;
+
+  int get waiting => pending + processing;
+  bool get hasFailed => failed > 0;
+  bool get hasPendingWork => waiting > 0;
+
+  static const OcrStatusCounts empty = OcrStatusCounts();
+}
+
+class CategoryCount {
+  const CategoryCount({required this.categoryId, required this.count});
+
+  final int categoryId;
+  final int count;
+}

@@ -4,6 +4,8 @@ import 'package:resibobai/app/app.dart';
 import 'package:resibobai/core/theme/app_theme.dart';
 import 'package:resibobai/ui/core/widgets/app_widgets.dart';
 
+import 'support/test_app.dart';
+
 void main() {
   testWidgets('primary button meets 48 dp touch target', (tester) async {
     await tester.pumpWidget(
@@ -40,12 +42,10 @@ void main() {
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-        child: const ResiboBaiApp(),
-      ),
-    );
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final deps = await buildTestDependencies(onboardingCompleted: false);
+    await tester.pumpWidget(ResiboBaiApp(dependencies: deps));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
