@@ -3,9 +3,9 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 
 | Milestone | Host/build status | Physical QA | Commit/push | Blocker |
 |---|---|---|---|---|
-| M00 | Done (read-only diagnostics) | Not performed | Pending commit | Brand assets missing (see below) |
-| M01 | Not started | Not performed | None | — |
-| M02 | Not started | Not performed | None | Blocked: C1 SVG assets and color-tokens.json missing |
+| M00 | Done (read-only diagnostics) | Not performed | 42ecb8d pushed to origin/develop | Brand assets missing (see M00) |
+| M01 | analyze/test/debug APK pass (provisional, host only) | Not performed | See M01 entry | None |
+| M02 | Not started | Not performed | None | Blocked: C1 SVG assets and color-tokens.json missing from repo |
 | M03 | Not started | Not performed | None | — |
 | M04 | Not started | Not performed | None | — |
 | M05 | Not started | Not performed | None | — |
@@ -42,5 +42,33 @@ No project edits were made during diagnostics (only this progress file was updat
 - Java/Gradle: template (Gradle 9.3.1 / AGP 9.1.0) matches installed Java 25 JBR; actual debug build to be verified in M01.
 - No P0 issues found in repo state; working tree clean before M00 report.
 
-### Next action
-Run M01 (Android project foundation) with host gates `flutter analyze`, `flutter test`, `flutter build apk --debug`. Then stop at M02 blocker and request the missing C1 SVG assets + color-tokens.json from the owner. Physical-device checks remain NOT PERFORMED.
+M00 commit/push: `42ecb8d docs(m00): record read-only preflight report` pushed to `origin/develop` (9a88f31..42ecb8d).
+
+## 2026-12-24 — M01 Android project foundation
+
+Commands and results (working dir `10_Application_Source/resibobai`):
+- `C:/dev/flutter/bin/flutter.bat create --no-pub --platforms=android --org com.resibobai --project-name resibobai 10_Application_Source/resibobai` → 35 files written. No nested `.git` created (verified: `.git` absent).
+- Removed template counter demo and generated IDE files (`.idea/`, `*.iml`). Removed template `README.md` from app folder.
+- `pubspec.yaml`: name `resibobai`, description set, `version: 0.1.0+1`, removed unapproved `cupertino_icons`; kept `flutter_lints ^6.0.0` dev dependency. No runtime dependencies added yet.
+- Android: `namespace` and `applicationId` = `com.resibobai.app`; `minSdk = 24`; MainActivity moved to `kotlin/com/resibobai/app/MainActivity.kt` (package `com.resibobai.app`); manifest label `ResiboBai`. Toolchain left at template defaults (Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0, compileSdk/targetSdk from Flutter = 36, NDK 28.2.13676358). No global SDK/JDK/PATH changes.
+- Code: `lib/main.dart` + `lib/app/app.dart` minimal real `ResiboBaiApp` shell (MaterialApp, title ResiboBai, brand name on screen); `test/widget_test.dart` smoke test.
+- `flutter pub get` → exit 0 (26 dependencies resolved; `pubspec.lock` committed). Note: `flutter_lints`/`lints` are dev-only analyzer lints from template; no runtime packages.
+- `flutter analyze` → "No issues found!", exit 0.
+- `flutter test` → "All tests passed!" (1 test), exit 0.
+- `flutter build apk --debug` → "√ Built build\app\outputs\flutter-apk\app-debug.apk", exit 0 (63.9s; Gradle 9.3.1 wrapper downloaded by Gradle; warnings about restricted `java.lang.System::load` native access are non-fatal). APK is debug-signed only, not committed, not distributed.
+- Host gates passed. Physical phone checks NOT PERFORMED (no device detected). M01 is provisional, not device-verified.
+
+Files added: `10_Application_Source/resibobai/` (Flutter Android-only project: .gitignore, .metadata, analysis_options.yaml, pubspec.yaml, pubspec.lock, lib/main.dart, lib/app/app.dart, test/widget_test.dart, android/ project files excluding ignored local.properties/build/.dart_tool/gradle wrapper jar+scripts).
+Test report: `07_Testing_and_QA/TEST_REPORTS/M01_TEST_REPORT.md`.
+
+## 2026-12-24 — Stop at M02 (missing approved brand assets)
+
+M02 scope requires the actual C1 SVG assets and `color-tokens.json` for the launcher icon (adaptive/legacy), native splash, and visual tokens. The repo contains only `02_Branding_and_Assets/BRAND_GUIDELINES.md` (confirmed also on `origin/main`). Both `origin/develop` and `origin/main` have no SVG/color-tokens/font files (`git ls-files` for svg/color-token/ttf/otf returned none outside synthetic test PNGs). BRAND_GUIDELINES.md §2/§7 explicitly forbids redrawing or substituting the approved SVGs and tokens. Manrope font + OFL can be fetched from official Google Fonts at M02, but the logo assets cannot be invented. Per AGENTS/MASTER_EXECUTION_PROMPT ("missing essential dependency" / "do not bypass it"), work stops here.
+
+### Required from owner to unblock M02
+1. `02_Branding_and_Assets/color-tokens.json` (exact token file referenced by BRAND_GUIDELINES.md §3 and UI spec §2).
+2. C1 SVG sources: `icon-master.svg`, `adaptive-foreground.svg`, `adaptive-background.svg`, `adaptive-monochrome.svg` (and their 1024/512/432 px PNG exports and `previews/` if available), as described in BRAND_GUIDELINES.md §2/§5.
+Alternatively, owner may confirm in writing that Manrope-based wordmark and hand-recreated C1 geometry from the written spec percentages is acceptable — not assumed here.
+
+### Next action when unblocked
+Place assets under `02_Branding_and_Assets/`, then resume at M02 (Manrope download from official source with OFL, theme/tokens, launcher icon + splash, widget/contrast tests, debug build), then continue M03–M11 per master prompt. Device-only checks remain NOT PERFORMED until a physical phone is connected.
