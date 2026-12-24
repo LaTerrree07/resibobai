@@ -7,7 +7,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M01 | analyze/test/debug APK pass (provisional, host only) | Not performed | See M01 entry | None |
 | M02 | analyze/test/debug APK pass (host only) | Not performed | See M02 entry | None (device launcher/splash checks pending) |
 | M03 | analyze/test/debug APK pass (host only) | Not performed | See M03 entry | None (settings persistence completed in M04) |
-| M04 | Not started | Not performed | None | — |
+| M04 | analyze/test/debug APK pass (host only; DB integration pending device) | Not performed | See M04 entry | Device DB tests pending |
 | M05 | Not started | Not performed | None | — |
 | M06 | Not started | Not performed | None | — |
 | M07 | Not started | Not performed | None | — |
@@ -92,3 +92,12 @@ Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Ass
 - Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (26 tests); `flutter build apk --debug` exit 0.
 - Device checks (onboarding, Back, screen reader, large font): NOT PERFORMED (no device).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M03_TEST_REPORT.md`.
+
+## 2026-12-24 — M04 SQLite foundation and persisted settings
+
+- Added `ResiboDatabase` (sqflite) with schema v1: `screenshots` (exact columns/CHECKs, FK, derived `search_filename` in fresh v1), `categories` seeds 1–6, `app_settings` seeds, indexes on category_id/imported_at/ocr_status. `PRAGMA foreign_keys = ON`; versioned non-destructive migration hook; UTC milliseconds; relative paths.
+- Repository contracts (`ScreenshotRepository`, `SettingsRepository`) implemented by `ResiboDatabase`; OCR transitions preserve prior text on failure, complete/no-text update category only when automatic, manual override persisted; search uses bound `instr` on separately normalized OCR/filename; browse queries return lightweight projection without OCR text.
+- `main.dart` opens SQLite and loads persisted settings; temporary M03 session store removed. Host tests use fakes (`test/support/`).
+- Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (29 tests); `flutter build apk --debug` exit 0.
+- Device/DB integration tests (real sqflite schema/seeds/queries, restart persistence): NOT PERFORMED (no device; no unapproved sqflite ffi package added).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M04_TEST_REPORT.md`.

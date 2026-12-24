@@ -1,0 +1,668 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../../core/utils/text_normalizer.dart';
+import '../models/app_enums.dart';
+import '../models/screenshot.dart';
+import '../models/settings_models.dart';
+import '../repositories/screenshot_repository.dart';
+import '../repositories/settings_repository.dart';
+
+/// SQLite schema v1 for `resibobai.db`. Also implements settings storage.
+///
+/// Design choices recorded for M04:
+/// - Added derived `search_filename` column in fresh v1 so filename search
+///   uses bound `instr` on a Dart-normalized value (no ASCII-only SQLite
+///   `lower()`).
+/// - Times stored as UTC Unix milliseconds. Archive paths are relative
+///   (`images/...`). Image bytes are never stored in the database.
+/// - Migrations are versioned; no destructive reset is ever performed.
+class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
+  ResiboDatabase({this.databasePathOverride});
+
+  static const String databaseName = 'resibobai.db';
+  static const int schemaVersion = 1;
+  static const String _screenshots = 'screenshots';
+  static const String _categories = 'categories';
+  static const String _settings = 'app_settings';
+
+  final String? databasePathOverride;
+  Database? _database;
+
+  Database get _db {
+    final Database? db = _database;
+    if (db == null) {
+      throw StateError('Database is not open');
+    }
+    return db;
+  }
+
+  Future<void> open() async {
+    if (_database != null) return;
+    final String path =
+        databasePathOverride ?? p.join(await getDatabasesPath(), databaseName);
+    _database = await openDatabase(
+      path,
+      version: schemaVersion,
+      onConfigure: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+      },
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+    );
+  }
+
+  Future<void> close() async {
+    await _database?.close();
+    _database = null;
+  }
+
+  Future<void> _onCreate(Database db, int version) async {
+    final Batch batch = db.batch();
+    batch.execute('''
+      CREATE TABLE $_categories (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        sort_order INTEGER NOT NULL
+      )
+    ''');
+    batch.execute('''
+      CREATE TABLE $_screenshots (
+        id INTEGER PRIMARY KEY,
+        image_path TEXT NOT NULL UNIQUE,
+        original_filename TEXT NOT NULL,
+        category_id INTEGER NOT NULL DEFAULT 6
+          REFERENCES $_categories(id),
+        category_source TEXT NOT NULL DEFAULT 'automatic'
+          CHECK (category_source IN ('automatic', 'manual')),
+        ocr_text TEXT NOT NULL DEFAULT '',
+        search_text TEXT NOT NULL DEFAULT '',
+        search_filename TEXT NOT NULL DEFAULT '',
+        ocr_status TEXT NOT NULL DEFAULT 'pending'
+          CHECK (ocr_status IN ('pending', 'processing', 'recognized', 'no_text', 'failed')),
+        ocr_error_code TEXT,
+        ocr_attempts INTEGER NOT NULL DEFAULT 0 CHECK (ocr_attempts >= 0),
+        imported_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        file_size_bytes INTEGER NOT NULL DEFAULT 0 CHECK (file_size_bytes >= 0),
+        lifecycle_status TEXT NOT NULL
+          CHECK (lifecycle_status IN ('importing', 'ready', 'deleting'))
+      )
+    ''');
+    batch.execute('''
+      CREATE TABLE $_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+    batch.execute(
+      'CREATE INDEX idx_screenshots_category_id ON $_screenshots(category_id)',
+    );
+    batch.execute(
+      'CREATE INDEX idx_screenshots_imported_at ON $_screenshots(imported_at)',
+    );
+    batch.execute(
+      'CREATE INDEX idx_screenshots_ocr_status ON $_screenshots(ocr_status)',
+    );
+    for (final Category category in Category.seeds) {
+      batch.insert(_categories, <String, Object?>{
+        'id': category.id,
+        'name': category.name,
+        'sort_order': category.sortOrder,
+      });
+    }
+    const Map<String, String> defaultSettings = <String, String>{
+      'theme_mode': 'system',
+      'onboarding_completed': 'false',
+      'library_view_mode': 'grid',
+      'library_sort_order': 'newest_first',
+    };
+    for (final MapEntry<String, String> entry in defaultSettings.entries) {
+      batch.insert(_settings, <String, Object?>{
+        'key': entry.key,
+        'value': entry.value,
+      });
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    // Non-destructive versioned migrations go here. Never drop or reset user
+    // data on upgrade. Schema v1 is the initial version.
+  }
+
+  // ---------------------------------------------------------------------------
+  // SettingsRepository
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<String?> getValue(String key) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _settings,
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>[key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
+  }
+
+  @override
+  Future<void> setValue(String key, String value) async {
+    await _db.insert(
+      _settings,
+      <String, Object?>{'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Mapping
+  // ---------------------------------------------------------------------------
+
+  Screenshot _mapRow(Map<String, Object?> row) {
+    return Screenshot(
+      id: row['id'] as int,
+      imagePath: row['image_path'] as String,
+      originalFilename: row['original_filename'] as String,
+      categoryId: row['category_id'] as int,
+      categorySource: CategorySource.fromDb(row['category_source'] as String),
+      ocrText: (row['ocr_text'] as String?) ?? '',
+      searchText: (row['search_text'] as String?) ?? '',
+      ocrStatus: OcrStatus.fromDb(row['ocr_status'] as String),
+      ocrErrorCode: row['ocr_error_code'] as String?,
+      ocrAttempts: row['ocr_attempts'] as int,
+      importedAt: DateTime.fromMillisecondsSinceEpoch(
+        row['imported_at'] as int,
+        isUtc: true,
+      ),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(
+        row['updated_at'] as int,
+        isUtc: true,
+      ),
+      fileSizeBytes: row['file_size_bytes'] as int,
+      lifecycleStatus: LifecycleStatus.fromDb(row['lifecycle_status'] as String),
+      searchFilename: (row['search_filename'] as String?) ?? '',
+    );
+  }
+
+  static const String _summaryColumns =
+      'id, image_path, original_filename, category_id, category_source, '
+      "'' AS ocr_text, '' AS search_text, search_filename, ocr_status, "
+      'ocr_error_code, ocr_attempts, imported_at, updated_at, '
+      'file_size_bytes, lifecycle_status';
+
+  // ---------------------------------------------------------------------------
+  // Categories
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<Category>> categories() async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _categories,
+      orderBy: 'sort_order ASC, id ASC',
+    );
+    return rows
+        .map(
+          (r) => Category(
+            id: r['id'] as int,
+            name: r['name'] as String,
+            sortOrder: r['sort_order'] as int,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Import lifecycle
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<int> createImporting({
+    required String imagePath,
+    required String originalFilename,
+    required DateTime importedAt,
+  }) async {
+    final int ms = importedAt.toUtc().millisecondsSinceEpoch;
+    return _db.transaction<int>((txn) async {
+      return txn.insert(_screenshots, <String, Object?>{
+        'image_path': imagePath,
+        'original_filename': originalFilename,
+        'category_id': Category.othersId,
+        'category_source': CategorySource.automatic.dbValue,
+        'ocr_text': '',
+        'search_text': '',
+        'search_filename': normalizeFilename(originalFilename),
+        'ocr_status': OcrStatus.pending.dbValue,
+        'ocr_error_code': null,
+        'ocr_attempts': 0,
+        'imported_at': ms,
+        'updated_at': ms,
+        'file_size_bytes': 0,
+        'lifecycle_status': LifecycleStatus.importing.dbValue,
+      });
+    });
+  }
+
+  @override
+  Future<void> markReady(int id, int fileSizeBytes, DateTime updatedAt) async {
+    await _db.update(
+      _screenshots,
+      <String, Object?>{
+        'lifecycle_status': LifecycleStatus.ready.dbValue,
+        'ocr_status': OcrStatus.pending.dbValue,
+        'file_size_bytes': fileSizeBytes,
+        'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+      },
+      where: 'id = ? AND lifecycle_status = ?',
+      whereArgs: <Object?>[id, LifecycleStatus.importing.dbValue],
+    );
+  }
+
+  @override
+  Future<void> removeIncomplete(int id) async {
+    await _db.delete(
+      _screenshots,
+      where: 'id = ? AND lifecycle_status = ?',
+      whereArgs: <Object?>[id, LifecycleStatus.importing.dbValue],
+    );
+  }
+
+  @override
+  Future<List<Screenshot>> importingScreenshots() async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _screenshots,
+      where: 'lifecycle_status = ?',
+      whereArgs: <Object?>[LifecycleStatus.importing.dbValue],
+      orderBy: 'id ASC',
+    );
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
+  @override
+  Future<List<Screenshot>> deletingScreenshots() async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _screenshots,
+      where: 'lifecycle_status = ?',
+      whereArgs: <Object?>[LifecycleStatus.deleting.dbValue],
+      orderBy: 'id ASC',
+    );
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Queries
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<Screenshot?> getById(int id) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _screenshots,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return _mapRow(rows.first);
+  }
+
+  String _orderBy(LibrarySortOrder sort) => sort == LibrarySortOrder.newestFirst
+      ? 'imported_at DESC, id DESC'
+      : 'imported_at ASC, id ASC';
+
+  @override
+  Future<List<Screenshot>> readyScreenshots({
+    int? categoryId,
+    required LibrarySortOrder sort,
+    required int limit,
+    required int offset,
+  }) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _screenshots,
+      columns: _summaryColumns.split(',').map((s) => s.trim()).toList(),
+      where: categoryId == null
+          ? 'lifecycle_status = ?'
+          : 'lifecycle_status = ? AND category_id = ?',
+      whereArgs: categoryId == null
+          ? <Object?>[LifecycleStatus.ready.dbValue]
+          : <Object?>[LifecycleStatus.ready.dbValue, categoryId],
+      orderBy: _orderBy(sort),
+      limit: limit,
+      offset: offset,
+    );
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
+  @override
+  Future<int> countReady({int? categoryId}) async {
+    final String where = categoryId == null
+        ? 'lifecycle_status = ?'
+        : 'lifecycle_status = ? AND category_id = ?';
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT COUNT(*) AS c FROM $_screenshots WHERE $where',
+      <Object?>[
+        LifecycleStatus.ready.dbValue,
+        ?categoryId,
+      ],
+    );
+    return (rows.first['c'] as int?) ?? 0;
+  }
+
+  @override
+  Future<List<Screenshot>> searchReady({
+    required String normalizedQuery,
+    int? categoryId,
+    required LibrarySortOrder sort,
+    required int limit,
+    required int offset,
+  }) async {
+    final String categoryClause =
+        categoryId == null ? '' : 'AND category_id = ? ';
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT * FROM $_screenshots '
+      'WHERE lifecycle_status = ? '
+      '$categoryClause'
+      'AND (instr(search_text, ?) > 0 OR instr(search_filename, ?) > 0) '
+      'ORDER BY ${_orderBy(sort)} LIMIT ? OFFSET ?',
+      <Object?>[
+        LifecycleStatus.ready.dbValue,
+        ?categoryId,
+        normalizedQuery,
+        normalizedQuery,
+        limit,
+        offset,
+      ],
+    );
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
+  @override
+  Future<int> countSearchReady({
+    required String normalizedQuery,
+    int? categoryId,
+  }) async {
+    final String categoryClause =
+        categoryId == null ? '' : 'AND category_id = ? ';
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT COUNT(*) AS c FROM $_screenshots '
+      'WHERE lifecycle_status = ? '
+      '$categoryClause'
+      'AND (instr(search_text, ?) > 0 OR instr(search_filename, ?) > 0)',
+      <Object?>[
+        LifecycleStatus.ready.dbValue,
+        ?categoryId,
+        normalizedQuery,
+        normalizedQuery,
+      ],
+    );
+    return (rows.first['c'] as int?) ?? 0;
+  }
+
+  @override
+  Future<OcrStatusCounts> ocrStatusCounts() async {
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT '
+      'COUNT(*) AS total, '
+      "COALESCE(SUM(CASE WHEN ocr_status = 'pending' THEN 1 ELSE 0 END), 0) AS pending, "
+      "COALESCE(SUM(CASE WHEN ocr_status = 'processing' THEN 1 ELSE 0 END), 0) AS processing, "
+      "COALESCE(SUM(CASE WHEN ocr_status = 'recognized' THEN 1 ELSE 0 END), 0) AS recognized, "
+      "COALESCE(SUM(CASE WHEN ocr_status = 'no_text' THEN 1 ELSE 0 END), 0) AS no_text, "
+      "COALESCE(SUM(CASE WHEN ocr_status = 'failed' THEN 1 ELSE 0 END), 0) AS failed "
+      'FROM $_screenshots WHERE lifecycle_status = ?',
+      <Object?>[LifecycleStatus.ready.dbValue],
+    );
+    final Map<String, Object?> r = rows.first;
+    return OcrStatusCounts(
+      total: (r['total'] as int?) ?? 0,
+      pending: (r['pending'] as num?)?.toInt() ?? 0,
+      processing: (r['processing'] as num?)?.toInt() ?? 0,
+      recognized: (r['recognized'] as num?)?.toInt() ?? 0,
+      noText: (r['no_text'] as num?)?.toInt() ?? 0,
+      failed: (r['failed'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  @override
+  Future<List<CategoryCount>> categoryCounts() async {
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT category_id, COUNT(*) AS c FROM $_screenshots '
+      'WHERE lifecycle_status = ? GROUP BY category_id',
+      <Object?>[LifecycleStatus.ready.dbValue],
+    );
+    return rows
+        .map(
+          (r) => CategoryCount(
+            categoryId: r['category_id'] as int,
+            count: (r['c'] as int?) ?? 0,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<int> archiveBytesSum() async {
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT COALESCE(SUM(file_size_bytes), 0) AS total FROM $_screenshots '
+      'WHERE lifecycle_status = ?',
+      <Object?>[LifecycleStatus.ready.dbValue],
+    );
+    return (rows.first['total'] as num?)?.toInt() ?? 0;
+  }
+
+  // ---------------------------------------------------------------------------
+  // OCR queue transitions
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<Screenshot>> pendingOcr() async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _screenshots,
+      where: 'lifecycle_status = ? AND ocr_status = ?',
+      whereArgs: <Object?>[
+        LifecycleStatus.ready.dbValue,
+        OcrStatus.pending.dbValue,
+      ],
+      orderBy: 'imported_at ASC, id ASC',
+    );
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
+  @override
+  Future<int> resetInterruptedOcr(DateTime updatedAt) async {
+    return _db.update(
+      _screenshots,
+      <String, Object?>{
+        'ocr_status': OcrStatus.pending.dbValue,
+        'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+      },
+      where: 'lifecycle_status = ? AND ocr_status = ?',
+      whereArgs: <Object?>[
+        LifecycleStatus.ready.dbValue,
+        OcrStatus.processing.dbValue,
+      ],
+    );
+  }
+
+  @override
+  Future<bool> claimForOcr(int id, DateTime updatedAt) async {
+    final int count = await _db.rawUpdate(
+      'UPDATE $_screenshots SET ocr_status = ?, '
+      'ocr_attempts = ocr_attempts + 1, updated_at = ? '
+      'WHERE id = ? AND lifecycle_status = ? AND ocr_status = ?',
+      <Object?>[
+        OcrStatus.processing.dbValue,
+        updatedAt.toUtc().millisecondsSinceEpoch,
+        id,
+        LifecycleStatus.ready.dbValue,
+        OcrStatus.pending.dbValue,
+      ],
+    );
+    return count == 1;
+  }
+
+  @override
+  Future<bool> completeOcr({
+    required int id,
+    required String rawText,
+    required String normalizedText,
+    required int categoryId,
+    required DateTime updatedAt,
+  }) async {
+    final int ms = updatedAt.toUtc().millisecondsSinceEpoch;
+    return _db.transaction<bool>((txn) async {
+      final int updated = await txn.rawUpdate(
+        'UPDATE $_screenshots SET ocr_text = ?, search_text = ?, '
+        'ocr_status = ?, ocr_error_code = NULL, updated_at = ? '
+        'WHERE id = ? AND lifecycle_status = ? AND ocr_status = ?',
+        <Object?>[
+          rawText,
+          normalizedText,
+          OcrStatus.recognized.dbValue,
+          ms,
+          id,
+          LifecycleStatus.ready.dbValue,
+          OcrStatus.processing.dbValue,
+        ],
+      );
+      if (updated != 1) return false;
+      await txn.rawUpdate(
+        'UPDATE $_screenshots SET category_id = ? '
+        'WHERE id = ? AND category_source = ? AND lifecycle_status = ?',
+        <Object?>[
+          categoryId,
+          id,
+          CategorySource.automatic.dbValue,
+          LifecycleStatus.ready.dbValue,
+        ],
+      );
+      return true;
+    });
+  }
+
+  @override
+  Future<bool> completeOcrNoText({
+    required int id,
+    required int fallbackCategoryId,
+    required DateTime updatedAt,
+  }) async {
+    final int ms = updatedAt.toUtc().millisecondsSinceEpoch;
+    return _db.transaction<bool>((txn) async {
+      final int updated = await txn.rawUpdate(
+        'UPDATE $_screenshots SET ocr_text = \'\', search_text = \'\', '
+        'ocr_status = ?, ocr_error_code = NULL, updated_at = ? '
+        'WHERE id = ? AND lifecycle_status = ? AND ocr_status = ?',
+        <Object?>[
+          OcrStatus.noText.dbValue,
+          ms,
+          id,
+          LifecycleStatus.ready.dbValue,
+          OcrStatus.processing.dbValue,
+        ],
+      );
+      if (updated != 1) return false;
+      await txn.rawUpdate(
+        'UPDATE $_screenshots SET category_id = ? '
+        'WHERE id = ? AND category_source = ? AND lifecycle_status = ?',
+        <Object?>[
+          fallbackCategoryId,
+          id,
+          CategorySource.automatic.dbValue,
+          LifecycleStatus.ready.dbValue,
+        ],
+      );
+      return true;
+    });
+  }
+
+  @override
+  Future<bool> markOcrFailed({
+    required int id,
+    required String errorCode,
+    required DateTime updatedAt,
+  }) async {
+    final int count = await _db.update(
+      _screenshots,
+      <String, Object?>{
+        'ocr_status': OcrStatus.failed.dbValue,
+        'ocr_error_code': errorCode,
+        'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+      },
+      // Keeps existing ocr_text/search_text so previous recognized text stays
+      // visible and searchable after a failed retry.
+      where: 'id = ? AND lifecycle_status = ? AND ocr_status = ?',
+      whereArgs: <Object?>[
+        id,
+        LifecycleStatus.ready.dbValue,
+        OcrStatus.processing.dbValue,
+      ],
+    );
+    return count == 1;
+  }
+
+  @override
+  Future<bool> requeueFailedOcr(int id, DateTime updatedAt) async {
+    final int count = await _db.update(
+      _screenshots,
+      <String, Object?>{
+        'ocr_status': OcrStatus.pending.dbValue,
+        'ocr_error_code': null,
+        'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+      },
+      where: 'id = ? AND lifecycle_status = ? AND ocr_status = ?',
+      whereArgs: <Object?>[
+        id,
+        LifecycleStatus.ready.dbValue,
+        OcrStatus.failed.dbValue,
+      ],
+    );
+    return count == 1;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Category override and deletion
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<void> updateCategory(
+    int id,
+    int categoryId, {
+    required bool manual,
+    DateTime? updatedAt,
+  }) async {
+    await _db.transaction<void>((txn) async {
+      final int ms = (updatedAt ?? DateTime.now().toUtc()).millisecondsSinceEpoch;
+      await txn.update(
+        _screenshots,
+        <String, Object?>{
+          'category_id': categoryId,
+          'category_source':
+              (manual ? CategorySource.manual : CategorySource.automatic)
+                  .dbValue,
+          'updated_at': ms,
+        },
+        where: 'id = ? AND lifecycle_status = ?',
+        whereArgs: <Object?>[id, LifecycleStatus.ready.dbValue],
+      );
+    });
+  }
+
+  @override
+  Future<bool> markDeleting(int id, DateTime updatedAt) async {
+    final int count = await _db.update(
+      _screenshots,
+      <String, Object?>{
+        'lifecycle_status': LifecycleStatus.deleting.dbValue,
+        'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+      },
+      where: 'id = ? AND lifecycle_status = ?',
+      whereArgs: <Object?>[id, LifecycleStatus.ready.dbValue],
+    );
+    return count == 1;
+  }
+
+  @override
+  Future<void> removeRecord(int id) async {
+    await _db.delete(_screenshots, where: 'id = ?', whereArgs: <Object?>[id]);
+  }
+}

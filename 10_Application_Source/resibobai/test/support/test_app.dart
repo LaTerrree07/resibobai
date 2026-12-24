@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:resibobai/app/app_dependencies.dart';
 import 'package:resibobai/app/settings_controller.dart';
 import 'package:resibobai/core/constants/app_strings.dart';
+import 'package:resibobai/data/repositories/screenshot_repository.dart';
 import 'package:resibobai/data/repositories/settings_repository.dart';
+
+import 'fake_repository.dart';
 
 class FakeSettingsRepository implements SettingsRepository {
   FakeSettingsRepository([Map<String, String>? initial])
@@ -25,6 +28,8 @@ Future<AppDependencies> buildTestDependencies({
   bool onboardingCompleted = true,
   ThemeMode themeMode = ThemeMode.system,
   Map<String, String>? extraSettings,
+  FakeSettingsRepository? settingsRepository,
+  ScreenshotRepository? screenshots,
 }) async {
   final Map<String, String> values = <String, String>{
     AppStrings.keyOnboardingCompleted: onboardingCompleted ? 'true' : 'false',
@@ -36,8 +41,11 @@ Future<AppDependencies> buildTestDependencies({
     ...?extraSettings,
   };
   final SettingsController settings = SettingsController(
-    FakeSettingsRepository(values),
+    settingsRepository ?? FakeSettingsRepository(values),
   );
   await settings.load();
-  return AppDependencies(settings: settings);
+  return AppDependencies(
+    settings: settings,
+    screenshots: screenshots ?? FakeScreenshotRepository(),
+  );
 }

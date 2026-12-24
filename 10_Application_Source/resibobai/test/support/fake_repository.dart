@@ -1,0 +1,375 @@
+import 'package:resibobai/core/utils/text_normalizer.dart';
+import 'package:resibobai/data/models/app_enums.dart';
+import 'package:resibobai/data/models/screenshot.dart';
+import 'package:resibobai/data/models/settings_models.dart';
+import 'package:resibobai/data/repositories/screenshot_repository.dart';
+
+/// In-memory test double for [ScreenshotRepository]. Test use only; never
+/// wired into production. Mirrors the documented SQL behavior for filtering,
+/// sorting, literal substring search and conditional OCR updates.
+class FakeScreenshotRepository implements ScreenshotRepository {
+  FakeScreenshotRepository({List<Screenshot>? initial}) {
+    if (initial != null) {
+      for (final Screenshot s in initial) {
+        _rows.add(s);
+        if (s.id >= _nextId) _nextId = s.id + 1;
+      }
+    }
+  }
+
+  final List<Screenshot> _rows = <Screenshot>[];
+  int _nextId = 1;
+
+  List<Screenshot> get rows => List<Screenshot>.unmodifiable(_rows);
+
+  int _index(int id) => _rows.indexWhere((s) => s.id == id);
+
+  @override
+  Future<List<Category>> categories() async => Category.seeds;
+
+  @override
+  Future<Screenshot?> getById(int id) async {
+    final int i = _index(id);
+    return i < 0 ? null : _rows[i];
+  }
+
+  @override
+  Future<int> createImporting({
+    required String imagePath,
+    required String originalFilename,
+    required DateTime importedAt,
+  }) async {
+    final int id = _nextId++;
+    _rows.add(
+      Screenshot(
+        id: id,
+        imagePath: imagePath,
+        originalFilename: originalFilename,
+        categoryId: Category.othersId,
+        categorySource: CategorySource.automatic,
+        ocrText: '',
+        searchText: '',
+        ocrStatus: OcrStatus.pending,
+        ocrErrorCode: null,
+        ocrAttempts: 0,
+        importedAt: importedAt.toUtc(),
+        updatedAt: importedAt.toUtc(),
+        fileSizeBytes: 0,
+        lifecycleStatus: LifecycleStatus.importing,
+        searchFilename: normalizeFilename(originalFilename),
+      ),
+    );
+    return id;
+  }
+
+  @override
+  Future<void> markReady(int id, int fileSizeBytes, DateTime updatedAt) async {
+    final int i = _index(id);
+    if (i < 0 || _rows[i].lifecycleStatus != LifecycleStatus.importing) return;
+    _rows[i] = _rows[i].copyWith(
+      lifecycleStatus: LifecycleStatus.ready,
+      ocrStatus: OcrStatus.pending,
+      fileSizeBytes: fileSizeBytes,
+      updatedAt: updatedAt.toUtc(),
+    );
+  }
+
+  @override
+  Future<void> removeIncomplete(int id) async {
+    final int i = _index(id);
+    if (i >= 0 && _rows[i].lifecycleStatus == LifecycleStatus.importing) {
+      _rows.removeAt(i);
+    }
+  }
+
+  @override
+  Future<List<Screenshot>> importingScreenshots() async =>
+      _rows.where((s) => s.lifecycleStatus == LifecycleStatus.importing).toList();
+
+  @override
+  Future<List<Screenshot>> deletingScreenshots() async =>
+      _rows.where((s) => s.lifecycleStatus == LifecycleStatus.deleting).toList();
+
+  int _compare(Screenshot a, Screenshot b, LibrarySortOrder sort) {
+    final int byTime = a.importedAt.compareTo(b.importedAt);
+    final int byId = a.id.compareTo(b.id);
+    final int base = byTime != 0 ? byTime : byId;
+    return sort == LibrarySortOrder.newestFirst ? -base : base;
+  }
+
+  @override
+  Future<List<Screenshot>> readyScreenshots({
+    int? categoryId,
+    required LibrarySortOrder sort,
+    required int limit,
+    required int offset,
+  }) async {
+    final List<Screenshot> list = _rows
+        .where(
+          (s) =>
+              s.lifecycleStatus == LifecycleStatus.ready &&
+              (categoryId == null || s.categoryId == categoryId),
+        )
+        .map(
+          (s) => s.copyWith(ocrText: '', searchText: ''),
+        )
+        .toList();
+    list.sort((a, b) => _compare(a, b, sort));
+    if (offset >= list.length) return const <Screenshot>[];
+    return list.skip(offset).take(limit).toList();
+  }
+
+  @override
+  Future<int> countReady({int? categoryId}) async => _rows
+      .where(
+        (s) =>
+            s.lifecycleStatus == LifecycleStatus.ready &&
+            (categoryId == null || s.categoryId == categoryId),
+      )
+      .length;
+
+  @override
+  Future<List<Screenshot>> searchReady({
+    required String normalizedQuery,
+    int? categoryId,
+    required LibrarySortOrder sort,
+    required int limit,
+    required int offset,
+  }) async {
+    final List<Screenshot> list = _rows
+        .where(
+          (s) =>
+              s.lifecycleStatus == LifecycleStatus.ready &&
+              (categoryId == null || s.categoryId == categoryId) &&
+              (s.searchText.contains(normalizedQuery) ||
+                  s.searchFilename.contains(normalizedQuery)),
+        )
+        .toList();
+    list.sort((a, b) => _compare(a, b, sort));
+    if (offset >= list.length) return const <Screenshot>[];
+    return list.skip(offset).take(limit).toList();
+  }
+
+  @override
+  Future<int> countSearchReady({
+    required String normalizedQuery,
+    int? categoryId,
+  }) async => _rows
+      .where(
+        (s) =>
+            s.lifecycleStatus == LifecycleStatus.ready &&
+            (categoryId == null || s.categoryId == categoryId) &&
+            (s.searchText.contains(normalizedQuery) ||
+                s.searchFilename.contains(normalizedQuery)),
+      )
+      .length;
+
+  @override
+  Future<OcrStatusCounts> ocrStatusCounts() async {
+    final Iterable<Screenshot> ready =
+        _rows.where((s) => s.lifecycleStatus == LifecycleStatus.ready);
+    return OcrStatusCounts(
+      total: ready.length,
+      pending: ready.where((s) => s.ocrStatus == OcrStatus.pending).length,
+      processing: ready.where((s) => s.ocrStatus == OcrStatus.processing).length,
+      recognized: ready.where((s) => s.ocrStatus == OcrStatus.recognized).length,
+      noText: ready.where((s) => s.ocrStatus == OcrStatus.noText).length,
+      failed: ready.where((s) => s.ocrStatus == OcrStatus.failed).length,
+    );
+  }
+
+  @override
+  Future<List<CategoryCount>> categoryCounts() async {
+    final Map<int, int> counts = <int, int>{};
+    for (final Screenshot s in _rows) {
+      if (s.lifecycleStatus != LifecycleStatus.ready) continue;
+      counts[s.categoryId] = (counts[s.categoryId] ?? 0) + 1;
+    }
+    return counts.entries
+        .map((e) => CategoryCount(categoryId: e.key, count: e.value))
+        .toList();
+  }
+
+  @override
+  Future<List<Screenshot>> pendingOcr() async {
+    final List<Screenshot> list = _rows
+        .where(
+          (s) =>
+              s.lifecycleStatus == LifecycleStatus.ready &&
+              s.ocrStatus == OcrStatus.pending,
+        )
+        .toList();
+    list.sort((a, b) {
+      final int c = a.importedAt.compareTo(b.importedAt);
+      return c != 0 ? c : a.id.compareTo(b.id);
+    });
+    return list;
+  }
+
+  @override
+  Future<int> resetInterruptedOcr(DateTime updatedAt) async {
+    int count = 0;
+    for (int i = 0; i < _rows.length; i++) {
+      final Screenshot s = _rows[i];
+      if (s.lifecycleStatus == LifecycleStatus.ready &&
+          s.ocrStatus == OcrStatus.processing) {
+        _rows[i] = s.copyWith(
+          ocrStatus: OcrStatus.pending,
+          updatedAt: updatedAt.toUtc(),
+        );
+        count++;
+      }
+    }
+    return count;
+  }
+
+  @override
+  Future<bool> claimForOcr(int id, DateTime updatedAt) async {
+    final int i = _index(id);
+    if (i < 0) return false;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready ||
+        s.ocrStatus != OcrStatus.pending) {
+      return false;
+    }
+    _rows[i] = s.copyWith(
+      ocrStatus: OcrStatus.processing,
+      ocrAttempts: s.ocrAttempts + 1,
+      updatedAt: updatedAt.toUtc(),
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> completeOcr({
+    required int id,
+    required String rawText,
+    required String normalizedText,
+    required int categoryId,
+    required DateTime updatedAt,
+  }) async {
+    final int i = _index(id);
+    if (i < 0) return false;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready ||
+        s.ocrStatus != OcrStatus.processing) {
+      return false;
+    }
+    _rows[i] = s.copyWith(
+      ocrText: rawText,
+      searchText: normalizedText,
+      ocrStatus: OcrStatus.recognized,
+      clearOcrErrorCode: true,
+      updatedAt: updatedAt.toUtc(),
+      categoryId: s.categorySource == CategorySource.automatic
+          ? categoryId
+          : s.categoryId,
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> completeOcrNoText({
+    required int id,
+    required int fallbackCategoryId,
+    required DateTime updatedAt,
+  }) async {
+    final int i = _index(id);
+    if (i < 0) return false;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready ||
+        s.ocrStatus != OcrStatus.processing) {
+      return false;
+    }
+    _rows[i] = s.copyWith(
+      ocrText: '',
+      searchText: '',
+      ocrStatus: OcrStatus.noText,
+      clearOcrErrorCode: true,
+      updatedAt: updatedAt.toUtc(),
+      categoryId: s.categorySource == CategorySource.automatic
+          ? fallbackCategoryId
+          : s.categoryId,
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> markOcrFailed({
+    required int id,
+    required String errorCode,
+    required DateTime updatedAt,
+  }) async {
+    final int i = _index(id);
+    if (i < 0) return false;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready ||
+        s.ocrStatus != OcrStatus.processing) {
+      return false;
+    }
+    _rows[i] = s.copyWith(
+      ocrStatus: OcrStatus.failed,
+      ocrErrorCode: errorCode,
+      updatedAt: updatedAt.toUtc(),
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> requeueFailedOcr(int id, DateTime updatedAt) async {
+    final int i = _index(id);
+    if (i < 0) return false;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready ||
+        s.ocrStatus != OcrStatus.failed) {
+      return false;
+    }
+    _rows[i] = s.copyWith(
+      ocrStatus: OcrStatus.pending,
+      clearOcrErrorCode: true,
+      updatedAt: updatedAt.toUtc(),
+    );
+    return true;
+  }
+
+  @override
+  Future<void> updateCategory(
+    int id,
+    int categoryId, {
+    required bool manual,
+    DateTime? updatedAt,
+  }) async {
+    final int i = _index(id);
+    if (i < 0) return;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready) return;
+    _rows[i] = s.copyWith(
+      categoryId: categoryId,
+      categorySource: manual ? CategorySource.manual : CategorySource.automatic,
+      updatedAt: (updatedAt ?? DateTime.now().toUtc()).toUtc(),
+    );
+  }
+
+  @override
+  Future<bool> markDeleting(int id, DateTime updatedAt) async {
+    final int i = _index(id);
+    if (i < 0) return false;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready) return false;
+    _rows[i] = s.copyWith(
+      lifecycleStatus: LifecycleStatus.deleting,
+      updatedAt: updatedAt.toUtc(),
+    );
+    return true;
+  }
+
+  @override
+  Future<void> removeRecord(int id) async {
+    _rows.removeWhere((s) => s.id == id);
+  }
+
+  @override
+  Future<int> archiveBytesSum() async => _rows
+      .where((s) => s.lifecycleStatus == LifecycleStatus.ready)
+      .fold<int>(0, (sum, s) => sum + s.fileSizeBytes);
+}

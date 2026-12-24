@@ -1,0 +1,98 @@
+import '../models/app_enums.dart';
+import '../models/screenshot.dart';
+import '../models/settings_models.dart';
+
+/// Authoritative archive repository. Production implementation is
+/// SQLite-backed; tests inject fakes.
+abstract interface class ScreenshotRepository {
+  Future<List<Category>> categories();
+
+  Future<Screenshot?> getById(int id);
+
+  /// Inserts an `importing` row in a transaction and returns its id.
+  Future<int> createImporting({
+    required String imagePath,
+    required String originalFilename,
+    required DateTime importedAt,
+  });
+
+  /// Commits a ready record after the archive copy is complete.
+  Future<void> markReady(int id, int fileSizeBytes, DateTime updatedAt);
+
+  /// Removes an incomplete importing row after a failed import.
+  Future<void> removeIncomplete(int id);
+
+  Future<List<Screenshot>> importingScreenshots();
+  Future<List<Screenshot>> deletingScreenshots();
+
+  /// Ready rows for normal browsing. Lightweight projection: text fields are
+  /// empty; use [getById] or [searchReady] for text.
+  Future<List<Screenshot>> readyScreenshots({
+    int? categoryId,
+    required LibrarySortOrder sort,
+    required int limit,
+    required int offset,
+  });
+
+  Future<int> countReady({int? categoryId});
+
+  /// Literal substring match on normalized OCR text and normalized filename
+  /// separately. Returns full rows for snippet display.
+  Future<List<Screenshot>> searchReady({
+    required String normalizedQuery,
+    int? categoryId,
+    required LibrarySortOrder sort,
+    required int limit,
+    required int offset,
+  });
+
+  Future<int> countSearchReady({
+    required String normalizedQuery,
+    int? categoryId,
+  });
+
+  Future<OcrStatusCounts> ocrStatusCounts();
+  Future<List<CategoryCount>> categoryCounts();
+
+  Future<List<Screenshot>> pendingOcr();
+  Future<int> resetInterruptedOcr(DateTime updatedAt);
+  Future<bool> claimForOcr(int id, DateTime updatedAt);
+
+  /// Commits recognized text and applies the automatic category only when
+  /// the record is still ready, still processing, and category is automatic.
+  Future<bool> completeOcr({
+    required int id,
+    required String rawText,
+    required String normalizedText,
+    required int categoryId,
+    required DateTime updatedAt,
+  });
+
+  Future<bool> completeOcrNoText({
+    required int id,
+    required int fallbackCategoryId,
+    required DateTime updatedAt,
+  });
+
+  /// Marks OCR failed and keeps any previous OCR text/search text intact.
+  Future<bool> markOcrFailed({
+    required int id,
+    required String errorCode,
+    required DateTime updatedAt,
+  });
+
+  Future<bool> requeueFailedOcr(int id, DateTime updatedAt);
+
+  /// Sets a manual or automatic category on a ready record.
+  Future<void> updateCategory(
+    int id,
+    int categoryId, {
+    required bool manual,
+    DateTime? updatedAt,
+  });
+
+  Future<bool> markDeleting(int id, DateTime updatedAt);
+  Future<void> removeRecord(int id);
+
+  Future<int> archiveBytesSum();
+}
