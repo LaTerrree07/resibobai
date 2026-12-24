@@ -1,0 +1,2 @@
+# Recovery acceptance
+Startup reconcile file lifecycle before OCR queue. Only one worker, resume pending, no infinite retries; keep originals and existing OCR text. Commit category updates conditional on manual status and ready state. No stale search results. Test interruption during copy/rename/DB commit/OCR/delete, low storage, missing image and concurrent retry/delete using synthetic data. See DATA_STORAGE.md and OCR_PIPELINE.md for state transitions.

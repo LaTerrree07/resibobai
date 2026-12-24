@@ -1,0 +1,4 @@
+# Product specification
+Problem: important screenshots get buried in the gallery. Audience: Android users with receipts, messages, work/study material, notes and memes. Value: less scrolling, more finding. User story: select local images, preserve copies, recognize text, categorize, search by keyword/reference, open image, correct category, copy/share or delete archive copy. No account. Original gallery files never modified.
+
+Navigation: Home search-first with recent and collections; Library two-column grid/list and filters; Search text results, Settings via Home. Three-page skippable onboarding. See UI spec for screen states. MVP and exclusions in PROJECT_REQUIREMENTS.md. Success: working daily offline workflow, no silent data loss, verified physical device and privacy; no speed/accuracy guarantee before measurement.

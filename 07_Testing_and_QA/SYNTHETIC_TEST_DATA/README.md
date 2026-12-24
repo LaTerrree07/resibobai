@@ -1,0 +1,2 @@
+# 60 deterministic fictional PNG fixtures
+Reference labels in manifest.json are computed from intended text and exact dictionary, not observed OCR. Each group has clear cases or variable outcomes (blur). Use 10 for smoke, all 60 functional. Invalid fixture below is deliberately non-image and must be rejected. Real image/DB benchmark datasets generated separately in test scope; no personal data. Typography here is test-fixture typography, not app brand assets. No OCR executed.

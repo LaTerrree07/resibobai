@@ -1,0 +1,36 @@
+# Local credentials and personal data
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+*.pem
+*.p12
+*.pfx
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.log
+private/
+personal/
+local_test_data/
+# Flutter and local IDE/build artifacts
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+build/
+.gradle/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+# Agent transcripts/config containing secrets (do not create or stage automatically)
+.freebuff/
+.agents/
+.vscode/

@@ -1,0 +1,2 @@
+# Deferred release gate — not authorized now
+Before later release approval: all applicable host/device tests passed, offline fresh-install test, no P0/P1, all core acceptance gates, privacy and backup review, migrations and recovery, accessibility, measured 1k/5k search and actual OCR/thumb performance, licenses, signing and distribution separately authorized. No release action now. Physical tests pending cannot be represented as release-ready.
