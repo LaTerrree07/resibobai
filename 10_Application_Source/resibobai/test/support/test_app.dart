@@ -1,9 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:resibobai/app/app_dependencies.dart';
+import 'package:resibobai/app/import_controller.dart';
 import 'package:resibobai/app/settings_controller.dart';
 import 'package:resibobai/core/constants/app_strings.dart';
+import 'package:resibobai/data/repositories/picker_port.dart';
 import 'package:resibobai/data/repositories/screenshot_repository.dart';
 import 'package:resibobai/data/repositories/settings_repository.dart';
+import 'package:resibobai/data/services/archive_storage_service.dart';
+import 'package:resibobai/data/services/import_service.dart';
 
 import 'fake_repository.dart';
 
@@ -24,12 +30,26 @@ class FakeSettingsRepository implements SettingsRepository {
   }
 }
 
+class EmptyImagePicker implements ImagePickerPort {
+  EmptyImagePicker([this.images = const <PickedImage>[]]);
+  final List<PickedImage> images;
+
+  @override
+  Future<List<PickedImage>> pickImages() async => images;
+
+  @override
+  Future<List<PickedImage>> retrieveLostImages() async => const <PickedImage>[];
+}
+
 Future<AppDependencies> buildTestDependencies({
   bool onboardingCompleted = true,
   ThemeMode themeMode = ThemeMode.system,
   Map<String, String>? extraSettings,
   FakeSettingsRepository? settingsRepository,
   ScreenshotRepository? screenshots,
+  ArchiveStorageService? storage,
+  ImagePickerPort? picker,
+  ImportController? importController,
 }) async {
   final Map<String, String> values = <String, String>{
     AppStrings.keyOnboardingCompleted: onboardingCompleted ? 'true' : 'false',
@@ -44,8 +64,26 @@ Future<AppDependencies> buildTestDependencies({
     settingsRepository ?? FakeSettingsRepository(values),
   );
   await settings.load();
+  final ScreenshotRepository repository =
+      screenshots ?? FakeScreenshotRepository();
+  final ArchiveStorageService storageService =
+      storage ??
+      ArchiveStorageService(
+        rootPath: Directory.systemTemp.createTempSync('resibobai_test_').path,
+      );
+  final ImportController controller =
+      importController ??
+      ImportController(
+        service: ImportService(
+          repository: repository,
+          storage: storageService,
+          picker: picker ?? EmptyImagePicker(),
+        ),
+      );
   return AppDependencies(
     settings: settings,
-    screenshots: screenshots ?? FakeScreenshotRepository(),
+    screenshots: repository,
+    storage: storageService,
+    importController: controller,
   );
 }

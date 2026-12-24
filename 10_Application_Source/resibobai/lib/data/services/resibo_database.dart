@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -17,7 +18,8 @@ import '../repositories/settings_repository.dart';
 /// - Times stored as UTC Unix milliseconds. Archive paths are relative
 ///   (`images/...`). Image bytes are never stored in the database.
 /// - Migrations are versioned; no destructive reset is ever performed.
-class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
+class ResiboDatabase extends ChangeNotifier
+    implements ScreenshotRepository, SettingsRepository {
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
@@ -225,7 +227,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
     required DateTime importedAt,
   }) async {
     final int ms = importedAt.toUtc().millisecondsSinceEpoch;
-    return _db.transaction<int>((txn) async {
+    final int id = await _db.transaction<int>((txn) async {
       return txn.insert(_screenshots, <String, Object?>{
         'image_path': imagePath,
         'original_filename': originalFilename,
@@ -243,6 +245,8 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
         'lifecycle_status': LifecycleStatus.importing.dbValue,
       });
     });
+    notifyListeners();
+    return id;
   }
 
   @override
@@ -258,6 +262,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
       where: 'id = ? AND lifecycle_status = ?',
       whereArgs: <Object?>[id, LifecycleStatus.importing.dbValue],
     );
+    notifyListeners();
   }
 
   @override
@@ -267,6 +272,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
       where: 'id = ? AND lifecycle_status = ?',
       whereArgs: <Object?>[id, LifecycleStatus.importing.dbValue],
     );
+    notifyListeners();
   }
 
   @override
@@ -470,7 +476,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
 
   @override
   Future<int> resetInterruptedOcr(DateTime updatedAt) async {
-    return _db.update(
+    final int count = await _db.update(
       _screenshots,
       <String, Object?>{
         'ocr_status': OcrStatus.pending.dbValue,
@@ -482,6 +488,8 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
         OcrStatus.processing.dbValue,
       ],
     );
+    if (count > 0) notifyListeners();
+    return count;
   }
 
   @override
@@ -498,6 +506,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
         OcrStatus.pending.dbValue,
       ],
     );
+    if (count == 1) notifyListeners();
     return count == 1;
   }
 
@@ -510,7 +519,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
     required DateTime updatedAt,
   }) async {
     final int ms = updatedAt.toUtc().millisecondsSinceEpoch;
-    return _db.transaction<bool>((txn) async {
+    final bool changed = await _db.transaction<bool>((txn) async {
       final int updated = await txn.rawUpdate(
         'UPDATE $_screenshots SET ocr_text = ?, search_text = ?, '
         'ocr_status = ?, ocr_error_code = NULL, updated_at = ? '
@@ -538,6 +547,8 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
       );
       return true;
     });
+    if (changed) notifyListeners();
+    return changed;
   }
 
   @override
@@ -547,7 +558,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
     required DateTime updatedAt,
   }) async {
     final int ms = updatedAt.toUtc().millisecondsSinceEpoch;
-    return _db.transaction<bool>((txn) async {
+    final bool changed = await _db.transaction<bool>((txn) async {
       final int updated = await txn.rawUpdate(
         'UPDATE $_screenshots SET ocr_text = \'\', search_text = \'\', '
         'ocr_status = ?, ocr_error_code = NULL, updated_at = ? '
@@ -573,6 +584,8 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
       );
       return true;
     });
+    if (changed) notifyListeners();
+    return changed;
   }
 
   @override
@@ -597,6 +610,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
         OcrStatus.processing.dbValue,
       ],
     );
+    if (count == 1) notifyListeners();
     return count == 1;
   }
 
@@ -616,6 +630,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
         OcrStatus.failed.dbValue,
       ],
     );
+    if (count == 1) notifyListeners();
     return count == 1;
   }
 
@@ -645,6 +660,7 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
         whereArgs: <Object?>[id, LifecycleStatus.ready.dbValue],
       );
     });
+    notifyListeners();
   }
 
   @override
@@ -658,11 +674,22 @@ class ResiboDatabase implements ScreenshotRepository, SettingsRepository {
       where: 'id = ? AND lifecycle_status = ?',
       whereArgs: <Object?>[id, LifecycleStatus.ready.dbValue],
     );
+    if (count == 1) notifyListeners();
     return count == 1;
   }
 
   @override
   Future<void> removeRecord(int id) async {
     await _db.delete(_screenshots, where: 'id = ?', whereArgs: <Object?>[id]);
+    notifyListeners();
+  }
+
+  @override
+  Future<List<String>> allImagePaths() async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _screenshots,
+      columns: <String>['image_path'],
+    );
+    return rows.map((r) => r['image_path'] as String).toList(growable: false);
   }
 }

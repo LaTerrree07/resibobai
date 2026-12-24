@@ -1,10 +1,12 @@
+import 'package:flutter/foundation.dart' hide Category;
+
 import '../models/app_enums.dart';
 import '../models/screenshot.dart';
 import '../models/settings_models.dart';
 
 /// Authoritative archive repository. Production implementation is
 /// SQLite-backed; tests inject fakes.
-abstract interface class ScreenshotRepository {
+abstract interface class ScreenshotRepository implements Listenable {
   Future<List<Category>> categories();
 
   Future<Screenshot?> getById(int id);
@@ -95,4 +97,8 @@ abstract interface class ScreenshotRepository {
   Future<void> removeRecord(int id);
 
   Future<int> archiveBytesSum();
+
+  /// All stored relative image paths (any lifecycle), used to report unknown
+  /// files without deleting them.
+  Future<List<String>> allImagePaths();
 }

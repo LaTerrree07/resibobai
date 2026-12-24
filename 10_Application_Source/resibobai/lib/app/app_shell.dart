@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ui/home/home_screen.dart';
+import '../ui/import/import_progress_screen.dart';
 import '../ui/library/library_screen.dart';
 import '../ui/search/search_screen.dart';
 import '../ui/settings/settings_screen.dart';
@@ -21,7 +22,27 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    // Recover a lost Android picker result, if any, after first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.dependencies.importController.recoverLostData();
+    });
+  }
+
   void _openSearch() => setState(() => _index = 2);
+
+  void _openImport() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ImportProgressScreen(
+          controller: widget.dependencies.importController,
+          repository: widget.dependencies.screenshots,
+        ),
+      ),
+    );
+  }
 
   void _openSettings() {
     Navigator.of(context).push(
@@ -40,8 +61,9 @@ class _AppShellState extends State<AppShell> {
           HomeScreen(
             onOpenSettings: _openSettings,
             onOpenSearch: _openSearch,
+            onImport: _openImport,
           ),
-          const LibraryScreen(),
+          LibraryScreen(onImport: _openImport),
           const SearchScreen(),
         ],
       ),

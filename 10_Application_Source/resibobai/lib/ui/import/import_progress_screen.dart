@@ -1,0 +1,284 @@
+import 'package:flutter/material.dart';
+
+import '../../app/import_controller.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/theme/app_dimens.dart';
+import '../../data/models/import_models.dart';
+import '../../data/models/screenshot.dart';
+import '../../data/repositories/screenshot_repository.dart';
+import '../core/widgets/app_widgets.dart';
+
+/// Import progress and summary screen. Starts the picker when opened; pops on
+/// cancellation; shows real saved/failed counts and actual OCR status counts.
+class ImportProgressScreen extends StatefulWidget {
+  const ImportProgressScreen({
+    super.key,
+    required this.controller,
+    required this.repository,
+  });
+
+  final ImportController controller;
+  final ScreenshotRepository repository;
+
+  @override
+  State<ImportProgressScreen> createState() => _ImportProgressScreenState();
+}
+
+class _ImportProgressScreenState extends State<ImportProgressScreen> {
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  Future<void> _start() async {
+    if (_started) return;
+    _started = true;
+    widget.controller.reset();
+    final ImportSummary? summary = await widget.controller.importFromPicker();
+    if (!mounted) return;
+    if (summary == null && widget.controller.errorMessage == null) {
+      // Picker cancelled or zero selection: return without changes.
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Import screenshots')),
+      body: SafeArea(
+        child: AppPagePadding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: ListenableBuilder(
+            listenable: Listenable.merge(<Listenable>[
+              widget.controller,
+              widget.repository,
+            ]),
+            builder: (context, _) => _body(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final ImportController controller = widget.controller;
+    final AppBrandColors brand = AppBrandColors.of(context);
+
+    if (controller.importing) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Center(child: CircularProgressIndicator()),
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            'Saving screenshots…',
+            style: Theme.of(context).textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Saved: ${controller.saved} · Failed: ${controller.failed}',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: brand.textSecondary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          if (controller.currentName != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              controller.currentName!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: brand.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ],
+      );
+    }
+
+    if (controller.errorMessage != null) {
+      return AppEmptyState(
+        icon: Icons.error_outline,
+        title: AppStrings.genericError,
+        message: controller.errorMessage,
+        action: AppPrimaryButton(
+          label: 'Close',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      );
+    }
+
+    final ImportSummary? summary = controller.summary;
+    if (summary == null) {
+      return const SizedBox.shrink();
+    }
+
+    if (summary.saved == 0 && summary.failed > 0) {
+      return AppEmptyState(
+        icon: Icons.error_outline,
+        title: AppStrings.partialImport,
+        message: AppStrings.importFailure,
+        action: Column(
+          children: [
+            _FailedList(items: summary.items),
+            const SizedBox(height: AppSpacing.lg),
+            AppPrimaryButton(
+              label: 'Close',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: AppSpacing.xl),
+          Icon(
+            summary.hasFailures ? Icons.error_outline : Icons.check_circle_outline,
+            size: 56,
+            color: summary.hasFailures ? brand.warning : brand.success,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            summary.hasFailures
+                ? AppStrings.partialImport
+                : AppStrings.importSuccess,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Saved: ${summary.saved} · Failed: ${summary.failed}',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: brand.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          FutureBuilder<OcrStatusCounts>(
+            future: widget.repository.ocrStatusCounts(),
+            builder: (context, snapshot) {
+              final OcrStatusCounts counts =
+                  snapshot.data ?? OcrStatusCounts.empty;
+              if (counts.total == 0) return const SizedBox.shrink();
+              return _OcrStatusCard(counts: counts);
+            },
+          ),
+          if (summary.items.any((ImportItemResult r) => !r.succeeded)) ...[
+            const SizedBox(height: AppSpacing.xl),
+            const AppSectionHeading(title: AppStrings.reviewFailedItems),
+            const SizedBox(height: AppSpacing.sm),
+            _FailedList(items: summary.items),
+          ],
+          const SizedBox(height: AppSpacing.xxl),
+          SizedBox(
+            width: double.infinity,
+            child: AppPrimaryButton(
+              label: 'Done',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FailedList extends StatelessWidget {
+  const _FailedList({required this.items});
+
+  final List<ImportItemResult> items;
+
+  String _reason(ImportFailureCode? code) => switch (code) {
+    ImportFailureCode.storageFull => AppStrings.notEnoughStorage,
+    ImportFailureCode.unsupportedFormat =>
+      'This file type is not supported. Use PNG or JPEG.',
+    ImportFailureCode.unreadableImage =>
+      'This image could not be read.',
+    ImportFailureCode.readFailed => 'This image could not be opened.',
+    _ => AppStrings.importFailure,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final List<ImportItemResult> failed = items
+        .where((ImportItemResult r) => !r.succeeded)
+        .toList();
+    if (failed.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: failed
+          .map(
+            (r) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    r.originalFilename,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    _reason(r.failure),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+class _OcrStatusCard extends StatelessWidget {
+  const _OcrStatusCard({required this.counts});
+
+  final OcrStatusCounts counts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.document_scanner_outlined),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    counts.processing > 0
+                        ? AppStrings.ocrInProgress
+                        : counts.pending > 0
+                        ? AppStrings.ocrPending
+                        : counts.recognized > 0
+                        ? AppStrings.ocrComplete
+                        : AppStrings.ocrPending,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Recognized: ${counts.recognized} · No text: ${counts.noText} · '
+              'Waiting: ${counts.waiting} · Failed: ${counts.failed}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

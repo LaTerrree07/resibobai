@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:resibobai/core/utils/text_normalizer.dart';
 import 'package:resibobai/data/models/app_enums.dart';
 import 'package:resibobai/data/models/screenshot.dart';
@@ -7,7 +8,8 @@ import 'package:resibobai/data/repositories/screenshot_repository.dart';
 /// In-memory test double for [ScreenshotRepository]. Test use only; never
 /// wired into production. Mirrors the documented SQL behavior for filtering,
 /// sorting, literal substring search and conditional OCR updates.
-class FakeScreenshotRepository implements ScreenshotRepository {
+class FakeScreenshotRepository extends ChangeNotifier
+    implements ScreenshotRepository {
   FakeScreenshotRepository({List<Screenshot>? initial}) {
     if (initial != null) {
       for (final Screenshot s in initial) {
@@ -372,4 +374,8 @@ class FakeScreenshotRepository implements ScreenshotRepository {
   Future<int> archiveBytesSum() async => _rows
       .where((s) => s.lifecycleStatus == LifecycleStatus.ready)
       .fold<int>(0, (sum, s) => sum + s.fileSizeBytes);
+
+  @override
+  Future<List<String>> allImagePaths() async =>
+      _rows.map((s) => s.imagePath).toList(growable: false);
 }

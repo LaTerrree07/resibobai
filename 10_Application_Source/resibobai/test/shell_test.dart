@@ -86,13 +86,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('unavailable import action is disabled and explained', (
+  testWidgets('Import action opens the import flow and cancel returns Home', (
     tester,
   ) async {
     final deps = await buildTestDependencies();
     await tester.pumpWidget(ResiboBaiApp(dependencies: deps));
     await tester.pumpAndSettle();
-    final FilledButton button = tester.widget(find.byType(FilledButton));
-    expect(button.onPressed, isNull);
+    await tester.tap(find.text(AppStrings.importScreenshots).first);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.homeHeadline), findsOneWidget);
   });
 }

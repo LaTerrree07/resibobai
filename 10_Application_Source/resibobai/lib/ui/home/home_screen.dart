@@ -7,18 +7,20 @@ import '../core/widgets/app_search_field.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/resibobai_wordmark.dart';
 
-/// M03 Home foundation: brand header, headline, search entry, import action
-/// placeholder and an honest empty-library state. Real counts, recent items
-/// and category shortcuts are wired in M05/M06.
+/// M05 Home: brand header, headline, search entry, enabled import action and
+/// empty-library state. Real counts, recent items and category shortcuts are
+/// wired in M06.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.onOpenSettings,
     required this.onOpenSearch,
+    required this.onImport,
   });
 
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenSearch;
+  final VoidCallback onImport;
 
   @override
   Widget build(BuildContext context) {
@@ -58,10 +60,10 @@ class HomeScreen extends StatelessWidget {
                 onTap: onOpenSearch,
               ),
               const SizedBox(height: AppSpacing.lg),
-              const AppPrimaryButton(
+              AppPrimaryButton(
                 label: AppStrings.importScreenshots,
                 icon: Icons.add_photo_alternate_outlined,
-                onPressed: null,
+                onPressed: onImport,
               ),
               const SizedBox(height: AppSpacing.xxl),
               const AppEmptyState(

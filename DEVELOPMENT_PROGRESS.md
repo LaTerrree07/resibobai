@@ -8,7 +8,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M02 | analyze/test/debug APK pass (host only) | Not performed | See M02 entry | None (device launcher/splash checks pending) |
 | M03 | analyze/test/debug APK pass (host only) | Not performed | See M03 entry | None (settings persistence completed in M04) |
 | M04 | analyze/test/debug APK pass (host only; DB integration pending device) | Not performed | See M04 entry | Device DB tests pending |
-| M05 | Not started | Not performed | None | — |
+| M05 | analyze/test/debug APK pass (host only) | Not performed | See M05 entry | Device picker/storage checks pending |
 | M06 | Not started | Not performed | None | — |
 | M07 | Not started | Not performed | None | — |
 | M08 | Not started | Not performed | None | — |
@@ -101,3 +101,11 @@ Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Ass
 - Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (29 tests); `flutter build apk --debug` exit 0.
 - Device/DB integration tests (real sqflite schema/seeds/queries, restart persistence): NOT PERFORMED (no device; no unapproved sqflite ffi package added).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M04_TEST_REPORT.md`.
+
+## 2026-12-24 — M05 local import and storage
+
+- Implemented safe archive path utilities, private archive storage (atomic temp-copy + rename, duplicate/traversal/symlink refusal, storage-full detection, temp cleanup), image validation, native Photo Picker service with lost-data retrieval, sequential import service with rollback, and startup reconciliation (promote complete importing rows, remove incomplete, resume deleting, report unknown files without deleting).
+- Added `ImportController` and `ImportProgressScreen` with real saved/failed counts, honest success/partial/storage-error states, failed item list and real OCR pending counts; Import enabled on Home and Library. Repository now implements `Listenable` and notifies after committed mutations; added `allImagePaths()`.
+- Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (47 tests); `flutter build apk --debug` exit 0.
+- Device checks (Photo Picker, lost data, storage-full, restart recovery): NOT PERFORMED (no device).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M05_TEST_REPORT.md`.
