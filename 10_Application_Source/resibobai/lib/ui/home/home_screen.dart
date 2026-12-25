@@ -1,26 +1,40 @@
 import 'package:flutter/material.dart';
 
+import '../../app/home_view_model.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
+import '../../data/models/screenshot.dart';
+import '../../data/models/settings_models.dart';
+import '../../data/services/archive_storage_service.dart';
 import '../core/widgets/app_search_field.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/resibobai_wordmark.dart';
+import '../core/widgets/screenshot_thumbnail.dart';
 
-/// M05 Home: brand header, headline, search entry, enabled import action and
-/// empty-library state. Real counts, recent items and category shortcuts are
-/// wired in M06.
+/// Home: brand header, search-first entry, import action, compact real OCR
+/// counts, recently added screenshots and category shortcuts with real counts.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
+    required this.viewModel,
+    required this.storage,
     required this.onOpenSettings,
     required this.onOpenSearch,
     required this.onImport,
+    required this.onOpenLibrary,
+    required this.onOpenCategory,
+    required this.onOpenDetails,
   });
 
+  final HomeViewModel viewModel;
+  final ArchiveStorageService storage;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenSearch;
   final VoidCallback onImport;
+  final VoidCallback onOpenLibrary;
+  final ValueChanged<int> onOpenCategory;
+  final ValueChanged<Screenshot> onOpenDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -28,51 +42,327 @@ class HomeScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: AppPagePadding(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: ListenableBuilder(
+          listenable: viewModel,
+          builder: (context, _) {
+            final OcrStatusCounts counts = viewModel.counts;
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: ResiboBaiWordmark(showTagline: true),
+                      ),
+                      IconButton(
+                        tooltip: AppStrings.settings,
+                        onPressed: onOpenSettings,
+                        icon: const Icon(Icons.settings_outlined),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    AppStrings.homeHeadline,
+                    style: Theme.of(context).textTheme.displayLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    AppStrings.homeSubtitle,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: brand.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  AppSearchField(readOnly: true, onTap: onOpenSearch),
+                  const SizedBox(height: AppSpacing.lg),
+                  AppPrimaryButton(
+                    label: AppStrings.importScreenshots,
+                    icon: Icons.add_photo_alternate_outlined,
+                    onPressed: onImport,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  if (viewModel.loading && counts.total == 0)
+                    const Padding(
+                      padding: EdgeInsets.all(AppSpacing.xxl),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          semanticsLabel: 'Loading archive',
+                        ),
+                      ),
+                    )
+                  else if (counts.total == 0)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                      child: AppEmptyState(
+                        icon: Icons.photo_library_outlined,
+                        title: AppStrings.emptyLibrary,
+                        message: AppStrings.emptyLibraryHint,
+                      ),
+                    )
+                  else ...[
+                    _OcrSummaryCard(counts: counts),
+                    const SizedBox(height: AppSpacing.xxl),
+                    AppSectionHeading(
+                      title: AppStrings.recentSection,
+                      trailing: TextButton(
+                        onPressed: onOpenLibrary,
+                        child: const Text(AppStrings.viewAll),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _RecentGrid(
+                      items: viewModel.recent,
+                      storage: storage,
+                      onOpenDetails: onOpenDetails,
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xxl),
+                  const AppSectionHeading(title: 'Categories'),
+                  const SizedBox(height: AppSpacing.md),
+                  _CategoryShortcuts(
+                    viewModel: viewModel,
+                    onOpenCategory: onOpenCategory,
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _OcrSummaryCard extends StatelessWidget {
+  const _OcrSummaryCard({required this.counts});
+
+  final OcrStatusCounts counts;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    final String summary =
+        'Text recognized: ${counts.recognized} · '
+        'No readable text: ${counts.noText} · '
+        'Waiting: ${counts.waiting} · '
+        'Failed: ${counts.failed}';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.document_scanner_outlined, color: brand.textPrimary),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    '${counts.total} screenshots in your archive',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              summary,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: brand.textSecondary,
+              ),
+            ),
+            if (counts.processing > 0) ...[
+              const SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
-                  const Expanded(child: ResiboBaiWordmark(showTagline: true)),
-                  IconButton(
-                    tooltip: AppStrings.settings,
-                    onPressed: onOpenSettings,
-                    icon: const Icon(Icons.settings_outlined),
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      AppStrings.ocrInProgress,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.xxl),
-              Text(
-                AppStrings.homeHeadline,
-                style: Theme.of(context).textTheme.displayLarge,
-              ),
+            ],
+            if (counts.failed > 0) ...[
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                AppStrings.homeSubtitle,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: brand.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppSearchField(
-                readOnly: true,
-                onTap: onOpenSearch,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              AppPrimaryButton(
-                label: AppStrings.importScreenshots,
-                icon: Icons.add_photo_alternate_outlined,
-                onPressed: onImport,
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              const AppEmptyState(
-                icon: Icons.photo_library_outlined,
-                title: AppStrings.emptyLibrary,
-                message: AppStrings.emptyLibraryHint,
+              Row(
+                children: [
+                  Icon(Icons.error_outline, size: 16, color: brand.error),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      '${counts.failed} need review for text recognition',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: brand.error,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentGrid extends StatelessWidget {
+  const _RecentGrid({
+    required this.items,
+    required this.storage,
+    required this.onOpenDetails,
+  });
+
+  final List<Screenshot> items;
+  final ArchiveStorageService storage;
+  final ValueChanged<Screenshot> onOpenDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double width = constraints.maxWidth;
+        final int columns = width >= 840 ? 4 : (width >= 560 ? 3 : 2);
+        final double tileWidth =
+            (width - AppSpacing.cardGap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: AppSpacing.cardGap,
+          runSpacing: AppSpacing.cardGap,
+          children: items
+              .map(
+                (Screenshot item) => SizedBox(
+                  width: tileWidth,
+                  child: ScreenshotTile(
+                    screenshot: item,
+                    absolutePath: storage.absolutePathFor(item.imagePath),
+                    onTap: () => onOpenDetails(item),
+                  ),
+                ),
+              )
+              .toList(),
+        );
+      },
+    );
+  }
+}
+
+class _CategoryShortcuts extends StatelessWidget {
+  const _CategoryShortcuts({
+    required this.viewModel,
+    required this.onOpenCategory,
+  });
+
+  final HomeViewModel viewModel;
+  final ValueChanged<int> onOpenCategory;
+
+  static IconData _iconFor(int id) => switch (id) {
+    Category.chatsId => Icons.chat_bubble_outline,
+    Category.receiptsId => Icons.receipt_long_outlined,
+    Category.workStudyId => Icons.school_outlined,
+    Category.notesId => Icons.sticky_note_2_outlined,
+    Category.memesId => Icons.sentiment_very_satisfied_outlined,
+    _ => Icons.folder_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: Category.seeds.map((Category category) {
+        final int count = viewModel.countForCategory(category.id);
+        return Semantics(
+          button: true,
+          label: '${category.name}, $count screenshots',
+          child: ActionChip(
+            avatar: Icon(
+              _iconFor(category.id),
+              size: 18,
+              color: brand.textSecondary,
+            ),
+            label: Text('${category.name} ($count)'),
+            onPressed: () => onOpenCategory(category.id),
           ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+/// Reusable screenshot tile used on Home and Library.
+class ScreenshotTile extends StatelessWidget {
+  const ScreenshotTile({
+    super.key,
+    required this.screenshot,
+    required this.absolutePath,
+    required this.onTap,
+  });
+
+  final Screenshot screenshot;
+  final String absolutePath;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: ScreenshotThumbnail(
+                absolutePath: absolutePath,
+                borderRadius: BorderRadius.zero,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    screenshot.originalFilename,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          screenshot.categoryName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: brand.textSecondary),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      OcrStatusLabel(compact: true, status: screenshot.ocrStatus),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

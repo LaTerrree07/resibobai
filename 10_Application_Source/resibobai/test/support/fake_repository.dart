@@ -24,6 +24,12 @@ class FakeScreenshotRepository extends ChangeNotifier
 
   List<Screenshot> get rows => List<Screenshot>.unmodifiable(_rows);
 
+  void addForTest(Screenshot screenshot) {
+    _rows.add(screenshot);
+    if (screenshot.id >= _nextId) _nextId = screenshot.id + 1;
+    notifyListeners();
+  }
+
   int _index(int id) => _rows.indexWhere((s) => s.id == id);
 
   @override
@@ -61,6 +67,7 @@ class FakeScreenshotRepository extends ChangeNotifier
         searchFilename: normalizeFilename(originalFilename),
       ),
     );
+    notifyListeners();
     return id;
   }
 
@@ -74,6 +81,7 @@ class FakeScreenshotRepository extends ChangeNotifier
       fileSizeBytes: fileSizeBytes,
       updatedAt: updatedAt.toUtc(),
     );
+    notifyListeners();
   }
 
   @override
@@ -81,6 +89,7 @@ class FakeScreenshotRepository extends ChangeNotifier
     final int i = _index(id);
     if (i >= 0 && _rows[i].lifecycleStatus == LifecycleStatus.importing) {
       _rows.removeAt(i);
+      notifyListeners();
     }
   }
 
@@ -222,6 +231,7 @@ class FakeScreenshotRepository extends ChangeNotifier
         count++;
       }
     }
+    if (count > 0) notifyListeners();
     return count;
   }
 
@@ -239,6 +249,7 @@ class FakeScreenshotRepository extends ChangeNotifier
       ocrAttempts: s.ocrAttempts + 1,
       updatedAt: updatedAt.toUtc(),
     );
+    notifyListeners();
     return true;
   }
 
@@ -267,6 +278,7 @@ class FakeScreenshotRepository extends ChangeNotifier
           ? categoryId
           : s.categoryId,
     );
+    notifyListeners();
     return true;
   }
 
@@ -293,6 +305,7 @@ class FakeScreenshotRepository extends ChangeNotifier
           ? fallbackCategoryId
           : s.categoryId,
     );
+    notifyListeners();
     return true;
   }
 
@@ -314,6 +327,7 @@ class FakeScreenshotRepository extends ChangeNotifier
       ocrErrorCode: errorCode,
       updatedAt: updatedAt.toUtc(),
     );
+    notifyListeners();
     return true;
   }
 
@@ -331,6 +345,7 @@ class FakeScreenshotRepository extends ChangeNotifier
       clearOcrErrorCode: true,
       updatedAt: updatedAt.toUtc(),
     );
+    notifyListeners();
     return true;
   }
 
@@ -350,6 +365,7 @@ class FakeScreenshotRepository extends ChangeNotifier
       categorySource: manual ? CategorySource.manual : CategorySource.automatic,
       updatedAt: (updatedAt ?? DateTime.now().toUtc()).toUtc(),
     );
+    notifyListeners();
   }
 
   @override
@@ -362,12 +378,14 @@ class FakeScreenshotRepository extends ChangeNotifier
       lifecycleStatus: LifecycleStatus.deleting,
       updatedAt: updatedAt.toUtc(),
     );
+    notifyListeners();
     return true;
   }
 
   @override
   Future<void> removeRecord(int id) async {
     _rows.removeWhere((s) => s.id == id);
+    notifyListeners();
   }
 
   @override

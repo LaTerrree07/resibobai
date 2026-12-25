@@ -9,7 +9,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M03 | analyze/test/debug APK pass (host only) | Not performed | See M03 entry | None (settings persistence completed in M04) |
 | M04 | analyze/test/debug APK pass (host only; DB integration pending device) | Not performed | See M04 entry | Device DB tests pending |
 | M05 | analyze/test/debug APK pass (host only) | Not performed | See M05 entry | Device picker/storage checks pending |
-| M06 | Not started | Not performed | None | — |
+| M06 | analyze/test/debug APK pass (host only) | Not performed | See M06 entry | Device thumbnail/viewer checks pending |
 | M07 | Not started | Not performed | None | — |
 | M08 | Not started | Not performed | None | — |
 | M09 | Not started | Not performed | None | — |
@@ -109,3 +109,13 @@ Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Ass
 - Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (47 tests); `flutter build apk --debug` exit 0.
 - Device checks (Photo Picker, lost data, storage-full, restart recovery): NOT PERFORMED (no device).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M05_TEST_REPORT.md`.
+
+## 2026-12-25 — M06 library and details
+
+- Implemented Home and Library view models with real repository counts, recent items, category filters (including Others), sorting, persisted grid/list mode and 30-record paging.
+- Implemented Home (brand header, OCR summary with real counts, recent grid, category shortcuts), Library (header count, filter chips, sort menu, grid/list, paging, empty states), screenshot thumbnail with missing-file fallback, OCR status labels with icon and text.
+- Implemented Details (image preview with tap-to-view, missing-file fallback, category change sheet with manual source, import date, OCR status states preserving previous text) and full-image viewer with pinch zoom/pan.
+- Fixed verification issues: filtered header count, chip scroll into view in tests, pending status text shown in two real places, preview minimum height so the tap target exists before decode, viewer test with real temporary PNG.
+- Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (60 tests); `flutter build apk --debug` exit 0.
+- Device checks (real thumbnails, zoom/pan, large-library scrolling, screen reader/large font): NOT PERFORMED (no device).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M06_TEST_REPORT.md`.

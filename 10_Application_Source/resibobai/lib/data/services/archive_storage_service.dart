@@ -150,6 +150,13 @@ class ArchiveStorageService {
     return File(absolute).exists();
   }
 
+  /// Synchronous existence check for UI state where a missing file should
+  /// display a fallback without delaying the first frame.
+  bool existsSync(String relativePath) {
+    final String absolute = absolutePathFor(relativePath);
+    return File(absolute).existsSync();
+  }
+
   Future<Uint8List> readArchiveBytes(String relativePath) async {
     final String absolute = absolutePathFor(relativePath);
     if (!p.isWithin(imagesDirectory, absolute)) {
