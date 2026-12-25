@@ -180,21 +180,27 @@ void main() {
       expect(text.displayLarge!.height, closeTo(40 / 32, 0.001));
       expect(text.headlineLarge!.fontSize, 28);
       expect(text.headlineLarge!.fontWeight, FontWeight.w700);
-      expect(text.headlineLarge!.height, closeTo(36 / 28, 0.001));
-      expect(text.headlineSmall!.fontSize, 22);
+      expect(text.headlineLarge!.height, closeTo(1.2, 0.001));
+      // Signature UI v2 section heading: 20 sp, weight 700, line height 1.3.
+      expect(text.headlineSmall!.fontSize, 20);
       expect(text.headlineSmall!.fontWeight, FontWeight.w700);
+      expect(text.headlineSmall!.height, closeTo(1.3, 0.001));
       expect(text.titleMedium!.fontSize, 16);
       expect(text.titleMedium!.fontWeight, FontWeight.w600);
+      expect(text.titleMedium!.height, closeTo(1.35, 0.001));
       expect(text.bodyLarge!.fontSize, 16);
       expect(text.bodyLarge!.fontWeight, FontWeight.w400);
       expect(text.bodyMedium!.fontSize, 14);
-      expect(text.bodyMedium!.height, closeTo(22 / 14, 0.001));
+      expect(text.bodyMedium!.height, closeTo(1.5, 0.001));
       expect(text.labelLarge!.fontSize, 14);
       expect(text.labelLarge!.fontWeight, FontWeight.w600);
       expect(text.labelMedium!.fontSize, 12);
       expect(text.labelMedium!.fontWeight, FontWeight.w500);
       expect(text.bodySmall!.fontSize, 12);
-      expect(text.bodySmall!.fontWeight, FontWeight.w400);
+      expect(text.bodySmall!.fontWeight, FontWeight.w500);
+      expect(AppTypography.hero.fontSize, 32);
+      expect(AppTypography.hero.fontWeight, FontWeight.w700);
+      expect(AppTypography.hero.height, closeTo(1.15, 0.001));
       expect(
         text.displayLarge!.fontVariations,
         contains(const FontVariation('wght', 800)),

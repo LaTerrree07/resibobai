@@ -362,6 +362,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.ocrError), findsOneWidget);
     expect(find.text(AppStrings.retryOcr), findsOneWidget);
+    await tester.ensureVisible(find.text(AppStrings.retryOcr));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.retryOcr));
     await tester.pump();
     for (int i = 0; i < 40; i++) {
