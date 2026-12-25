@@ -110,6 +110,14 @@ abstract interface class ScreenshotRepository implements Listenable {
     required DateTime updatedAt,
   });
 
+  /// Sets or clears the personal note on a ready record. Empty text clears it.
+  /// Note and normalized search field are written in one statement.
+  Future<void> updatePersonalNote(
+    int id,
+    String note, {
+    required DateTime updatedAt,
+  });
+
   Future<bool> markDeleting(int id, DateTime updatedAt);
   Future<void> removeRecord(int id);
 

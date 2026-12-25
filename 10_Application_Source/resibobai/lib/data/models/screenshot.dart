@@ -22,6 +22,8 @@ class Screenshot {
     this.displayName,
     this.searchDisplayName = '',
     this.isFavorite = false,
+    this.personalNote = '',
+    this.searchNote = '',
   });
 
   static const Object _unset = Object();
@@ -59,6 +61,12 @@ class Screenshot {
   /// User favorite flag. Independent of category and OCR status.
   final bool isFavorite;
 
+  /// User-written personal note. Stored separately from recognized text.
+  final String personalNote;
+
+  /// Normalized personal note used only for search.
+  final String searchNote;
+
   /// Visible name on cards and Details.
   String get displayTitle {
     final String? name = displayName;
@@ -87,6 +95,8 @@ class Screenshot {
     Object? displayName = _unset,
     String? searchDisplayName,
     bool? isFavorite,
+    String? personalNote,
+    String? searchNote,
   }) {
     return Screenshot(
       id: id ?? this.id,
@@ -111,6 +121,8 @@ class Screenshot {
           : displayName as String?,
       searchDisplayName: searchDisplayName ?? this.searchDisplayName,
       isFavorite: isFavorite ?? this.isFavorite,
+      personalNote: personalNote ?? this.personalNote,
+      searchNote: searchNote ?? this.searchNote,
     );
   }
 }

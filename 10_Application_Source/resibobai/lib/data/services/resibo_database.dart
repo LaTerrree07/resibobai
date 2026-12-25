@@ -23,7 +23,7 @@ class ResiboDatabase extends ChangeNotifier
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
   static const String _screenshots = 'screenshots';
   static const String _categories = 'categories';
   static const String _settings = 'app_settings';
@@ -86,6 +86,8 @@ class ResiboDatabase extends ChangeNotifier
         display_name TEXT,
         search_display_name TEXT NOT NULL DEFAULT '',
         is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1)),
+        personal_note TEXT NOT NULL DEFAULT '',
+        search_note TEXT NOT NULL DEFAULT '',
         ocr_status TEXT NOT NULL DEFAULT 'pending'
           CHECK (ocr_status IN ('pending', 'processing', 'recognized', 'no_text', 'failed')),
         ocr_error_code TEXT,
@@ -213,6 +215,14 @@ class ResiboDatabase extends ChangeNotifier
         'DEFAULT 0 CHECK (is_favorite IN (0, 1))',
       );
     }
+    if (oldVersion < 5) {
+      await db.execute(
+        "ALTER TABLE $_screenshots ADD COLUMN personal_note TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE $_screenshots ADD COLUMN search_note TEXT NOT NULL DEFAULT ''",
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -271,6 +281,8 @@ class ResiboDatabase extends ChangeNotifier
       displayName: row['display_name'] as String?,
       searchDisplayName: (row['search_display_name'] as String?) ?? '',
       isFavorite: ((row['is_favorite'] as int?) ?? 0) == 1,
+      personalNote: (row['personal_note'] as String?) ?? '',
+      searchNote: (row['search_note'] as String?) ?? '',
     );
   }
 
@@ -326,6 +338,8 @@ class ResiboDatabase extends ChangeNotifier
         'display_name': null,
         'search_display_name': '',
         'is_favorite': 0,
+        'personal_note': '',
+        'search_note': '',
         'ocr_status': OcrStatus.pending.dbValue,
         'ocr_error_code': null,
         'ocr_attempts': 0,
@@ -466,11 +480,13 @@ class ResiboDatabase extends ChangeNotifier
       '$categoryClause'
       '$favoriteClause'
       'AND (instr(search_text, ?) > 0 OR instr(search_filename, ?) > 0 '
-      'OR instr(search_display_name, ?) > 0) '
+      'OR instr(search_display_name, ?) > 0 '
+      'OR instr(search_note, ?) > 0) '
       'ORDER BY ${_orderBy(sort)} LIMIT ? OFFSET ?',
       <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
+        normalizedQuery,
         normalizedQuery,
         normalizedQuery,
         normalizedQuery,
@@ -496,10 +512,12 @@ class ResiboDatabase extends ChangeNotifier
       '$categoryClause'
       '$favoriteClause'
       'AND (instr(search_text, ?) > 0 OR instr(search_filename, ?) > 0 '
-      'OR instr(search_display_name, ?) > 0)',
+      'OR instr(search_display_name, ?) > 0 '
+      'OR instr(search_note, ?) > 0)',
       <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
+        normalizedQuery,
         normalizedQuery,
         normalizedQuery,
         normalizedQuery,
@@ -798,6 +816,27 @@ class ResiboDatabase extends ChangeNotifier
       _screenshots,
       <String, Object?>{
         'is_favorite': favorite ? 1 : 0,
+        'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+      },
+      where: 'id = ? AND lifecycle_status = ?',
+      whereArgs: <Object?>[id, LifecycleStatus.ready.dbValue],
+    );
+    if (count > 0) notifyListeners();
+  }
+
+  @override
+  Future<void> updatePersonalNote(
+    int id,
+    String note, {
+    required DateTime updatedAt,
+  }) async {
+    final String trimmed = note.trim();
+    final String normalized = trimmed.isEmpty ? '' : normalizeText(trimmed);
+    final int count = await _db.update(
+      _screenshots,
+      <String, Object?>{
+        'personal_note': trimmed,
+        'search_note': normalized,
         'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
       },
       where: 'id = ? AND lifecycle_status = ?',

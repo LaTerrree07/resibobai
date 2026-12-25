@@ -42,6 +42,21 @@ abstract final class AppStrings {
   static const String emptyFavoritesHint =
       'Open a screenshot and tap the star to add it here.';
   static const String favoriteIndicator = 'Favorite';
+  static const String personalNote = 'Personal note';
+  static const String noPersonalNote = 'No personal note.';
+  static const String addNote = 'Add note';
+  static const String editNote = 'Edit note';
+  static const String saveNote = 'Save note';
+  static const String noteSaved = 'Note saved.';
+  static const String noteRemoved = 'Note removed.';
+  static const String noteSaveFailed =
+      'Could not save the note. Try again.';
+  static const String removeNote = 'Remove note';
+  static const String removeNoteTitle = 'Remove this personal note?';
+  static const String removeNoteMessage =
+      'Only your personal note is removed. The screenshot, recognized text '
+      'and category stay unchanged.';
+  static const String noteMatch = 'Personal note';
 
   // Import.
   static const String importSuccess = 'Screenshots imported successfully.';

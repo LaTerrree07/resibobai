@@ -206,6 +206,13 @@ class _DelayedSearchRepository implements ScreenshotRepository {
   }) =>
       _inner.setFavorite(id, favorite, updatedAt: updatedAt);
   @override
+  Future<void> updatePersonalNote(
+    int id,
+    String note, {
+    required DateTime updatedAt,
+  }) =>
+      _inner.updatePersonalNote(id, note, updatedAt: updatedAt);
+  @override
   Future<bool> markDeleting(int id, DateTime updatedAt) =>
       _inner.markDeleting(id, updatedAt);
   @override

@@ -165,7 +165,8 @@ class FakeScreenshotRepository extends ChangeNotifier
               (!favoritesOnly || s.isFavorite) &&
               (s.searchText.contains(normalizedQuery) ||
                   s.searchFilename.contains(normalizedQuery) ||
-                  s.searchDisplayName.contains(normalizedQuery)),
+                  s.searchDisplayName.contains(normalizedQuery) ||
+                  s.searchNote.contains(normalizedQuery)),
         )
         .toList();
     list.sort((a, b) => _compare(a, b, sort));
@@ -186,7 +187,8 @@ class FakeScreenshotRepository extends ChangeNotifier
             (!favoritesOnly || s.isFavorite) &&
             (s.searchText.contains(normalizedQuery) ||
                 s.searchFilename.contains(normalizedQuery) ||
-                s.searchDisplayName.contains(normalizedQuery)),
+                s.searchDisplayName.contains(normalizedQuery) ||
+                s.searchNote.contains(normalizedQuery)),
       )
       .length;
 
@@ -415,6 +417,25 @@ class FakeScreenshotRepository extends ChangeNotifier
     if (s.lifecycleStatus != LifecycleStatus.ready) return;
     _rows[i] = s.copyWith(
       isFavorite: favorite,
+      updatedAt: updatedAt.toUtc(),
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<void> updatePersonalNote(
+    int id,
+    String note, {
+    required DateTime updatedAt,
+  }) async {
+    final int i = _index(id);
+    if (i < 0) return;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready) return;
+    final String trimmed = note.trim();
+    _rows[i] = s.copyWith(
+      personalNote: trimmed,
+      searchNote: trimmed.isEmpty ? '' : normalizeText(trimmed),
       updatedAt: updatedAt.toUtc(),
     );
     notifyListeners();

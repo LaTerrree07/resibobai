@@ -187,6 +187,18 @@ class _DetailsScreenState extends State<DetailsScreen> {
     }
   }
 
+  Future<void> _editNote(Screenshot row) async {
+    final String? result = await showDialog<String>(
+      context: context,
+      builder: (_) => _NoteDialog(
+        row: row,
+        repository: widget.dependencies.screenshots,
+      ),
+    );
+    if (result == 'saved') _showSnack(AppStrings.noteSaved);
+    if (result == 'removed') _showSnack(AppStrings.noteRemoved);
+  }
+
   Future<void> _rename(Screenshot row) async {
     final bool? saved = await showDialog<bool>(
       context: context,
@@ -447,6 +459,41 @@ class _DetailsScreenState extends State<DetailsScreen> {
               ? null
               : () => widget.dependencies.ocrQueue!.retry(row.id),
         ),
+        const SizedBox(height: AppSpacing.xl),
+        const AppSectionHeading(title: AppStrings.personalNote),
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.cardPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (row.personalNote.trim().isEmpty)
+                  Text(
+                    AppStrings.noPersonalNote,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: brand.textSecondary,
+                    ),
+                  )
+                else
+                  Text(
+                    row.personalNote,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                const SizedBox(height: AppSpacing.md),
+                AppSecondaryButton(
+                  label: row.personalNote.trim().isEmpty
+                      ? AppStrings.addNote
+                      : AppStrings.editNote,
+                  icon: row.personalNote.trim().isEmpty
+                      ? Icons.note_add_outlined
+                      : Icons.edit_note_outlined,
+                  onPressed: () => _editNote(row),
+                ),
+              ],
+            ),
+          ),
+        ),
         if (row.ocrText.trim().isNotEmpty || absolutePath != null) ...[
           const SizedBox(height: AppSpacing.lg),
           Wrap(
@@ -622,6 +669,145 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
+
+class _NoteDialog extends StatefulWidget {
+  const _NoteDialog({required this.row, required this.repository});
+
+  final Screenshot row;
+  final ScreenshotRepository repository;
+
+  @override
+  State<_NoteDialog> createState() => _NoteDialogState();
+}
+
+class _NoteDialogState extends State<_NoteDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.row.personalNote,
+  );
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final String note = normalizePersonalNote(_controller.text);
+    final String? validation = validatePersonalNote(note);
+    if (validation != null) {
+      setState(() => _error = validation);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.updatePersonalNote(
+        widget.row.id,
+        note,
+        updatedAt: DateTime.now().toUtc(),
+      );
+      if (mounted) Navigator.of(context).pop('saved');
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = AppStrings.noteSaveFailed;
+        });
+      }
+    }
+  }
+
+  Future<void> _remove() async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text(AppStrings.removeNoteTitle),
+        content: const Text(AppStrings.removeNoteMessage),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(AppStrings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(AppStrings.removeNote),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.updatePersonalNote(
+        widget.row.id,
+        '',
+        updatedAt: DateTime.now().toUtc(),
+      );
+      if (mounted) Navigator.of(context).pop('removed');
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = AppStrings.noteSaveFailed;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasNote = widget.row.personalNote.trim().isNotEmpty;
+    return AlertDialog(
+      title: const Text(AppStrings.personalNote),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              enabled: !_busy,
+              minLines: 4,
+              maxLines: 8,
+              maxLength: personalNoteMaxLength,
+              keyboardType: TextInputType.multiline,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: AppStrings.personalNote,
+                errorText: _error,
+                errorMaxLines: 3,
+              ),
+            ),
+            if (hasNote)
+              TextButton.icon(
+                onPressed: _busy ? null : _remove,
+                icon: const Icon(Icons.delete_outline, size: 20),
+                label: const Text(AppStrings.removeNote),
+              ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop('cancel'),
+          child: const Text(AppStrings.cancel),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _save,
+          child: const Text(AppStrings.saveNote),
+        ),
+      ],
+    );
+  }
+}
 
 class _RenameDialog extends StatefulWidget {
   const _RenameDialog({required this.row, required this.repository});

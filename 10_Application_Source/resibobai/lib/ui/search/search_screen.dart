@@ -325,6 +325,9 @@ class _SearchResultCard extends StatelessWidget {
     final bool ocrHasMatch =
         normalizedQuery.isNotEmpty &&
         screenshot.searchText.contains(normalizedQuery);
+    final bool noteHasMatch =
+        normalizedQuery.isNotEmpty &&
+        screenshot.searchNote.contains(normalizedQuery);
     final bool nameHasMatch =
         normalizedQuery.isNotEmpty &&
         screenshot.searchDisplayName.contains(normalizedQuery);
@@ -333,6 +336,9 @@ class _SearchResultCard extends StatelessWidget {
     if (ocrHasMatch) {
       snippet = buildSearchSnippet(screenshot.ocrText, normalizedQuery);
       snippetLabel = null;
+    } else if (noteHasMatch) {
+      snippet = buildSearchSnippet(screenshot.personalNote, normalizedQuery);
+      snippetLabel = AppStrings.noteMatch;
     } else if (nameHasMatch) {
       snippet = buildSearchSnippet(
         screenshot.displayName ?? '',

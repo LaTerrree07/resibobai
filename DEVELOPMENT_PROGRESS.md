@@ -197,3 +197,10 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Added `Screenshot.isFavorite`, `setFavorite(id, favorite, updatedAt)`, `favoritesOnly` filter on library and search queries/counts (combined with category and query), Home Favorites shortcut with real count, Library/Search Favorites chips and favorite-only browsing in Search, Details star toggle with success-only feedback, subtle favorite indicators on cards and list rows.
 - Checks: `flutter analyze` clean; `flutter test` 138 passed (8 new in `test/m15a_test.dart`); `flutter build apk --debug` exit 0. Device v3→v4 migration and UI checks NOT PERFORMED (host-first authorization); listed as PENDING DEVICE QA.
 - Report: `07_Testing_and_QA/TEST_REPORTS/M15A_TEST_REPORT.md`.
+
+## 2026-12-25 — M15-B searchable personal notes
+
+- Schema v5 (additive): `screenshots.personal_note` and `screenshots.search_note` (both TEXT NOT NULL DEFAULT ''); v4→v5 ALTERs; `onCreate` equivalent.
+- Added `Screenshot.personalNote`/`searchNote`, `updatePersonalNote`, note search in OR match with "Personal note" snippet label, 2000-char limit with outer-trim rule preserving line breaks, Details Personal note section with Add/Edit dialog, counter, Cancel, Save note and confirmed Remove note.
+- Checks: `flutter analyze` clean; `flutter test` 142 passed (4 new in `test/m15b_test.dart`); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M15B_TEST_REPORT.md`.
