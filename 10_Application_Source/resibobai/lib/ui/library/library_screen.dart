@@ -11,6 +11,7 @@ import '../../data/services/archive_storage_service.dart';
 import '../../data/services/batch_actions_service.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
+import '../core/widgets/date_filter_chip.dart';
 import '../core/widgets/tag_filter_chip.dart';
 import '../home/home_screen.dart' show ScreenshotTile;
 
@@ -403,7 +404,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
-                              '${viewModel.selectedCategoryId == null && !viewModel.favoritesOnly && viewModel.selectedTagId == null ? viewModel.allTotal : viewModel.total} screenshots',
+                              '${viewModel.hasActiveFilters ? viewModel.total : viewModel.allTotal} screenshots',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: brand.textSecondary),
                             ),
@@ -481,6 +482,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         onSelected: viewModel.selectTag,
                       ),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      child: DateFilterChip(
+                        filter: viewModel.dateFilter,
+                        onChanged: viewModel.selectDateFilter,
+                      ),
+                    ),
+                    if (viewModel.hasActiveFilters)
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.sm),
+                        child: ActionChip(
+                          label: const Text(AppStrings.clearFilters),
+                          onPressed: viewModel.clearAllFilters,
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
                       child: FilterChip(

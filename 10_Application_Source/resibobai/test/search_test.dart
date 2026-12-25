@@ -59,6 +59,8 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -71,6 +73,8 @@ class _DelayedSearchRepository implements ScreenshotRepository {
       categoryId: categoryId,
       favoritesOnly: favoritesOnly,
       tagId: tagId,
+      importedFromMs: importedFromMs,
+      importedToMs: importedToMs,
       sort: sort,
       limit: limit,
       offset: offset,
@@ -83,12 +87,16 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
   }) async {
     return _inner.countSearchReady(
       normalizedQuery: normalizedQuery,
       categoryId: categoryId,
       favoritesOnly: favoritesOnly,
       tagId: tagId,
+      importedFromMs: importedFromMs,
+      importedToMs: importedToMs,
     );
   }
 
@@ -154,6 +162,8 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -161,6 +171,8 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     categoryId: categoryId,
     favoritesOnly: favoritesOnly,
     tagId: tagId,
+    importedFromMs: importedFromMs,
+    importedToMs: importedToMs,
     sort: sort,
     limit: limit,
     offset: offset,
@@ -170,10 +182,14 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
   }) => _inner.countReady(
     categoryId: categoryId,
     favoritesOnly: favoritesOnly,
     tagId: tagId,
+    importedFromMs: importedFromMs,
+    importedToMs: importedToMs,
   );
   @override
   Future<List<Tag>> tags() => _inner.tags();

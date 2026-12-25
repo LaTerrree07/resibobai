@@ -13,6 +13,7 @@ import '../../data/services/archive_storage_service.dart';
 import '../core/widgets/app_search_field.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
+import '../core/widgets/date_filter_chip.dart';
 import '../core/widgets/tag_filter_chip.dart';
 
 /// Search: debounced literal matching on recognized text and filename, category
@@ -136,6 +137,23 @@ class _SearchScreenState extends State<SearchScreen> {
                             onSelected: viewModel.selectTag,
                           ),
                         ),
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          child: DateFilterChip(
+                            filter: viewModel.dateFilter,
+                            onChanged: viewModel.selectDateFilter,
+                          ),
+                        ),
+                        if (viewModel.hasActiveFilters)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.sm,
+                            ),
+                            child: ActionChip(
+                              label: const Text(AppStrings.clearFilters),
+                              onPressed: viewModel.clearAllFilters,
+                            ),
+                          ),
                         Padding(
                           padding: const EdgeInsets.only(right: AppSpacing.sm),
                           child: FilterChip(

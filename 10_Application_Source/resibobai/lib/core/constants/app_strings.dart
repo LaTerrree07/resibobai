@@ -130,6 +130,18 @@ abstract final class AppStrings {
   static const String batchNoFilesShared = 'Nothing was shared.';
   static const String duplicatesSkipped = 'Duplicates skipped';
   static const String recentSearches = 'Recent searches';
+  static const String dateFilter = 'Date';
+  static const String dateFilterAllTime = 'All time';
+  static const String dateFilterToday = 'Today';
+  static const String dateFilterLast7Days = 'Last 7 days';
+  static const String dateFilterThisMonth = 'This month';
+  static const String dateFilterCustom = 'Custom range…';
+  static const String clearFilters = 'Clear filters';
+  static const String dateRangeStart = 'Start date';
+  static const String dateRangeEnd = 'End date';
+  static const String dateRangeInvalid =
+      'Start date must be on or before the end date.';
+  static const String dateRangeMissing = 'Choose a start date and an end date.';
   static const String clearAllRecentSearches = 'Clear all';
   static const String recentSearchHint = 'Search history is off';
   static const String recentSearchHintOff =

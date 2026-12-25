@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' hide Category;
 
 import '../core/utils/text_normalizer.dart';
 import '../data/models/app_enums.dart';
+import '../data/models/import_date_filter.dart';
 import '../data/models/recent_search.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
@@ -44,6 +45,7 @@ class SearchViewModel extends ChangeNotifier {
   int? _selectedTagId;
   List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
+  ImportDateFilter _dateFilter = const ImportDateFilter.allTime();
   List<Category> _categories = Category.seeds;
   List<Screenshot> _results = const <Screenshot>[];
   int _total = 0;
@@ -63,7 +65,11 @@ class SearchViewModel extends ChangeNotifier {
 
   /// True when any filter chip is active, even without a query.
   bool get hasActiveFilters =>
-      _favoritesOnly || _selectedCategoryId != null || _selectedTagId != null;
+      _favoritesOnly ||
+      _selectedCategoryId != null ||
+      _selectedTagId != null ||
+      _dateFilter.isActive;
+  ImportDateFilter get dateFilter => _dateFilter;
 
   int? get selectedTagId => _selectedTagId;
   List<Tag> get tags => _tags;
@@ -213,6 +219,38 @@ class SearchViewModel extends ChangeNotifier {
     await _afterFilterChange();
   }
 
+  /// Applies an imported-date filter. Invalid custom ranges are ignored and
+  /// the previous filter stays active. Returns true when applied.
+  Future<bool> selectDateFilter(ImportDateFilter filter) async {
+    if (!filter.isValid) return false;
+    if (_dateFilter == filter) return true;
+    _dateFilter = filter;
+    notifyListeners();
+    await _afterFilterChange();
+    return true;
+  }
+
+  Future<void> clearDateFilter() async {
+    await selectDateFilter(const ImportDateFilter.allTime());
+  }
+
+  /// Resets category, favorites, tag and date filters at once. The query text
+  /// stays unchanged.
+  Future<void> clearAllFilters() async {
+    if (!(_favoritesOnly ||
+        _selectedCategoryId != null ||
+        _selectedTagId != null ||
+        _dateFilter.isActive)) {
+      return;
+    }
+    _selectedCategoryId = null;
+    _favoritesOnly = false;
+    _selectedTagId = null;
+    _dateFilter = const ImportDateFilter.allTime();
+    notifyListeners();
+    await _afterFilterChange();
+  }
+
   Future<void> _afterFilterChange() async {
     if (showsResults) {
       _scheduleSearch(immediate: true);
@@ -294,12 +332,15 @@ class SearchViewModel extends ChangeNotifier {
         _selectedTagId = null;
       }
       final LibrarySortOrder sort = settings.librarySortOrder;
+      final ImportDateBounds bounds = _dateFilter.resolveBounds();
       final List<Screenshot> rows = queryMode
           ? await repository.searchReady(
               normalizedQuery: normalized,
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
               tagId: _selectedTagId,
+              importedFromMs: bounds.fromMs,
+              importedToMs: bounds.toMs,
               sort: sort,
               limit: pageSize,
               offset: 0,
@@ -308,6 +349,8 @@ class SearchViewModel extends ChangeNotifier {
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
               tagId: _selectedTagId,
+              importedFromMs: bounds.fromMs,
+              importedToMs: bounds.toMs,
               sort: sort,
               limit: pageSize,
               offset: 0,
@@ -318,11 +361,15 @@ class SearchViewModel extends ChangeNotifier {
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
               tagId: _selectedTagId,
+              importedFromMs: bounds.fromMs,
+              importedToMs: bounds.toMs,
             )
           : await repository.countReady(
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
               tagId: _selectedTagId,
+              importedFromMs: bounds.fromMs,
+              importedToMs: bounds.toMs,
             );
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed || generation != _generation) return;
@@ -350,12 +397,15 @@ class SearchViewModel extends ChangeNotifier {
     _loadingMore = true;
     notifyListeners();
     try {
+      final ImportDateBounds bounds = _dateFilter.resolveBounds();
       final List<Screenshot> next = normalized.isNotEmpty
           ? await repository.searchReady(
               normalizedQuery: normalized,
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
               tagId: _selectedTagId,
+              importedFromMs: bounds.fromMs,
+              importedToMs: bounds.toMs,
               sort: settings.librarySortOrder,
               limit: pageSize,
               offset: _results.length,
@@ -364,6 +414,8 @@ class SearchViewModel extends ChangeNotifier {
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
               tagId: _selectedTagId,
+              importedFromMs: bounds.fromMs,
+              importedToMs: bounds.toMs,
               sort: settings.librarySortOrder,
               limit: pageSize,
               offset: _results.length,

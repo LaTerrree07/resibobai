@@ -91,6 +91,8 @@ abstract interface class ScreenshotRepository implements Listenable {
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -100,6 +102,8 @@ abstract interface class ScreenshotRepository implements Listenable {
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
   });
 
   /// Literal substring match on normalized OCR text and normalized filename
@@ -109,6 +113,8 @@ abstract interface class ScreenshotRepository implements Listenable {
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -119,6 +125,8 @@ abstract interface class ScreenshotRepository implements Listenable {
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
   });
 
   Future<OcrStatusCounts> ocrStatusCounts();

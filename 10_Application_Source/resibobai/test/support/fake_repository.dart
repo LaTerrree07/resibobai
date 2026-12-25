@@ -382,11 +382,20 @@ class FakeScreenshotRepository extends ChangeNotifier
     return sort == LibrarySortOrder.newestFirst ? -base : base;
   }
 
+  bool _inDateRange(Screenshot s, int? fromMs, int? toMs) {
+    final int ms = s.importedAt.toUtc().millisecondsSinceEpoch;
+    if (fromMs != null && ms < fromMs) return false;
+    if (toMs != null && ms >= toMs) return false;
+    return true;
+  }
+
   @override
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -397,7 +406,8 @@ class FakeScreenshotRepository extends ChangeNotifier
               s.lifecycleStatus == LifecycleStatus.ready &&
               (categoryId == null || s.categoryId == categoryId) &&
               (!favoritesOnly || s.isFavorite) &&
-              _linkedToTag(s.id, tagId),
+              _linkedToTag(s.id, tagId) &&
+              _inDateRange(s, importedFromMs, importedToMs),
         )
         .map(
           (s) => _labeled(s.copyWith(ocrText: '', searchText: '')),
@@ -413,6 +423,8 @@ class FakeScreenshotRepository extends ChangeNotifier
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
   }) async =>
       _rows
           .where(
@@ -420,7 +432,8 @@ class FakeScreenshotRepository extends ChangeNotifier
                 s.lifecycleStatus == LifecycleStatus.ready &&
                 (categoryId == null || s.categoryId == categoryId) &&
                 (!favoritesOnly || s.isFavorite) &&
-                _linkedToTag(s.id, tagId),
+                _linkedToTag(s.id, tagId) &&
+                _inDateRange(s, importedFromMs, importedToMs),
           )
           .length;
 
@@ -430,6 +443,8 @@ class FakeScreenshotRepository extends ChangeNotifier
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -441,6 +456,7 @@ class FakeScreenshotRepository extends ChangeNotifier
               (categoryId == null || s.categoryId == categoryId) &&
               (!favoritesOnly || s.isFavorite) &&
               _linkedToTag(s.id, tagId) &&
+              _inDateRange(s, importedFromMs, importedToMs) &&
               (s.searchText.contains(normalizedQuery) ||
                   s.searchFilename.contains(normalizedQuery) ||
                   s.searchDisplayName.contains(normalizedQuery) ||
@@ -464,6 +480,8 @@ class FakeScreenshotRepository extends ChangeNotifier
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
   }) async => _rows
       .where(
         (s) =>
@@ -471,6 +489,7 @@ class FakeScreenshotRepository extends ChangeNotifier
             (categoryId == null || s.categoryId == categoryId) &&
             (!favoritesOnly || s.isFavorite) &&
             _linkedToTag(s.id, tagId) &&
+            _inDateRange(s, importedFromMs, importedToMs) &&
             (s.searchText.contains(normalizedQuery) ||
                 s.searchFilename.contains(normalizedQuery) ||
                 s.searchDisplayName.contains(normalizedQuery) ||

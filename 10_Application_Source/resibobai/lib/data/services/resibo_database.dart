@@ -960,6 +960,8 @@ class ResiboDatabase extends ChangeNotifier
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -971,11 +973,15 @@ class ResiboDatabase extends ChangeNotifier
           'lifecycle_status = ?'
           '${categoryId == null ? '' : ' AND category_id = ?'}'
           '${favoritesOnly ? ' AND is_favorite = 1' : ''}'
-          '${tagId == null ? '' : ' AND EXISTS (SELECT 1 FROM $_screenshotTags st WHERE st.screenshot_id = $_screenshots.id AND st.tag_id = ?)'}',
+          '${tagId == null ? '' : ' AND EXISTS (SELECT 1 FROM $_screenshotTags st WHERE st.screenshot_id = $_screenshots.id AND st.tag_id = ?)'}'
+          '${importedFromMs == null ? '' : ' AND imported_at >= ?'}'
+          '${importedToMs == null ? '' : ' AND imported_at < ?'}' ,
       whereArgs: <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
         ?tagId,
+        ?importedFromMs,
+        ?importedToMs,
       ],
       orderBy: _orderBy(sort),
       limit: limit,
@@ -989,17 +995,23 @@ class ResiboDatabase extends ChangeNotifier
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
   }) async {
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT COUNT(*) AS c FROM $_screenshots '
       'WHERE lifecycle_status = ?'
       '${categoryId == null ? '' : ' AND category_id = ?'}'
       '${favoritesOnly ? ' AND is_favorite = 1' : ''}'
-      '${tagId == null ? '' : ' AND EXISTS (SELECT 1 FROM $_screenshotTags st WHERE st.screenshot_id = $_screenshots.id AND st.tag_id = ?)'}',
+      '${tagId == null ? '' : ' AND EXISTS (SELECT 1 FROM $_screenshotTags st WHERE st.screenshot_id = $_screenshots.id AND st.tag_id = ?)'}'
+      '${importedFromMs == null ? '' : ' AND imported_at >= ?'}'
+      '${importedToMs == null ? '' : ' AND imported_at < ?'}',
       <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
         ?tagId,
+        ?importedFromMs,
+        ?importedToMs,
       ],
     );
     return (rows.first['c'] as int?) ?? 0;
@@ -1011,6 +1023,8 @@ class ResiboDatabase extends ChangeNotifier
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -1022,6 +1036,9 @@ class ResiboDatabase extends ChangeNotifier
         ? ''
         : 'AND EXISTS (SELECT 1 FROM $_screenshotTags fst '
               'WHERE fst.screenshot_id = s.id AND fst.tag_id = ?) ';
+    final String dateFilterClause =
+        '${importedFromMs == null ? '' : 'AND s.imported_at >= ? '}'
+        '${importedToMs == null ? '' : 'AND s.imported_at < ? '}';
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT s.*, '
       '(SELECT name FROM $_categories WHERE $_categories.id = '
@@ -1035,6 +1052,7 @@ class ResiboDatabase extends ChangeNotifier
       '$categoryClause'
       '$favoriteClause'
       '$tagFilterClause'
+      '$dateFilterClause'
       'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
       'OR instr(s.search_display_name, ?) > 0 '
       'OR instr(s.search_note, ?) > 0 '
@@ -1049,6 +1067,8 @@ class ResiboDatabase extends ChangeNotifier
         LifecycleStatus.ready.dbValue,
         ?categoryId,
         ?tagId,
+        ?importedFromMs,
+        ?importedToMs,
         normalizedQuery,
         normalizedQuery,
         normalizedQuery,
@@ -1067,6 +1087,8 @@ class ResiboDatabase extends ChangeNotifier
     int? categoryId,
     bool favoritesOnly = false,
     int? tagId,
+    int? importedFromMs,
+    int? importedToMs,
   }) async {
     final String categoryClause =
         categoryId == null ? '' : 'AND s.category_id = ? ';
@@ -1075,12 +1097,16 @@ class ResiboDatabase extends ChangeNotifier
         ? ''
         : 'AND EXISTS (SELECT 1 FROM $_screenshotTags fst '
               'WHERE fst.screenshot_id = s.id AND fst.tag_id = ?) ';
+    final String dateFilterClause =
+        '${importedFromMs == null ? '' : 'AND s.imported_at >= ? '}'
+        '${importedToMs == null ? '' : 'AND s.imported_at < ? '}';
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT COUNT(*) AS c FROM $_screenshots s '
       'WHERE s.lifecycle_status = ? '
       '$categoryClause'
       '$favoriteClause'
       '$tagFilterClause'
+      '$dateFilterClause'
       'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
       'OR instr(s.search_display_name, ?) > 0 '
       'OR instr(s.search_note, ?) > 0 '
@@ -1091,6 +1117,8 @@ class ResiboDatabase extends ChangeNotifier
         LifecycleStatus.ready.dbValue,
         ?categoryId,
         ?tagId,
+        ?importedFromMs,
+        ?importedToMs,
         normalizedQuery,
         normalizedQuery,
         normalizedQuery,

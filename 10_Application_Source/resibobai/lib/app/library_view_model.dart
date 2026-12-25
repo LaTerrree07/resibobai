@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' hide Category;
 
 import '../data/models/app_enums.dart';
+import '../data/models/import_date_filter.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
 import '../data/models/tag.dart';
@@ -32,6 +33,7 @@ class LibraryViewModel extends ChangeNotifier {
   int? _selectedTagId;
   List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
+  ImportDateFilter _dateFilter = const ImportDateFilter.allTime();
   bool _selectionMode = false;
   final Set<int> _selectedIds = <int>{};
   bool _selectionClearedNotice = false;
@@ -57,6 +59,14 @@ class LibraryViewModel extends ChangeNotifier {
   int? get selectedTagId => _selectedTagId;
   List<Tag> get tags => _tags;
   bool get favoritesOnly => _favoritesOnly;
+  ImportDateFilter get dateFilter => _dateFilter;
+
+  /// True when any filter narrows the ready list.
+  bool get hasActiveFilters =>
+      _favoritesOnly ||
+      _selectedCategoryId != null ||
+      _selectedTagId != null ||
+      _dateFilter.isActive;
   bool get loading => _loading;
   bool get selectionMode => _selectionMode;
   int get selectedCount => _selectedIds.length;
@@ -184,10 +194,13 @@ class LibraryViewModel extends ChangeNotifier {
       final int limit = keepLoaded
           ? (_items.isEmpty ? pageSize : _items.length)
           : pageSize;
+      final ImportDateBounds bounds = _dateFilter.resolveBounds();
       final List<Screenshot> list = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
         tagId: _selectedTagId,
+        importedFromMs: bounds.fromMs,
+        importedToMs: bounds.toMs,
         sort: settings.librarySortOrder,
         limit: limit < pageSize ? pageSize : limit,
         offset: 0,
@@ -196,6 +209,8 @@ class LibraryViewModel extends ChangeNotifier {
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
         tagId: _selectedTagId,
+        importedFromMs: bounds.fromMs,
+        importedToMs: bounds.toMs,
       );
       final int allTotal = await repository.countReady();
       final List<CategoryCount> categoryCounts =
@@ -225,10 +240,13 @@ class LibraryViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final int generation = _loadGeneration;
+      final ImportDateBounds bounds = _dateFilter.resolveBounds();
       final List<Screenshot> next = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
         tagId: _selectedTagId,
+        importedFromMs: bounds.fromMs,
+        importedToMs: bounds.toMs,
         sort: settings.librarySortOrder,
         limit: pageSize,
         offset: _items.length,
@@ -262,6 +280,32 @@ class LibraryViewModel extends ChangeNotifier {
     if (_selectedTagId == tagId) return;
     _clearSelectionForFilterChange();
     _selectedTagId = tagId;
+    await refresh();
+  }
+
+  /// Applies an imported-date filter. Invalid custom ranges are ignored and
+  /// the previous filter stays active. Returns true when applied.
+  Future<bool> selectDateFilter(ImportDateFilter filter) async {
+    if (!filter.isValid) return false;
+    if (_dateFilter == filter) return true;
+    _clearSelectionForFilterChange();
+    _dateFilter = filter;
+    await refresh();
+    return true;
+  }
+
+  Future<void> clearDateFilter() async {
+    await selectDateFilter(const ImportDateFilter.allTime());
+  }
+
+  /// Resets category, favorites, tag and date filters at once.
+  Future<void> clearAllFilters() async {
+    if (!hasActiveFilters) return;
+    _clearSelectionForFilterChange();
+    _selectedCategoryId = null;
+    _favoritesOnly = false;
+    _selectedTagId = null;
+    _dateFilter = const ImportDateFilter.allTime();
     await refresh();
   }
 
