@@ -42,6 +42,7 @@ class _AppShellState extends State<AppShell> {
     _searchViewModel = SearchViewModel(
       repository: widget.dependencies.screenshots,
       settings: widget.dependencies.settings,
+      searchHistory: widget.dependencies.searchHistory,
     );
     // Recover a lost Android picker result, if any, after first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -1,4 +1,5 @@
 import '../data/repositories/screenshot_repository.dart';
+import '../data/repositories/search_history_repository.dart';
 import '../data/services/archive_storage_service.dart';
 import '../data/services/batch_actions_service.dart';
 import '../data/services/deletion_service.dart';
@@ -20,6 +21,7 @@ class AppDependencies {
     this.sharePort,
     this.deletionService,
     this.batchActions,
+    this.searchHistory,
   });
 
   final SettingsController settings;
@@ -39,4 +41,8 @@ class AppDependencies {
 
   /// Batch screenshot actions (category, favorite, share, delete).
   final BatchActionsService? batchActions;
+
+  /// Local opt-in recent-search storage. Null in tests that do not exercise
+  /// search history.
+  final SearchHistoryRepository? searchHistory;
 }

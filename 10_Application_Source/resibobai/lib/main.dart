@@ -54,7 +54,10 @@ Future<void> main() async {
     service: importService,
   );
 
-  final SettingsController settings = SettingsController(database);
+  final SettingsController settings = SettingsController(
+    database,
+    searchHistory: database,
+  );
   await settings.load();
 
   // Bundled approved keyword dictionary for automatic categorization.
@@ -94,6 +97,7 @@ Future<void> main() async {
         sharePort: sharePort,
         deletionService: deletionService,
         batchActions: batchActions,
+        searchHistory: database,
       ),
     ),
   );

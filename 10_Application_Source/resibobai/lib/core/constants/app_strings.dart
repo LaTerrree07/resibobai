@@ -129,6 +129,16 @@ abstract final class AppStrings {
   static const String batchDeleteDone = 'Deletion finished.';
   static const String batchNoFilesShared = 'Nothing was shared.';
   static const String duplicatesSkipped = 'Duplicates skipped';
+  static const String recentSearches = 'Recent searches';
+  static const String clearAllRecentSearches = 'Clear all';
+  static const String recentSearchHint = 'Search history is off';
+  static const String recentSearchHintOff =
+      'Turn on Search history in Settings to see your recent searches here.';
+  static const String removeRecentSearch = 'Remove recent search';
+  static const String searchSection = 'Search';
+  static const String searchHistory = 'Search history';
+  static const String searchHistorySubtitle =
+      'Keep up to 20 recent searches on this device only. Off by default.';
   static const String duplicateSkippedReason =
       'This image is already in your archive and was skipped.';
 
@@ -271,6 +281,7 @@ abstract final class AppStrings {
   static const String keyOnboardingCompleted = 'onboarding_completed';
   static const String keyLibraryViewMode = 'library_view_mode';
   static const String keyLibrarySortOrder = 'library_sort_order';
+  static const String keySearchHistoryEnabled = 'search_history_enabled';
 
   // Privacy text (matches verified implementation).
   static const String privacySummary =

@@ -72,6 +72,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _setSearchHistoryEnabled(bool enabled) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await _settings.setSearchHistoryEnabled(enabled);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text(AppStrings.genericError)),
+      );
+    }
+  }
+
   void _openManageCategories() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -208,6 +219,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: const Text(AppStrings.manageTags),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _openManageTags,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    const AppSectionHeading(title: AppStrings.searchSection),
+                    const SizedBox(height: AppSpacing.md),
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: SwitchListTile(
+                        minTileHeight: AppSizes.minTouchTarget + 8,
+                        secondary: Icon(
+                          Icons.history_rounded,
+                          color: scheme.onSurface,
+                        ),
+                        title: const Text(AppStrings.searchHistory),
+                        subtitle: const Text(AppStrings.searchHistorySubtitle),
+                        value: _settings.searchHistoryEnabled,
+                        onChanged: _setSearchHistoryEnabled,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),

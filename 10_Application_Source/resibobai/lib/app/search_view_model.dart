@@ -4,10 +4,12 @@ import 'package:flutter/foundation.dart' hide Category;
 
 import '../core/utils/text_normalizer.dart';
 import '../data/models/app_enums.dart';
+import '../data/models/recent_search.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
 import '../data/models/tag.dart';
 import '../data/repositories/screenshot_repository.dart';
+import '../data/repositories/search_history_repository.dart';
 import 'settings_controller.dart';
 
 /// Search state: debounced literal search on normalized OCR text and filename,
@@ -18,16 +20,22 @@ class SearchViewModel extends ChangeNotifier {
   SearchViewModel({
     required this.repository,
     required this.settings,
+    this.searchHistory,
     this.debounce = const Duration(milliseconds: 300),
-  }) {
+  }) : _historyEnabledAtLoad = settings.searchHistoryEnabled {
     repository.addListener(_onRepositoryChanged);
     settings.addListener(_onSettingsChanged);
     unawaited(_refreshPendingOnly());
+    unawaited(_refreshRecents());
   }
 
   final ScreenshotRepository repository;
   final SettingsController settings;
+  final SearchHistoryRepository? searchHistory;
   final Duration debounce;
+
+  List<RecentSearch> _recents = const <RecentSearch>[];
+  bool _historyEnabledAtLoad;
 
   static const int pageSize = 30;
 
@@ -72,6 +80,66 @@ class SearchViewModel extends ChangeNotifier {
   String? get error => _error;
   bool get hasMore => _results.length < _total;
   LibrarySortOrder get sortOrder => settings.librarySortOrder;
+  List<RecentSearch> get recentSearches => _recents;
+  bool get searchHistoryEnabled => settings.searchHistoryEnabled;
+
+  /// Submits a completed search: runs the search and, when local history is
+  /// enabled, records it. Typing alone never records history.
+  Future<void> submitQuery(String raw) async {
+    setQuery(raw);
+    if (!settings.searchHistoryEnabled) return;
+    final String key = normalizedQuery;
+    if (key.isEmpty || searchHistory == null) return;
+    try {
+      await searchHistory!.recordSearch(
+        displayQuery: raw.trim(),
+        queryKey: key,
+        usedAt: DateTime.now().toUtc(),
+      );
+      await _refreshRecents();
+    } catch (_) {
+      // Recording history must never break searching.
+    }
+  }
+
+  Future<void> removeRecentSearch(int id) async {
+    try {
+      await searchHistory?.removeRecentSearch(id);
+      await _refreshRecents();
+    } catch (_) {
+      // Non-blocking.
+    }
+  }
+
+  Future<void> clearRecentSearches() async {
+    try {
+      await searchHistory?.clearRecentSearches();
+      _recents = const <RecentSearch>[];
+      if (!_disposed) notifyListeners();
+    } catch (_) {
+      // Non-blocking.
+    }
+  }
+
+  Future<void> _refreshRecents() async {
+    if (_disposed) return;
+    _historyEnabledAtLoad = settings.searchHistoryEnabled;
+    if (!settings.searchHistoryEnabled || searchHistory == null) {
+      if (_recents.isNotEmpty) {
+        _recents = const <RecentSearch>[];
+        if (!_disposed) notifyListeners();
+      }
+      return;
+    }
+    try {
+      final List<RecentSearch> rows = await searchHistory!.recentSearches();
+      if (_disposed || !settings.searchHistoryEnabled) return;
+      _recents = rows;
+      notifyListeners();
+    } catch (_) {
+      // Non-blocking: search stays usable.
+    }
+  }
 
   void _onRepositoryChanged() {
     if (_disposed) return;
@@ -84,6 +152,14 @@ class SearchViewModel extends ChangeNotifier {
 
   void _onSettingsChanged() {
     if (_disposed) return;
+    if (_historyEnabledAtLoad != settings.searchHistoryEnabled) {
+      _historyEnabledAtLoad = settings.searchHistoryEnabled;
+      if (!settings.searchHistoryEnabled) {
+        _recents = const <RecentSearch>[];
+      } else {
+        unawaited(_refreshRecents());
+      }
+    }
     if (_sortOrderAtLoad != settings.librarySortOrder && showsResults) {
       _scheduleSearch(immediate: true);
     } else {

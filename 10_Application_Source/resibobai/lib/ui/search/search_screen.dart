@@ -6,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/utils/search_snippet.dart';
+import '../../data/models/recent_search.dart';
 import '../../data/models/screenshot.dart';
 import '../../data/models/settings_models.dart';
 import '../../data/services/archive_storage_service.dart';
@@ -112,6 +113,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     controller: _controller,
                     focusNode: _focusNode,
                     onChanged: viewModel.setQuery,
+                    onSubmitted: viewModel.submitQuery,
                     onClear: () {
                       _controller.clear();
                       viewModel.clearQuery();
@@ -225,8 +227,26 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Widget> _bodySlivers(BuildContext context, double horizontal) {
     final SearchViewModel viewModel = widget.viewModel;
     if (!viewModel.showsResults) {
-      return const <Widget>[
-        SliverFillRemaining(
+      return <Widget>[
+        if (viewModel.searchHistoryEnabled &&
+            viewModel.recentSearches.isNotEmpty)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              horizontal,
+              0,
+              horizontal,
+              AppSpacing.md,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: _RecentSearchesSection(
+                recents: viewModel.recentSearches,
+                onTap: viewModel.submitQuery,
+                onRemove: viewModel.removeRecentSearch,
+                onClearAll: viewModel.clearRecentSearches,
+              ),
+            ),
+          ),
+        const SliverFillRemaining(
           hasScrollBody: false,
           child: AppEmptyState(
             icon: Icons.search,
@@ -306,6 +326,80 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       ),
     ];
+  }
+}
+
+class _RecentSearchesSection extends StatelessWidget {
+  const _RecentSearchesSection({
+    required this.recents,
+    required this.onTap,
+    required this.onRemove,
+    required this.onClearAll,
+  });
+
+  final List<RecentSearch> recents;
+  final ValueChanged<String> onTap;
+  final ValueChanged<int> onRemove;
+  final VoidCallback onClearAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                AppStrings.recentSearches,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            TextButton(
+              onPressed: onClearAll,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(
+                  AppSizes.minTouchTarget,
+                  AppSizes.minTouchTarget,
+                ),
+              ),
+              child: const Text(AppStrings.clearAllRecentSearches),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: <Widget>[
+              for (int i = 0; i < recents.length; i++) ...<Widget>[
+                if (i > 0) Divider(color: brand.divider, height: 1),
+                ListTile(
+                  key: ValueKey<String>('recent_${recents[i].id}'),
+                  minTileHeight: AppSizes.minTouchTarget + 8,
+                  leading: Icon(
+                    Icons.history_rounded,
+                    color: brand.textSecondary,
+                  ),
+                  title: Text(
+                    recents[i].displayQuery,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: IconButton(
+                    tooltip: AppStrings.removeRecentSearch,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => onRemove(recents[i].id),
+                  ),
+                  onTap: () => onTap(recents[i].displayQuery),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 

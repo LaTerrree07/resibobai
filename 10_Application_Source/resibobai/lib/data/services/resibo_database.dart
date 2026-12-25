@@ -5,10 +5,12 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/utils/category_rules.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../models/app_enums.dart';
+import '../models/recent_search.dart';
 import '../models/screenshot.dart';
 import '../models/settings_models.dart';
 import '../models/tag.dart';
 import '../repositories/screenshot_repository.dart';
+import '../repositories/search_history_repository.dart';
 import '../repositories/settings_repository.dart';
 
 /// SQLite schema v1 for `resibobai.db`. Also implements settings storage.
@@ -21,14 +23,18 @@ import '../repositories/settings_repository.dart';
 ///   (`images/...`). Image bytes are never stored in the database.
 /// - Migrations are versioned; no destructive reset is ever performed.
 class ResiboDatabase extends ChangeNotifier
-    implements ScreenshotRepository, SettingsRepository {
+    implements
+        ScreenshotRepository,
+        SettingsRepository,
+        SearchHistoryRepository {
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 7;
+  static const int schemaVersion = 8;
   static const String _screenshots = 'screenshots';
   static const String _categories = 'categories';
   static const String _settings = 'app_settings';
+  static const String _recentSearches = 'recent_searches';
   static const String _tags = 'tags';
   static const String _screenshotTags = 'screenshot_tags';
   static const int maxTagsPerScreenshot = 20;
@@ -135,6 +141,18 @@ class ResiboDatabase extends ChangeNotifier
         value TEXT NOT NULL
       )
     ''');
+    batch.execute('''
+      CREATE TABLE $_recentSearches (
+        id INTEGER PRIMARY KEY,
+        query_key TEXT NOT NULL UNIQUE,
+        display_query TEXT NOT NULL,
+        last_used_at INTEGER NOT NULL
+      )
+    ''');
+    batch.execute(
+      'CREATE INDEX idx_recent_searches_last_used '
+      'ON $_recentSearches(last_used_at DESC)',
+    );
     batch.execute(
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_name_key '
       'ON $_categories(name_key)',
@@ -166,6 +184,7 @@ class ResiboDatabase extends ChangeNotifier
       'onboarding_completed': 'false',
       'library_view_mode': 'grid',
       'library_sort_order': 'newest_first',
+      'search_history_enabled': 'false',
     };
     for (final MapEntry<String, String> entry in defaultSettings.entries) {
       batch.insert(_settings, <String, Object?>{
@@ -292,6 +311,28 @@ class ResiboDatabase extends ChangeNotifier
         'ON $_screenshots(content_sha256)',
       );
     }
+    if (oldVersion < 8) {
+      await db.execute('''
+        CREATE TABLE $_recentSearches (
+          id INTEGER PRIMARY KEY,
+          query_key TEXT NOT NULL UNIQUE,
+          display_query TEXT NOT NULL,
+          last_used_at INTEGER NOT NULL
+        )
+      ''');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_recent_searches_last_used '
+        'ON $_recentSearches(last_used_at DESC)',
+      );
+      await db.insert(
+        _settings,
+        <String, Object?>{
+          'key': 'search_history_enabled',
+          'value': 'false',
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -318,6 +359,74 @@ class ResiboDatabase extends ChangeNotifier
       <String, Object?>{'key': key, 'value': value},
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // SearchHistoryRepository
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<RecentSearch>> recentSearches({int limit = 20}) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _recentSearches,
+      orderBy: 'last_used_at DESC, id DESC',
+      limit: limit,
+    );
+    return rows
+        .map(
+          (r) => RecentSearch(
+            id: r['id'] as int,
+            queryKey: r['query_key'] as String,
+            displayQuery: r['display_query'] as String,
+            lastUsedAt: DateTime.fromMillisecondsSinceEpoch(
+              r['last_used_at'] as int,
+              isUtc: true,
+            ),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<void> recordSearch({
+    required String displayQuery,
+    required String queryKey,
+    required DateTime usedAt,
+    int maxEntries = 20,
+  }) async {
+    if (queryKey.isEmpty) return;
+    await _db.transaction<void>((txn) async {
+      await txn.delete(
+        _recentSearches,
+        where: 'query_key = ?',
+        whereArgs: <Object?>[queryKey],
+      );
+      await txn.insert(_recentSearches, <String, Object?>{
+        'query_key': queryKey,
+        'display_query': displayQuery,
+        'last_used_at': usedAt.toUtc().millisecondsSinceEpoch,
+      });
+      await txn.rawDelete(
+        'DELETE FROM $_recentSearches WHERE id NOT IN '
+        '(SELECT id FROM $_recentSearches '
+        'ORDER BY last_used_at DESC, id DESC LIMIT ?)',
+        <Object?>[maxEntries],
+      );
+    });
+  }
+
+  @override
+  Future<void> removeRecentSearch(int id) async {
+    await _db.delete(
+      _recentSearches,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  @override
+  Future<void> clearRecentSearches() async {
+    await _db.delete(_recentSearches);
   }
 
   // ---------------------------------------------------------------------------

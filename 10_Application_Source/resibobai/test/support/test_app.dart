@@ -7,6 +7,7 @@ import 'package:resibobai/app/settings_controller.dart';
 import 'package:resibobai/core/constants/app_strings.dart';
 import 'package:resibobai/data/repositories/picker_port.dart';
 import 'package:resibobai/data/repositories/screenshot_repository.dart';
+import 'package:resibobai/data/repositories/search_history_repository.dart';
 import 'package:resibobai/data/repositories/settings_repository.dart';
 import 'package:resibobai/data/services/archive_storage_service.dart';
 import 'package:resibobai/data/services/batch_actions_service.dart';
@@ -16,6 +17,7 @@ import 'package:resibobai/data/services/ocr_queue.dart';
 import 'package:resibobai/data/services/share_port.dart';
 
 import 'fake_repository.dart';
+import 'fake_search_history.dart';
 
 class FakeSettingsRepository implements SettingsRepository {
   FakeSettingsRepository([Map<String, String>? initial])
@@ -58,6 +60,7 @@ Future<AppDependencies> buildTestDependencies({
   SharePort? sharePort,
   ScreenshotDeletionService? deletionService,
   BatchActionsService? batchActions,
+  SearchHistoryRepository? searchHistory,
 }) async {
   final Map<String, String> values = <String, String>{
     AppStrings.keyOnboardingCompleted: onboardingCompleted ? 'true' : 'false',
@@ -68,8 +71,11 @@ Future<AppDependencies> buildTestDependencies({
     },
     ...?extraSettings,
   };
+  final SearchHistoryRepository historyRepository =
+      searchHistory ?? FakeSearchHistoryRepository();
   final SettingsController settings = SettingsController(
     settingsRepository ?? FakeSettingsRepository(values),
+    searchHistory: historyRepository,
   );
   await settings.load();
   final ScreenshotRepository repository =
@@ -107,5 +113,6 @@ Future<AppDependencies> buildTestDependencies({
           deletionService: effectiveDeletion,
           sharePort: sharePort,
         ),
+    searchHistory: historyRepository,
   );
 }

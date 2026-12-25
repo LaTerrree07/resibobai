@@ -2,24 +2,30 @@ import 'package:flutter/material.dart';
 
 import '../core/constants/app_strings.dart';
 import '../data/models/app_enums.dart';
+import '../data/repositories/search_history_repository.dart';
 import '../data/repositories/settings_repository.dart';
 
 /// App-wide persisted settings: theme mode, onboarding completion and library
 /// view/sort preferences. Notifies listeners after successful persistence.
 class SettingsController extends ChangeNotifier {
-  SettingsController(this._repository);
+  SettingsController(this._repository, {this.searchHistory});
 
   final SettingsRepository _repository;
+  final SearchHistoryRepository? searchHistory;
 
   ThemeMode _themeMode = ThemeMode.system;
   bool _onboardingCompleted = false;
   LibraryViewMode _libraryViewMode = LibraryViewMode.grid;
   LibrarySortOrder _librarySortOrder = LibrarySortOrder.newestFirst;
+  bool _searchHistoryEnabled = false;
 
   ThemeMode get themeMode => _themeMode;
   bool get onboardingCompleted => _onboardingCompleted;
   LibraryViewMode get libraryViewMode => _libraryViewMode;
   LibrarySortOrder get librarySortOrder => _librarySortOrder;
+
+  /// Opt-in local search history. Off by default for privacy.
+  bool get searchHistoryEnabled => _searchHistoryEnabled;
 
   /// Loads persisted settings. Missing or invalid values use approved
   /// defaults (system theme, onboarding not completed, grid, newest first).
@@ -31,6 +37,8 @@ class SettingsController extends ChangeNotifier {
         await _repository.getValue(AppStrings.keyLibraryViewMode);
     final String? sortOrder =
         await _repository.getValue(AppStrings.keyLibrarySortOrder);
+    final String? searchHistory =
+        await _repository.getValue(AppStrings.keySearchHistoryEnabled);
 
     _themeMode = switch (themeModeFromDb(theme ?? 'system')) {
       ThemeModeDb.light => ThemeMode.light,
@@ -40,6 +48,7 @@ class SettingsController extends ChangeNotifier {
     _onboardingCompleted = onboarding == 'true';
     _libraryViewMode = LibraryViewMode.fromDb(viewMode ?? 'grid');
     _librarySortOrder = LibrarySortOrder.fromDb(sortOrder ?? 'newest_first');
+    _searchHistoryEnabled = searchHistory == 'true';
     notifyListeners();
   }
 
@@ -73,6 +82,21 @@ class SettingsController extends ChangeNotifier {
     if (_librarySortOrder == order) return;
     await _repository.setValue(AppStrings.keyLibrarySortOrder, order.dbValue);
     _librarySortOrder = order;
+    notifyListeners();
+  }
+
+  /// Enables or disables local search history. Disabling clears all stored
+  /// history before the preference is saved.
+  Future<void> setSearchHistoryEnabled(bool enabled) async {
+    if (_searchHistoryEnabled == enabled) return;
+    if (!enabled) {
+      await searchHistory?.clearRecentSearches();
+    }
+    await _repository.setValue(
+      AppStrings.keySearchHistoryEnabled,
+      enabled ? 'true' : 'false',
+    );
+    _searchHistoryEnabled = enabled;
     notifyListeners();
   }
 }
