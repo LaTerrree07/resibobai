@@ -130,9 +130,10 @@ void main() {
       rules.categorize(normalizeText('reference number message')).categoryId,
       Category.receiptsId, // 4 vs 2, lead 2, score 4.
     );
+    // Removed built-in categories have no automatic rules; text falls back.
     expect(
       rules.categorize(normalizeText('meme pov relatable')).categoryId,
-      Category.memesId,
+      Category.othersId,
     );
     expect(
       rules.categorize(normalizeText('when you open the app')).categoryId,

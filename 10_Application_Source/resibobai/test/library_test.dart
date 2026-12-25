@@ -73,7 +73,7 @@ void main() {
       expect(vm.recent.length, 4);
       expect(vm.recent.first.id, 4);
       expect(vm.countForCategory(Category.receiptsId), 1);
-      expect(vm.countForCategory(Category.memesId), 0);
+      expect(vm.countForCategory(Category.gamingId), 0);
       vm.dispose();
     });
 
@@ -88,10 +88,10 @@ void main() {
       await vm.refresh();
       expect(vm.recent.length, HomeViewModel.recentLimit);
       expect(vm.recent.first.id, 8);
-      await repo.updateCategory(8, Category.memesId, manual: true);
+      await repo.updateCategory(8, Category.gamingId, manual: true);
       await Future<void>.delayed(Duration.zero);
       await vm.refresh();
-      expect(vm.countForCategory(Category.memesId), 1);
+      expect(vm.countForCategory(Category.gamingId), 1);
       vm.dispose();
     });
   });
@@ -152,7 +152,7 @@ void main() {
         initial: <Screenshot>[
           shot(id: 1, categoryId: Category.receiptsId),
           shot(id: 2, categoryId: Category.othersId),
-          shot(id: 3, categoryId: Category.memesId),
+          shot(id: 3, categoryId: Category.gamingId),
         ],
       );
       final LibraryViewModel vm = LibraryViewModel(
@@ -212,7 +212,7 @@ void main() {
       expect(find.text('receipt_one.png'), findsOneWidget);
       expect(find.text('Receipts (1)'), findsOneWidget);
       expect(find.text('Chats (1)'), findsOneWidget);
-      expect(find.text('Memes (0)'), findsOneWidget);
+      expect(find.text('Gaming (0)'), findsOneWidget);
     });
 
     testWidgets('Home category shortcut opens filtered Library', (tester) async {
@@ -275,10 +275,10 @@ void main() {
       expect(find.text('1 screenshots'), findsOneWidget);
 
       // Empty category state.
-      final Finder memesChip = find.widgetWithText(FilterChip, 'Memes');
-      await tester.ensureVisible(memesChip);
+      final Finder gamingChip = find.widgetWithText(FilterChip, 'Gaming');
+      await tester.ensureVisible(gamingChip);
       await tester.pumpAndSettle();
-      await tester.tap(memesChip);
+      await tester.tap(gamingChip);
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.emptyCategory), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, AppStrings.allCategories));

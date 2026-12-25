@@ -33,21 +33,6 @@
       "reminder": 3,
       "notes": 2
     },
-    "Memes": {
-      "meme": 3,
-      "pov": 2,
-      "relatable": 2,
-      "when you": 2
-    },
-    "Places & Travel": {
-      "itinerary": 4,
-      "boarding pass": 5,
-      "hotel booking": 5,
-      "tourist attraction": 4,
-      "directions": 2,
-      "destination": 2,
-      "resort": 2
-    },
     "Gaming": {
       "match victory": 5,
       "match defeat": 5,
@@ -67,15 +52,6 @@
       "checkout": 2,
       "product price": 2
     },
-    "Food & Drinks": {
-      "ingredients": 3,
-      "cooking instructions": 4,
-      "recipe": 4,
-      "restaurant menu": 5,
-      "serving size": 2,
-      "nutrition facts": 3,
-      "tablespoon": 2
-    },
     "Social Media": {
       "follow request": 5,
       "followers": 2,
@@ -83,15 +59,6 @@
       "post insights": 5,
       "story views": 4,
       "profile bio": 3
-    },
-    "Inspiration": {
-      "mood board": 5,
-      "design inspiration": 5,
-      "color palette": 4,
-      "outfit ideas": 4,
-      "wallpaper": 2,
-      "typography": 2,
-      "reference board": 4
     }
   }
 }

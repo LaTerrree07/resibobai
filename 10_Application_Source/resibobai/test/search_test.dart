@@ -598,7 +598,7 @@ void main() {
             categoryId: Category.receiptsId,
             ocrText: 'Transaction successful payment',
           ),
-          shot(id: 2, filename: 'meme.png', categoryId: Category.memesId, ocrText: 'POV meme'),
+          shot(id: 2, filename: 'meme.png', categoryId: Category.gamingId, ocrText: 'POV meme'),
         ],
       );
       final deps = await buildTestDependencies(screenshots: repo);

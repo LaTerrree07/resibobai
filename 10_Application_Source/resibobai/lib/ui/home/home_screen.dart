@@ -306,13 +306,9 @@ class _CategoryShortcuts extends StatelessWidget {
     Category.receiptsId => Icons.receipt_long_outlined,
     Category.workStudyId => Icons.school_outlined,
     Category.notesId => Icons.sticky_note_2_outlined,
-    Category.memesId => Icons.sentiment_very_satisfied_outlined,
-    Category.placesTravelId => Icons.place_rounded,
     Category.gamingId => Icons.sports_esports_rounded,
     Category.shoppingId => Icons.shopping_bag_rounded,
-    Category.foodDrinksId => Icons.restaurant_rounded,
     Category.socialMediaId => Icons.public_rounded,
-    Category.inspirationId => Icons.lightbulb_rounded,
     _ => Icons.folder_rounded,
   };
 

@@ -247,3 +247,9 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 
 - Added `test/m20_host_qa_test.dart`: final schema constant v8, combined query + category + favorite + tag + date search, Light/Dark/System shell build, synthetic 1,000 and 5,000 record in-memory repository benchmarks (actual host measurements recorded in the report). Full suite 198 tests passed; `flutter analyze` clean; `flutter build apk --debug` exit 0 (213,266,853 bytes). Migration SQL reviewed only; native SQLite migration, fresh DB creation and foreign-key checks are PENDING DEVICE QA. Added consolidated manual device checklist `07_Testing_and_QA/TEST_REPORTS/FINAL_DEVICE_QA_CHECKLIST.md`.
 - Report: `07_Testing_and_QA/TEST_REPORTS/M20_EXPANSION_QA_REPORT.md`.
+
+## 2026-12-25 — M21-A simplify built-in categories
+
+- Schema v9: kept eight built-in categories with stable IDs (Chats 1, Receipts 2, Work & Study 3, Notes 4, Others 6, Gaming 8, Shopping 9, Social Media 11); removed IDs 5 (Memes), 7 (Places & Travel), 10 (Food & Drinks), 12 (Inspiration). Transactional `onUpgrade` migration moves screenshots in removed categories to Others with manual source, deletes only those built-in rows by ID, and renumbers retained sort order; metadata and custom categories are preserved. Fresh create seeds only the eight categories. Removed names can be created again as custom categories. Removed automatic rules from the bundled dictionary and root reference copy; fixtures/tests updated to the approved behaviour.
+- Checks: `flutter analyze` clean; `flutter test` 202 passed (3 new in `test/m21a_test.dart`, old category tests/fixtures updated); `flutter build apk --debug` exit 0. Native v8→v9 SQLite migration and UI checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M21A_TEST_REPORT.md`.

@@ -30,7 +30,7 @@ class ResiboDatabase extends ChangeNotifier
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 8;
+  static const int schemaVersion = 9;
   static const String _screenshots = 'screenshots';
   static const String _categories = 'categories';
   static const String _settings = 'app_settings';
@@ -333,6 +333,56 @@ class ResiboDatabase extends ChangeNotifier
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
     }
+    if (oldVersion < 9) {
+      // Remove four built-in categories by their stable built-in IDs. Their
+      // screenshots move to Others and become manual so later OCR retries
+      // never reclassify them. Retained category IDs, custom categories and
+      // every screenshot field are preserved.
+      await _migrateSimplifyCategories(db);
+    }
+  }
+
+  /// Schema v9 migration: moves screenshots from the removed built-in IDs to
+  /// Others, removes only those built-in rows and renumbers retained built-in
+  /// sort order. Runs inside the onUpgrade transaction.
+  Future<void> _migrateSimplifyCategories(Database db) async {
+    final List<Map<String, Object?>> others = await db.query(
+      _categories,
+      columns: <String>['id'],
+      where: 'id = ? AND is_builtin = 1',
+      whereArgs: <Object?>[Category.othersId],
+      limit: 1,
+    );
+    if (others.isEmpty) {
+      throw StateError('Others category is missing during migration');
+    }
+    final String placeholders = Category.removedBuiltInIds
+        .map((_) => '?')
+        .join(',');
+    final int ms = DateTime.now().toUtc().millisecondsSinceEpoch;
+    await db.rawUpdate(
+      'UPDATE $_screenshots SET category_id = ?, category_source = ?, '
+      'updated_at = ? WHERE category_id IN ($placeholders)',
+      <Object?>[
+        Category.othersId,
+        CategorySource.manual.dbValue,
+        ms,
+        ...Category.removedBuiltInIds,
+      ],
+    );
+    await db.delete(
+      _categories,
+      where: 'id IN ($placeholders) AND is_builtin = 1',
+      whereArgs: <Object?>[...Category.removedBuiltInIds],
+    );
+    for (final Category seed in Category.seeds) {
+      await db.update(
+        _categories,
+        <String, Object?>{'sort_order': seed.sortOrder},
+        where: 'id = ? AND is_builtin = 1',
+        whereArgs: <Object?>[seed.id],
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -592,7 +642,7 @@ class ResiboDatabase extends ChangeNotifier
 
   @override
   Future<int> deleteCategory(int id) async {
-    if (id <= Category.inspirationId) {
+    if (id < customCategoryFirstId) {
       throw StateError('Built-in categories cannot be deleted');
     }
     final int moved = await _db.transaction<int>((txn) async {

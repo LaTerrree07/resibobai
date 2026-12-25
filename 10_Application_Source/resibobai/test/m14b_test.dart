@@ -35,35 +35,43 @@ void main() {
     File('assets/keywords/KEYWORD_DICTIONARY.json').readAsStringSync(),
   );
 
-  group('Expanded built-in categories', () {
-    test('stable IDs, order and Others last', () {
-      expect(Category.seeds.length, 12);
+  group('Approved built-in categories (M21-A)', () {
+    test('eight stable IDs, order and Others last', () {
+      expect(Category.seeds.length, 8);
       expect(Category.nameForId(Category.chatsId), 'Chats');
-      expect(Category.nameForId(Category.othersId), 'Others');
-      expect(Category.nameForId(Category.placesTravelId), 'Places & Travel');
+      expect(Category.nameForId(Category.receiptsId), 'Receipts');
+      expect(Category.nameForId(Category.workStudyId), 'Work & Study');
+      expect(Category.nameForId(Category.notesId), 'Notes');
       expect(Category.nameForId(Category.gamingId), 'Gaming');
       expect(Category.nameForId(Category.shoppingId), 'Shopping');
-      expect(Category.nameForId(Category.foodDrinksId), 'Food & Drinks');
       expect(Category.nameForId(Category.socialMediaId), 'Social Media');
-      expect(Category.nameForId(Category.inspirationId), 'Inspiration');
+      expect(Category.nameForId(Category.othersId), 'Others');
       expect(Category.seeds.last.id, Category.othersId);
       expect(Category.seeds.every((c) => c.isBuiltIn), isTrue);
+      expect(Category.removedBuiltInIds, <int>[5, 7, 10, 12]);
     });
 
-    test('new dictionary rules classify clear examples', () {
+    test('retained dictionary rules classify clear examples', () {
       int idOf(String text) => rules.categorize(normalizeText(text)).categoryId;
-      expect(
-        idOf('Boarding pass\nHotel booking\nItinerary'),
-        Category.placesTravelId,
-      );
       expect(
         idOf('Achievement unlocked\nRanked match'),
         Category.gamingId,
       );
       expect(idOf('Add to cart\nWishlist'), Category.shoppingId);
-      expect(idOf('Recipe\nIngredients'), Category.foodDrinksId);
       expect(idOf('Follow request\nStory views'), Category.socialMediaId);
-      expect(idOf('Mood board\nColor palette'), Category.inspirationId);
+      expect(
+        idOf('Assignment\nLecture\nDeadline'),
+        Category.workStudyId,
+      );
+    });
+
+    test('removed category rules no longer classify text', () {
+      int idOf(String text) => rules.categorize(normalizeText(text)).categoryId;
+      expect(idOf('Boarding pass\nHotel booking\nItinerary'), Category.othersId);
+      expect(idOf('Recipe\nIngredients'), Category.othersId);
+      expect(idOf('Mood board\nColor palette'), Category.othersId);
+      expect(idOf('meme pov relatable'), Category.othersId);
+      expect(rules.categorize(normalizeText('Meme\nPOV')).scores, isEmpty);
     });
 
     test('payment evidence wins and ambiguous text stays Others', () {
@@ -77,11 +85,8 @@ void main() {
       );
       // Chat about a game: Chats 5 vs Gaming 4, lead below 2.
       expect(idOf('Message delivered\nGame over'), Category.othersId);
-      // Travel conversation: Chats 5 vs Places 4, lead below 2.
-      expect(
-        idOf('Message delivered\nDestination\nResort'),
-        Category.othersId,
-      );
+      // Removed travel rules no longer compete, so the chat rules win.
+      expect(idOf('Message delivered\nResort\nDestination'), Category.chatsId);
       expect(idOf(''), Category.othersId);
       expect(idOf('SYNTHETIC TEST FIXTURE'), Category.othersId);
     });
@@ -99,7 +104,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Chats (0)'), findsOneWidget);
-      expect(find.text('Places & Travel (0)'), findsOneWidget);
+      expect(find.text('Gaming (0)'), findsOneWidget);
+      expect(find.text('Places & Travel (0)'), findsNothing);
       expect(find.text('Others (0)'), findsNothing);
       expect(find.text(AppStrings.viewAllCategories), findsOneWidget);
 
@@ -107,7 +113,8 @@ void main() {
       await tester.tap(find.text(AppStrings.viewAllCategories));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.allCategoriesTitle), findsWidgets);
-      expect(find.text('Inspiration'), findsOneWidget);
+      expect(find.text('Social Media'), findsOneWidget);
+      expect(find.text('Inspiration'), findsNothing);
       expect(find.text('Others'), findsWidgets);
 
       await tester.tap(find.text('Gaming'));
