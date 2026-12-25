@@ -101,85 +101,6 @@ class FakeScreenshotRepository extends ChangeNotifier
   @override
   Future<List<Category>> categories() async => _orderedCategories();
 
-  @override
-  Future<Category> createCategory(String name) async {
-    final String trimmed = name.trim();
-    final String? error = validateCategoryName(trimmed);
-    if (error != null) throw StateError('Invalid category name');
-    final String key = nameKeyFor(trimmed);
-    if (_categories.any((c) => nameKeyFor(c.name) == key)) {
-      throw StateError('Duplicate category name');
-    }
-    int maxId = 0;
-    int maxOrder = 0;
-    for (final Category c in _categories) {
-      if (c.id > maxId) maxId = c.id;
-      if (c.sortOrder > maxOrder) maxOrder = c.sortOrder;
-    }
-    final int id = maxId < 100 ? 100 : maxId + 1;
-    final Category created = Category(
-      id: id,
-      name: trimmed,
-      sortOrder: maxOrder + 1,
-      isBuiltIn: false,
-    );
-    _categories.add(created);
-    notifyListeners();
-    return created;
-  }
-
-  @override
-  Future<void> renameCategory(int id, String name) async {
-    final int i = _categories.indexWhere((c) => c.id == id);
-    if (i < 0) throw StateError('Unknown category');
-    if (_categories[i].isBuiltIn) {
-      throw StateError('Built-in categories cannot be renamed');
-    }
-    final String trimmed = name.trim();
-    final String? error = validateCategoryName(trimmed);
-    if (error != null) throw StateError('Invalid category name');
-    final String key = nameKeyFor(trimmed);
-    if (_categories.any((c) => c.id != id && nameKeyFor(c.name) == key)) {
-      throw StateError('Duplicate category name');
-    }
-    final Category old = _categories[i];
-    _categories[i] = Category(
-      id: old.id,
-      name: trimmed,
-      sortOrder: old.sortOrder,
-      isBuiltIn: false,
-    );
-    notifyListeners();
-  }
-
-  @override
-  Future<int> deleteCategory(int id) async {
-    final Category? category = _categories
-        .where((c) => c.id == id)
-        .firstOrNull;
-    if (category == null) throw StateError('Unknown category');
-    if (category.isBuiltIn) {
-      throw StateError('Built-in categories cannot be deleted');
-    }
-    int moved = 0;
-    for (int i = 0; i < _rows.length; i++) {
-      if (_rows[i].categoryId == id) {
-        _rows[i] = _rows[i].copyWith(
-          categoryId: Category.othersId,
-          categorySource: CategorySource.manual,
-        );
-        moved++;
-      }
-    }
-    _categories.removeWhere((c) => c.id == id);
-    notifyListeners();
-    return moved;
-  }
-
-  @override
-  Future<int> countForCategory(int categoryId) async =>
-      _rows.where((s) => s.categoryId == categoryId).length;
-
   // -------------------------------------------------------------------------
   // Virtual folders (mirrors the SQLite contract for host tests)
   // -------------------------------------------------------------------------
@@ -869,6 +790,7 @@ class FakeScreenshotRepository extends ChangeNotifier
                   s.searchFilename.contains(normalizedQuery) ||
                   s.searchDisplayName.contains(normalizedQuery) ||
                   s.searchNote.contains(normalizedQuery) ||
+                  s.searchLegacyCategory.contains(normalizedQuery) ||
                   _hasTagMatch(s, normalizedQuery)),
         )
         .map(
@@ -913,6 +835,7 @@ class FakeScreenshotRepository extends ChangeNotifier
                   s.searchFilename.contains(normalizedQuery) ||
                   s.searchDisplayName.contains(normalizedQuery) ||
                   s.searchNote.contains(normalizedQuery) ||
+                  s.searchLegacyCategory.contains(normalizedQuery) ||
                   _hasTagMatch(s, normalizedQuery)),
         )
         .length;

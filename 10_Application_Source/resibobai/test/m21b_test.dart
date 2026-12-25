@@ -391,7 +391,7 @@ void main() {
       final ResiboDatabase db = ResiboDatabase(databasePathOverride: path);
       await db.open();
       addTearDown(db.close);
-      expect(ResiboDatabase.schemaVersion, 10);
+      expect(ResiboDatabase.schemaVersion, 11);
       expect((await db.categories()).length, 8);
       final Folder root = await db.createFolder(name: 'Root');
       final Folder child = await db.createFolder(
@@ -476,7 +476,8 @@ void main() {
       final ResiboDatabase db = ResiboDatabase(databasePathOverride: path);
       await db.open();
       addTearDown(db.close);
-      expect((await db.categories()).length, 9); // 8 built-in + custom Memes
+      // v11 retires the custom category and keeps only the 8 built-ins.
+      expect((await db.categories()).length, 8);
       final Screenshot row = (await db.getById(1))!;
       expect(row.folderId, isNull);
       expect(row.originalFilename, 'legacy.png');

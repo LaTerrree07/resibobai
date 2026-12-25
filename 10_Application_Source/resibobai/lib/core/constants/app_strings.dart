@@ -346,6 +346,7 @@ abstract final class AppStrings {
   static const String nameControlChars = 'Remove control characters.';
   static const String nameMatch = 'Name match';
   static const String fileNameMatch = 'File name match';
+  static const String legacyCategoryMatch = 'Previous category';
   static const String viewFullImage = 'View full image';
   static const String imageUnavailable = 'Image unavailable.';
   static const String backToLibrary = 'Back to library';

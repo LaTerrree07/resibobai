@@ -8,7 +8,6 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/utils/byte_format.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/resibobai_wordmark.dart';
-import 'manage_categories_screen.dart';
 import 'manage_tags_screen.dart';
 
 /// Settings: grouped surface sections for Appearance (persisted theme),
@@ -81,16 +80,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SnackBar(content: Text(AppStrings.genericError)),
       );
     }
-  }
-
-  void _openManageCategories() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ManageCategoriesScreen(
-          dependencies: widget.dependencies,
-        ),
-      ),
-    );
   }
 
   void _openManageTags() {
@@ -193,20 +182,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     const AppSectionHeading(title: AppStrings.allCategoriesTitle),
-                    const SizedBox(height: AppSpacing.md),
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        minTileHeight: AppSizes.minTouchTarget + 8,
-                        leading: Icon(
-                          Icons.folder_outlined,
-                          color: scheme.onSurface,
-                        ),
-                        title: const Text(AppStrings.manageCategories),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: _openManageCategories,
-                      ),
-                    ),
                     const SizedBox(height: AppSpacing.md),
                     Card(
                       clipBehavior: Clip.antiAlias,

@@ -32,7 +32,7 @@ class ResiboDatabase extends ChangeNotifier
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 10;
+  static const int schemaVersion = 11;
   static const String _screenshots = 'screenshots';
   static const String _folders = 'folders';
   static const String _categories = 'categories';
@@ -114,6 +114,8 @@ class ResiboDatabase extends ChangeNotifier
         personal_note TEXT NOT NULL DEFAULT '',
         search_note TEXT NOT NULL DEFAULT '',
         content_sha256 TEXT,
+        legacy_category TEXT NOT NULL DEFAULT '',
+        search_legacy_category TEXT NOT NULL DEFAULT '',
         ocr_status TEXT NOT NULL DEFAULT 'pending'
           CHECK (ocr_status IN ('pending', 'processing', 'recognized', 'no_text', 'failed')),
         ocr_error_code TEXT,
@@ -392,6 +394,115 @@ class ResiboDatabase extends ChangeNotifier
         'ON $_screenshots(folder_id)',
       );
     }
+    if (oldVersion < 11) {
+      await _migrateRetireCustomCategories(db);
+    }
+  }
+
+  /// Schema v11 migration: retires custom categories. Screenshots in custom
+  /// categories move to Others with a manual source; the former category name
+  /// stays as searchable legacy metadata. Used custom categories get a folder
+  /// under "Migrated categories" for screenshots that are still Unfiled;
+  /// existing folder assignments and existing folders are never overwritten.
+  Future<void> _migrateRetireCustomCategories(Database db) async {
+    await db.execute(
+      "ALTER TABLE $_screenshots ADD COLUMN legacy_category TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      "ALTER TABLE $_screenshots ADD COLUMN search_legacy_category TEXT NOT NULL DEFAULT ''",
+    );
+    const Set<int> retainedIds = <int>{
+      Category.chatsId,
+      Category.receiptsId,
+      Category.workStudyId,
+      Category.notesId,
+      Category.othersId,
+      Category.gamingId,
+      Category.shoppingId,
+      Category.socialMediaId,
+    };
+    final List<Map<String, Object?>> rows = await db.query(
+      _categories,
+      columns: <String>['id', 'name'],
+      orderBy: 'sort_order ASC, id ASC',
+    );
+    final int ms = DateTime.now().toUtc().millisecondsSinceEpoch;
+    int? migratedRootId;
+    Future<int> ensureFolder(String name, int? parentId) async {
+      final String key = folderNameKeyFor(name);
+      final List<Map<String, Object?>> existing = await db.query(
+        _folders,
+        columns: <String>['id'],
+        where: 'COALESCE(parent_id, 0) = ? AND name_key = ?',
+        whereArgs: <Object?>[parentId ?? 0, key],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) return existing.first['id'] as int;
+      return db.insert(_folders, <String, Object?>{
+        'parent_id': parentId,
+        'name': name,
+        'name_key': key,
+        'created_at': ms,
+        'updated_at': ms,
+      });
+    }
+
+    for (final Map<String, Object?> row in rows) {
+      final int id = row['id'] as int;
+      if (retainedIds.contains(id)) continue;
+      final String rawName = ((row['name'] as String?) ?? '').trim();
+      final List<Map<String, Object?>> countRows = await db.rawQuery(
+        'SELECT COUNT(*) AS c FROM $_screenshots WHERE category_id = ?',
+        <Object?>[id],
+      );
+      final int count = (countRows.first['c'] as num?)?.toInt() ?? 0;
+      if (count > 0) {
+        final String folderName = _migratedFolderName(rawName, id);
+        migratedRootId ??= await ensureFolder('Migrated categories', null);
+        final int folderId = await ensureFolder(folderName, migratedRootId);
+        await db.rawUpdate(
+          'UPDATE $_screenshots SET category_id = ?, category_source = ?, '
+          'legacy_category = ?, search_legacy_category = ?, updated_at = ?, '
+          'folder_id = COALESCE(folder_id, ?) WHERE category_id = ?',
+          <Object?>[
+            Category.othersId,
+            CategorySource.manual.dbValue,
+            rawName,
+            normalizeText(rawName),
+            ms,
+            folderId,
+            id,
+          ],
+        );
+      }
+    }
+    final String placeholders = retainedIds.map((_) => '?').join(',');
+    await db.delete(
+      _categories,
+      where: 'id NOT IN ($placeholders)',
+      whereArgs: retainedIds.toList(),
+    );
+    for (final Category seed in Category.seeds) {
+      await db.update(
+        _categories,
+        <String, Object?>{'sort_order': seed.sortOrder},
+        where: 'id = ?',
+        whereArgs: <Object?>[seed.id],
+      );
+    }
+  }
+
+  static String _migratedFolderName(String raw, int categoryId) {
+    final String cleaned = raw
+        .replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    String name = cleaned.isEmpty ? 'Category $categoryId' : cleaned;
+    final List<int> runes = name.runes.toList();
+    if (runes.length > folderNameMaxLength) {
+      name = String.fromCharCodes(runes.take(folderNameMaxLength)).trim();
+    }
+    return name.isEmpty ? 'Category $categoryId' : name;
   }
 
   /// Schema v9 migration: moves screenshots from the removed built-in IDs to
@@ -567,6 +678,8 @@ class ResiboDatabase extends ChangeNotifier
       categoryLabel: row['category_name'] as String?,
       matchedTagName: row['matched_tag'] as String?,
       contentSha256: row['content_sha256'] as String?,
+      legacyCategory: (row['legacy_category'] as String?) ?? '',
+      searchLegacyCategory: (row['search_legacy_category'] as String?) ?? '',
     );
   }
 
@@ -605,141 +718,6 @@ class ResiboDatabase extends ChangeNotifier
           ),
         )
         .toList(growable: false);
-  }
-
-  static const int customCategoryFirstId = 100;
-
-  String _validatedNameKey(String name) {
-    final String trimmed = name.trim();
-    final String? error = validateCategoryName(trimmed);
-    if (error != null) {
-      throw StateError('Invalid category name');
-    }
-    return nameKeyFor(trimmed);
-  }
-
-  @override
-  Future<Category> createCategory(String name) async {
-    final String trimmed = name.trim();
-    final String key = _validatedNameKey(trimmed);
-    final Category created = await _db.transaction<Category>((txn) async {
-      final List<Map<String, Object?>> clash = await txn.query(
-        _categories,
-        columns: <String>['id'],
-        where: 'name_key = ?',
-        whereArgs: <Object?>[key],
-        limit: 1,
-      );
-      if (clash.isNotEmpty) {
-        throw StateError('Duplicate category name');
-      }
-      final List<Map<String, Object?>> maxRows = await txn.rawQuery(
-        'SELECT COALESCE(MAX(id), 0) AS max_id, '
-        'COALESCE(MAX(sort_order), 0) AS max_order FROM $_categories',
-      );
-      final int maxId = (maxRows.first['max_id'] as int?) ?? 0;
-      final int sortOrder = ((maxRows.first['max_order'] as int?) ?? 0) + 1;
-      final int id = maxId < customCategoryFirstId
-          ? customCategoryFirstId
-          : maxId + 1;
-      await txn.insert(_categories, <String, Object?>{
-        'id': id,
-        'name': trimmed,
-        'name_key': key,
-        'is_builtin': 0,
-        'sort_order': sortOrder,
-      });
-      return Category(
-        id: id,
-        name: trimmed,
-        sortOrder: sortOrder,
-        isBuiltIn: false,
-      );
-    });
-    notifyListeners();
-    return created;
-  }
-
-  @override
-  Future<void> renameCategory(int id, String name) async {
-    final String trimmed = name.trim();
-    final String key = _validatedNameKey(trimmed);
-    await _db.transaction<void>((txn) async {
-      final List<Map<String, Object?>> rows = await txn.query(
-        _categories,
-        columns: <String>['id', 'is_builtin'],
-        where: 'id = ?',
-        whereArgs: <Object?>[id],
-        limit: 1,
-      );
-      if (rows.isEmpty) throw StateError('Unknown category');
-      if (((rows.first['is_builtin'] as int?) ?? 1) == 1) {
-        throw StateError('Built-in categories cannot be renamed');
-      }
-      final List<Map<String, Object?>> clash = await txn.query(
-        _categories,
-        columns: <String>['id'],
-        where: 'name_key = ? AND id != ?',
-        whereArgs: <Object?>[key, id],
-        limit: 1,
-      );
-      if (clash.isNotEmpty) throw StateError('Duplicate category name');
-      await txn.update(
-        _categories,
-        <String, Object?>{'name': trimmed, 'name_key': key},
-        where: 'id = ?',
-        whereArgs: <Object?>[id],
-      );
-    });
-    notifyListeners();
-  }
-
-  @override
-  Future<int> deleteCategory(int id) async {
-    if (id < customCategoryFirstId) {
-      throw StateError('Built-in categories cannot be deleted');
-    }
-    final int moved = await _db.transaction<int>((txn) async {
-      final List<Map<String, Object?>> rows = await txn.query(
-        _categories,
-        columns: <String>['id', 'is_builtin'],
-        where: 'id = ?',
-        whereArgs: <Object?>[id],
-        limit: 1,
-      );
-      if (rows.isEmpty) throw StateError('Unknown category');
-      if (((rows.first['is_builtin'] as int?) ?? 1) == 1) {
-        throw StateError('Built-in categories cannot be deleted');
-      }
-      final int ms = DateTime.now().toUtc().millisecondsSinceEpoch;
-      final int affected = await txn.rawUpdate(
-        'UPDATE $_screenshots SET category_id = ?, category_source = ?, '
-        'updated_at = ? WHERE category_id = ?',
-        <Object?>[
-          Category.othersId,
-          CategorySource.manual.dbValue,
-          ms,
-          id,
-        ],
-      );
-      await txn.delete(
-        _categories,
-        where: 'id = ? AND is_builtin = 0',
-        whereArgs: <Object?>[id],
-      );
-      return affected;
-    });
-    notifyListeners();
-    return moved;
-  }
-
-  @override
-  Future<int> countForCategory(int categoryId) async {
-    final List<Map<String, Object?>> rows = await _db.rawQuery(
-      'SELECT COUNT(*) AS c FROM $_screenshots WHERE category_id = ?',
-      <Object?>[categoryId],
-    );
-    return (rows.first['c'] as int?) ?? 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -1730,6 +1708,7 @@ class ResiboDatabase extends ChangeNotifier
       'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
       'OR instr(s.search_display_name, ?) > 0 '
       'OR instr(s.search_note, ?) > 0 '
+      'OR instr(s.search_legacy_category, ?) > 0 '
       'OR EXISTS (SELECT 1 FROM $_screenshotTags st '
       'JOIN $_tags t ON t.id = st.tag_id '
       'WHERE st.screenshot_id = s.id AND instr(t.name_key, ?) > 0)) '
@@ -1744,6 +1723,7 @@ class ResiboDatabase extends ChangeNotifier
         ?importedFromMs,
         ?importedToMs,
         ...folderArgs,
+        normalizedQuery,
         normalizedQuery,
         normalizedQuery,
         normalizedQuery,
@@ -1798,6 +1778,7 @@ class ResiboDatabase extends ChangeNotifier
       'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
       'OR instr(s.search_display_name, ?) > 0 '
       'OR instr(s.search_note, ?) > 0 '
+      'OR instr(s.search_legacy_category, ?) > 0 '
       'OR EXISTS (SELECT 1 FROM $_screenshotTags st '
       'JOIN $_tags t ON t.id = st.tag_id '
       'WHERE st.screenshot_id = s.id AND instr(t.name_key, ?) > 0))',
@@ -1808,6 +1789,7 @@ class ResiboDatabase extends ChangeNotifier
         ?importedFromMs,
         ?importedToMs,
         ...folderArgs,
+        normalizedQuery,
         normalizedQuery,
         normalizedQuery,
         normalizedQuery,

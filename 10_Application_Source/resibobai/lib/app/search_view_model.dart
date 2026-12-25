@@ -51,7 +51,7 @@ class SearchViewModel extends ChangeNotifier {
   List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
   ImportDateFilter _dateFilter = const ImportDateFilter.allTime();
-  List<Category> _categories = Category.seeds;
+  final List<Category> _categories = Category.seeds;
   List<Screenshot> _results = const <Screenshot>[];
   int _total = 0;
   int _pendingOcr = 0;
@@ -360,16 +360,14 @@ class SearchViewModel extends ChangeNotifier {
 
   Future<void> _refreshPendingOnly() async {
     try {
-      final List<Category> categories = await repository.categories();
       final List<Tag> tags = await repository.tags();
       final List<Folder> folders = await repository.allFolders();
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed) return;
-      _categories = categories;
       _tags = tags;
       _applyFolders(folders);
       if (_selectedCategoryId != null &&
-          !categories.any((Category c) => c.id == _selectedCategoryId)) {
+          !_categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
       }
       if (_selectedTagId != null &&
@@ -393,11 +391,10 @@ class SearchViewModel extends ChangeNotifier {
     _loadingMore = false;
     notifyListeners();
     try {
-      final List<Category> categories = await repository.categories();
       final List<Tag> tags = await repository.tags();
       final List<Folder> folders = await repository.allFolders();
       if (_selectedCategoryId != null &&
-          !categories.any((Category c) => c.id == _selectedCategoryId)) {
+          !_categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
       }
       if (_selectedTagId != null &&
@@ -407,7 +404,6 @@ class SearchViewModel extends ChangeNotifier {
       _applyFolders(folders);
       if (!queryMode && !hasActiveFilters) {
         if (_disposed || generation != _generation) return;
-        _categories = categories;
         _tags = tags;
         _results = const <Screenshot>[];
         _total = 0;
@@ -468,7 +464,6 @@ class SearchViewModel extends ChangeNotifier {
             );
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed || generation != _generation) return;
-      _categories = categories;
       _tags = tags;
       _results = rows;
       _total = total;

@@ -49,7 +49,7 @@ Screenshot _row(
 void main() {
   test('final schema version is v10 and all feature columns exist in the model',
       () {
-    expect(ResiboDatabase.schemaVersion, 10);
+    expect(ResiboDatabase.schemaVersion, 11);
     // Lightweight contract check: schema version constant is the single source
     // used by openDatabase. Native SQLite migration is device-verified.
   });

@@ -28,6 +28,8 @@ class Screenshot {
     this.categoryLabel,
     this.matchedTagName,
     this.contentSha256,
+    this.legacyCategory = '',
+    this.searchLegacyCategory = '',
   });
 
   static const Object _unset = Object();
@@ -94,6 +96,13 @@ class Screenshot {
   /// have not been hashed yet.
   final String? contentSha256;
 
+  /// Former custom category name preserved as legacy metadata after custom
+  /// categories were retired. Empty when the screenshot never had one.
+  final String legacyCategory;
+
+  /// Normalized former custom category name used only for search.
+  final String searchLegacyCategory;
+
   Screenshot copyWith({
     int? id,
     String? imagePath,
@@ -120,6 +129,8 @@ class Screenshot {
     String? categoryLabel,
     String? matchedTagName,
     Object? contentSha256 = _unset,
+    String? legacyCategory,
+    String? searchLegacyCategory,
   }) {
     return Screenshot(
       id: id ?? this.id,
@@ -154,6 +165,8 @@ class Screenshot {
       contentSha256: identical(contentSha256, _unset)
           ? this.contentSha256
           : contentSha256 as String?,
+      legacyCategory: legacyCategory ?? this.legacyCategory,
+      searchLegacyCategory: searchLegacyCategory ?? this.searchLegacyCategory,
     );
   }
 }

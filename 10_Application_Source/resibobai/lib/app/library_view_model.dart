@@ -25,7 +25,7 @@ class LibraryViewModel extends ChangeNotifier {
   static const int pageSize = 30;
 
   List<Screenshot> _items = const <Screenshot>[];
-  List<Category> _categories = Category.seeds;
+  final List<Category> _categories = Category.seeds;
   List<CategoryCount> _categoryCounts = const <CategoryCount>[];
   int _allTotal = 0;
   int _total = 0;
@@ -181,9 +181,8 @@ class LibraryViewModel extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final List<Category> categories = await repository.categories();
       if (_selectedCategoryId != null &&
-          !categories.any((Category c) => c.id == _selectedCategoryId)) {
+          !_categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
       }
       final List<Tag> tags = await repository.tags();
@@ -216,7 +215,6 @@ class LibraryViewModel extends ChangeNotifier {
       final List<CategoryCount> categoryCounts =
           await repository.categoryCounts();
       if (_disposed || generation != _loadGeneration) return;
-      _categories = categories;
       _tags = tags;
       _categoryCounts = categoryCounts;
       _allTotal = allTotal;

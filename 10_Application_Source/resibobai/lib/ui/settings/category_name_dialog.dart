@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
-import '../../core/utils/category_rules.dart';
+import '../../core/utils/folder_rules.dart';
 
-/// Dialog for creating or renaming a custom category (or tag). Validates the
-/// name locally and keeps the input open when saving fails.
+/// Dialog for creating or renaming a folder. Validates the name locally and
+/// keeps the input open when saving fails.
 class CategoryNameDialog extends StatefulWidget {
   const CategoryNameDialog({
     super.key,
@@ -12,11 +12,11 @@ class CategoryNameDialog extends StatefulWidget {
     required this.confirmLabel,
     required this.onSave,
     this.initialName,
-    this.labelText = AppStrings.categoryNameLabel,
-    this.validator = validateCategoryName,
-    this.maxLength = categoryNameMaxLength,
-    this.duplicateMessage = AppStrings.categoryNameDuplicate,
-    this.saveFailedMessage = AppStrings.categorySaveFailed,
+    this.labelText = AppStrings.folderNameLabel,
+    this.validator = validateFolderName,
+    this.maxLength = folderNameMaxLength,
+    this.duplicateMessage = AppStrings.folderNameDuplicate,
+    this.saveFailedMessage = AppStrings.folderSaveFailed,
   });
 
   final String title;

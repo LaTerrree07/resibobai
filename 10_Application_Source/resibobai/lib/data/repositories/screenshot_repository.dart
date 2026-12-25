@@ -9,22 +9,9 @@ import '../models/tag.dart';
 /// Authoritative archive repository. Production implementation is
 /// SQLite-backed; tests inject fakes.
 abstract interface class ScreenshotRepository implements Listenable {
+  /// The eight built-in categories, Others last. Custom categories were
+  /// retired in schema v11.
   Future<List<Category>> categories();
-
-  /// Creates a custom category. Throws on blank, invalid or duplicate
-  /// normalized names (including built-in names). Custom IDs start at 100.
-  Future<Category> createCategory(String name);
-
-  /// Renames a custom category by stable ID. Built-in categories are protected.
-  Future<void> renameCategory(int id, String name);
-
-  /// Deletes a custom category in one transaction. All screenshots in it
-  /// (any lifecycle state) move to Others with a manual source; screenshots
-  /// are never deleted. Returns the number of moved screenshots.
-  Future<int> deleteCategory(int id);
-
-  /// Counts screenshots in a category across all lifecycle states.
-  Future<int> countForCategory(int categoryId);
 
   // -------------------------------------------------------------------------
   // Nested virtual folders. Folder changes only update SQLite metadata; image

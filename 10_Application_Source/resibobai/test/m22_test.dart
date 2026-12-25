@@ -70,7 +70,7 @@ void main() {
       } catch (_) {}
     });
 
-    test('sequential v1 → v10 upgrade preserves data and runs category migration',
+    test('sequential v1 → v11 upgrade preserves data and runs category migration',
         () async {
       final String path = '${tempDir.path}/v1_to_v10.db';
       await _createV1Database(path);
@@ -81,12 +81,8 @@ void main() {
       // v9: only the eight built-in categories plus the untouched custom one.
       final List<Category> categories = await db.categories();
       final Set<int> ids = categories.map((Category c) => c.id).toSet();
-      expect(ids, <int>{1, 2, 3, 4, 6, 8, 9, 11, 100});
+      expect(ids, <int>{1, 2, 3, 4, 6, 8, 9, 11});
       expect(ids.intersection(Category.removedBuiltInIds.toSet()), isEmpty);
-      expect(
-        categories.firstWhere((Category c) => c.id == 100).name,
-        'Bills',
-      );
       expect(categories.firstWhere((Category c) => c.id == 6).name, 'Others');
       expect(categories.last.id, Category.othersId);
 
@@ -109,9 +105,19 @@ void main() {
       expect(receipts.ocrText, 'receipt text');
       expect(receipts.searchText, 'receipt text');
       expect(receipts.updatedAt, DateTime.utc(2026, 1, 1, 8, 1));
+      // v11: the retired custom category moves to Others with manual source,
+      // keeps its name as searchable legacy metadata and gets a migrated folder.
       final Screenshot custom = (await db.getById(6))!;
-      expect(custom.categoryId, 100);
-      expect(custom.categorySource, CategorySource.automatic);
+      expect(custom.categoryId, Category.othersId);
+      expect(custom.categorySource, CategorySource.manual);
+      expect(custom.legacyCategory, 'Bills');
+      expect(custom.searchLegacyCategory, 'bills');
+      final List<Folder> customPath = await db.folderPath(custom.folderId!);
+      expect(customPath.map((Folder f) => f.name).toList(), <String>[
+        'Migrated categories',
+        'Bills',
+      ]);
+      expect(await db.countSearchReady(normalizedQuery: 'bills'), 1);
 
       // Settings from v1 survive and the v8 setting default exists.
       expect(await db.getValue('theme_mode'), 'dark');
@@ -145,7 +151,12 @@ void main() {
       expect(persisted.folderId, folder.id);
       expect(persisted.personalNote, 'kept note');
       expect(persisted.isFavorite, isTrue);
-      expect((await reopened.childFolders(null)).single.name, 'Upgraded');
+      expect(
+        (await reopened.childFolders(null)).any(
+          (Folder f) => f.name == 'Upgraded',
+        ),
+        isTrue,
+      );
       await reopened.close();
 
       final Database raw = await databaseFactoryFfi.openDatabase(path);
@@ -157,14 +168,14 @@ void main() {
       await raw.close();
     });
 
-    test('fresh v10: categories, folders, combined scoped search and integrity',
+    test('fresh v11: categories, folders, combined scoped search and integrity',
         () async {
       final String path = '${tempDir.path}/fresh_v10.db';
       final ResiboDatabase db = ResiboDatabase(databasePathOverride: path);
       await db.open();
       addTearDown(db.close);
 
-      expect(ResiboDatabase.schemaVersion, 10);
+      expect(ResiboDatabase.schemaVersion, 11);
       final List<Category> categories = await db.categories();
       expect(categories.map((Category c) => c.id).toList(), <int>[
         1, 2, 3, 4, 8, 9, 11, 6,

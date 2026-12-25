@@ -582,6 +582,9 @@ class _SearchResultCard extends StatelessWidget {
     final bool nameHasMatch =
         normalizedQuery.isNotEmpty &&
         screenshot.searchDisplayName.contains(normalizedQuery);
+    final bool legacyCategoryHasMatch =
+        normalizedQuery.isNotEmpty &&
+        screenshot.searchLegacyCategory.contains(normalizedQuery);
     final SearchSnippet snippet;
     final String? snippetLabel;
     if (ocrHasMatch) {
@@ -599,6 +602,12 @@ class _SearchResultCard extends StatelessWidget {
         normalizedQuery,
       );
       snippetLabel = AppStrings.nameMatch;
+    } else if (legacyCategoryHasMatch) {
+      snippet = buildSearchSnippet(
+        screenshot.legacyCategory,
+        normalizedQuery,
+      );
+      snippetLabel = AppStrings.legacyCategoryMatch;
     } else {
       snippet = buildSearchSnippet(
         screenshot.originalFilename,
