@@ -15,6 +15,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M09 | analyze/test/debug APK pass (host only; real SQLite search pending device) | Not performed | See M07–M09 entry | 1k/5k device benchmarks pending |
 | M10 | analyze/test/debug APK pass (host only) | Not performed | See M10 entry | Device share/clipboard/delete/backup checks pending |
 | M11 | analyze/test/debug APK pass (host only; 111 tests); 3 accessibility defects fixed | Not performed | See M11 entry | Physical device QA, integration tests, benchmarks and release manifest pending |
+| M13 | analyze/test/debug APK pass (host only; 122 tests) | Not performed | See M13 entry | Phone disconnected before install; all device visual/accessibility checks pending |
 
 Agent: append dated actual progress and commands, next task, failures, commit hash and push outcome. Never record unperformed checks as passed.
 
@@ -150,3 +151,16 @@ Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Ass
 - Device checks (`adb devices` empty): all physical QA, integration tests, airplane-mode bundled OCR, native picker/share/clipboard/delete, backup/second device, TalkBack/large text: NOT PERFORMED.
 - Report: `07_Testing_and_QA/TEST_REPORTS/M11_QA_REPORT.md` (includes QA matrix mapping and owner device checklist).
 - M00–M11 complete within host constraints. M12/release, signing and distribution remain not authorized and were not started. MVP is not release-ready while device checks are pending.
+
+## 2026-12-25 — M13 Signature UI v2 modernization
+
+Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DEVELOPMENT_PROGRESS.md, 03_UI_UX_Design/SIGNATURE_UI_V2.md (supplied as `.md.md`, renamed only), UI_UX_SPECIFICATION.md and BRAND_GUIDELINES.md. Baseline audit found 13 visual/consistency issues recorded in the report; approved color tokens matched `color-tokens.json` and the v2 table (no discrepancy); typography was updated to the newer v2 scale (hero 32/700, section 20/700, body 1.5 line height, metadata 12/500) while onboarding keeps 32/800 and Manrope/OFL stays bundled.
+
+- Implemented: Signature UI v2 design tokens and theme refinements (16/20/24 dp screen padding, 52 dp primary buttons without max-height clamp, 48 dp secondary/icon targets, 56 dp search field, pill chips with checkmark, themed dialogs/sheets/pop-up menus, tonal empty states, contain thumbnails without cropping).
+- Modernized Home (hero, search entry with one-time focus, unified real-data summary strip, responsive recent grid), Library (responsive grid drops to one column at enlarged text), Search (page title "Search", result date, 3-line snippet), Details (visible "View full image", labeled Copy/Share actions, metadata card), viewer (deep-space canvas, readable missing-image state), onboarding (page 2 "Find it by text.", brand tile mark), import progress (brand mark, calm heading, real counts only), settings (Appearance, Archive, Privacy and intelligence, About grouped sections), category sheet and bottom navigation divider.
+- Kept unchanged: colors, logo, app ID, splash, dependencies, manifest/permissions, database schema, OCR engine, categorization algorithm, search architecture, persistence and all existing actions.
+- Tests: added `test/m13_ui_test.dart` (11 tests); updated `test/theme_test.dart` typography assertions to the v2 scale and added one `ensureVisible` in `test/ocr_test.dart` (presentation-dependent, assertion unchanged).
+- Host checks (working dir `10_Application_Source/resibobai`): `flutter analyze` exit 0 ("No issues found!"); `flutter test` exit 0 (122 tests); `flutter build apk --debug` exit 0 (`build\app\outputs\flutter-apk\app-debug.apk`, 213,132,778 bytes).
+- Physical device: phone `22101320G` (Android 14) was listed at start; its archive held real owner data, so private screenshots were not reviewed or committed; the device disconnected before the rebuilt APK could be installed and one reconnect attempt failed. ALL device checks (install/run, before/after visual evidence, themes, TalkBack, 2x physical font, reduced motion, keyboard, offline OCR, native actions) are NOT PERFORMED. No emulator used.
+- Report: `07_Testing_and_QA/TEST_REPORTS/M13_UI_MODERNIZATION_REPORT.md`.
+- Git: commits `628c900` (spec), `fe4eae3` (design system and screens), `c0b06d6` (tests), plus report/progress commit pushed to `origin/develop`. No main merge, force push, release or new dependencies.
