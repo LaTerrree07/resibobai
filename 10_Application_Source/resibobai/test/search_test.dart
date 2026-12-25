@@ -9,6 +9,7 @@ import 'package:resibobai/core/constants/app_strings.dart';
 import 'package:resibobai/core/utils/search_snippet.dart';
 import 'package:resibobai/core/utils/text_normalizer.dart';
 import 'package:resibobai/data/models/app_enums.dart';
+import 'package:resibobai/data/models/folder_models.dart';
 import 'package:resibobai/data/models/screenshot.dart';
 import 'package:resibobai/data/models/settings_models.dart';
 import 'package:resibobai/data/models/tag.dart';
@@ -61,6 +62,9 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -75,6 +79,9 @@ class _DelayedSearchRepository implements ScreenshotRepository {
       tagId: tagId,
       importedFromMs: importedFromMs,
       importedToMs: importedToMs,
+      folderId: folderId,
+      unfiledOnly: unfiledOnly,
+      includeDescendantFolders: includeDescendantFolders,
       sort: sort,
       limit: limit,
       offset: offset,
@@ -89,6 +96,9 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
   }) async {
     return _inner.countSearchReady(
       normalizedQuery: normalizedQuery,
@@ -97,6 +107,9 @@ class _DelayedSearchRepository implements ScreenshotRepository {
       tagId: tagId,
       importedFromMs: importedFromMs,
       importedToMs: importedToMs,
+      folderId: folderId,
+      unfiledOnly: unfiledOnly,
+      includeDescendantFolders: includeDescendantFolders,
     );
   }
 
@@ -116,6 +129,70 @@ class _DelayedSearchRepository implements ScreenshotRepository {
   @override
   Future<int> countForCategory(int categoryId) =>
       _inner.countForCategory(categoryId);
+  @override
+  Future<List<Folder>> allFolders() => _inner.allFolders();
+  @override
+  Future<List<Folder>> childFolders(int? parentId) =>
+      _inner.childFolders(parentId);
+  @override
+  Future<List<Folder>> folderPath(int folderId) => _inner.folderPath(folderId);
+  @override
+  Future<Folder> createFolder({
+    required String name,
+    int? parentId,
+    DateTime? now,
+  }) => _inner.createFolder(name: name, parentId: parentId, now: now);
+  @override
+  Future<void> renameFolder(int id, String name, {DateTime? now}) =>
+      _inner.renameFolder(id, name, now: now);
+  @override
+  Future<void> moveFolder(int id, int? newParentId, {DateTime? now}) =>
+      _inner.moveFolder(id, newParentId, now: now);
+  @override
+  Future<List<String>> folderMoveConflicts(int id, int? newParentId) =>
+      _inner.folderMoveConflicts(id, newParentId);
+  @override
+  Future<List<String>> folderDeleteConflicts(int id) =>
+      _inner.folderDeleteConflicts(id);
+  @override
+  Future<FolderDeleteResult> deleteFolder(int id, {DateTime? now}) =>
+      _inner.deleteFolder(id, now: now);
+  @override
+  Future<void> moveScreenshotToFolder(
+    int screenshotId,
+    int? folderId, {
+    DateTime? updatedAt,
+  }) => _inner.moveScreenshotToFolder(
+    screenshotId,
+    folderId,
+    updatedAt: updatedAt,
+  );
+  @override
+  Future<void> removeScreenshotFromFolder(
+    int screenshotId, {
+    DateTime? updatedAt,
+  }) => _inner.removeScreenshotFromFolder(
+    screenshotId,
+    updatedAt: updatedAt,
+  );
+  @override
+  Future<int> moveScreenshotsToFolder(
+    List<int> ids,
+    int? folderId, {
+    DateTime? updatedAt,
+  }) => _inner.moveScreenshotsToFolder(
+    ids,
+    folderId,
+    updatedAt: updatedAt,
+  );
+  @override
+  Future<FolderCounts> folderCounts(int folderId) =>
+      _inner.folderCounts(folderId);
+  @override
+  Future<List<int>> folderSubtreeIds(int folderId) =>
+      _inner.folderSubtreeIds(folderId);
+  @override
+  Future<int> unfiledCount() => _inner.unfiledCount();
   @override
   Future<Screenshot?> getById(int id) => _inner.getById(id);
   @override
@@ -164,6 +241,9 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -173,6 +253,9 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     tagId: tagId,
     importedFromMs: importedFromMs,
     importedToMs: importedToMs,
+    folderId: folderId,
+    unfiledOnly: unfiledOnly,
+    includeDescendantFolders: includeDescendantFolders,
     sort: sort,
     limit: limit,
     offset: offset,
@@ -184,12 +267,18 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
   }) => _inner.countReady(
     categoryId: categoryId,
     favoritesOnly: favoritesOnly,
     tagId: tagId,
     importedFromMs: importedFromMs,
     importedToMs: importedToMs,
+    folderId: folderId,
+    unfiledOnly: unfiledOnly,
+    includeDescendantFolders: includeDescendantFolders,
   );
   @override
   Future<List<Tag>> tags() => _inner.tags();

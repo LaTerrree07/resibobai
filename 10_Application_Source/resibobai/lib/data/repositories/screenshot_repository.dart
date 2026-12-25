@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' hide Category;
 
 import '../models/app_enums.dart';
+import '../models/folder_models.dart';
 import '../models/screenshot.dart';
 import '../models/settings_models.dart';
 import '../models/tag.dart';
@@ -24,6 +25,83 @@ abstract interface class ScreenshotRepository implements Listenable {
 
   /// Counts screenshots in a category across all lifecycle states.
   Future<int> countForCategory(int categoryId);
+
+  // -------------------------------------------------------------------------
+  // Nested virtual folders. Folder changes only update SQLite metadata; image
+  // files never move and screenshot metadata is preserved.
+  // -------------------------------------------------------------------------
+
+  /// All folders ordered by name key then id.
+  Future<List<Folder>> allFolders();
+
+  /// Direct child folders of [parentId], or root folders when null.
+  Future<List<Folder>> childFolders(int? parentId);
+
+  /// Ancestry path from the root folder to [folderId], inclusive. Empty when
+  /// the folder does not exist. Used for breadcrumbs and folder paths.
+  Future<List<Folder>> folderPath(int folderId);
+
+  /// Creates a folder. Throws on invalid/blank/control-character names,
+  /// duplicate sibling names (case-insensitive, including root), missing
+  /// parent, or when the new folder would exceed the five-level depth limit.
+  Future<Folder> createFolder({
+    required String name,
+    int? parentId,
+    DateTime? now,
+  });
+
+  /// Renames a folder by ID. Throws on invalid or duplicate sibling names.
+  Future<void> renameFolder(int id, String name, {DateTime? now});
+
+  /// Moves a folder under [newParentId] (null for root) in one transaction.
+  /// Rejects moving into itself or a descendant, duplicate destination names
+  /// ([FolderConflictException]) and depth overflow. No data changes on error.
+  Future<void> moveFolder(int id, int? newParentId, {DateTime? now});
+
+  /// Names of existing sibling folders under [newParentId] that would clash
+  /// with this folder's name. Empty when the move has no naming conflict.
+  Future<List<String>> folderMoveConflicts(int id, int? newParentId);
+
+  /// Names of direct subfolders that would clash with existing folders at the
+  /// destination if this folder were deleted.
+  Future<List<String>> folderDeleteConflicts(int id);
+
+  /// Deletes a folder only. Direct screenshots move to the parent folder (or
+  /// Unfiled for a top-level folder) and direct subfolders move to the parent
+  /// (or root). Deeper descendants are preserved. Throws
+  /// [FolderConflictException] before any change when destination naming
+  /// conflicts exist. Screenshots and files are never deleted.
+  Future<FolderDeleteResult> deleteFolder(int id, {DateTime? now});
+
+  /// Assigns one ready screenshot to a folder (null removes it to Unfiled).
+  Future<void> moveScreenshotToFolder(
+    int screenshotId,
+    int? folderId, {
+    DateTime? updatedAt,
+  });
+
+  /// Removes one ready screenshot from its folder (Unfiled).
+  Future<void> removeScreenshotFromFolder(
+    int screenshotId, {
+    DateTime? updatedAt,
+  });
+
+  /// Assigns many ready screenshots to a folder (null for Unfiled) in one
+  /// transaction. Returns the number of updated rows.
+  Future<int> moveScreenshotsToFolder(
+    List<int> ids,
+    int? folderId, {
+    DateTime? updatedAt,
+  });
+
+  /// Direct and recursive screenshot/subfolder counts for one folder.
+  Future<FolderCounts> folderCounts(int folderId);
+
+  /// IDs of a folder and all its descendants, ordered by id.
+  Future<List<int>> folderSubtreeIds(int folderId);
+
+  /// Ready screenshots without a folder.
+  Future<int> unfiledCount();
 
   /// All tags ordered by name.
   Future<List<Tag>> tags();
@@ -93,6 +171,9 @@ abstract interface class ScreenshotRepository implements Listenable {
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -104,6 +185,9 @@ abstract interface class ScreenshotRepository implements Listenable {
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
   });
 
   /// Literal substring match on normalized OCR text and normalized filename
@@ -115,6 +199,9 @@ abstract interface class ScreenshotRepository implements Listenable {
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -127,6 +214,9 @@ abstract interface class ScreenshotRepository implements Listenable {
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
   });
 
   Future<OcrStatusCounts> ocrStatusCounts();

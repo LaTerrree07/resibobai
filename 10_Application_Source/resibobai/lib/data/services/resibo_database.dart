@@ -3,8 +3,10 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/category_rules.dart';
+import '../../core/utils/folder_rules.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../models/app_enums.dart';
+import '../models/folder_models.dart';
 import '../models/recent_search.dart';
 import '../models/screenshot.dart';
 import '../models/settings_models.dart';
@@ -30,8 +32,9 @@ class ResiboDatabase extends ChangeNotifier
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 9;
+  static const int schemaVersion = 10;
   static const String _screenshots = 'screenshots';
+  static const String _folders = 'folders';
   static const String _categories = 'categories';
   static const String _settings = 'app_settings';
   static const String _recentSearches = 'recent_searches';
@@ -83,6 +86,16 @@ class ResiboDatabase extends ChangeNotifier
       )
     ''');
     batch.execute('''
+      CREATE TABLE $_folders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        parent_id INTEGER REFERENCES $_folders(id) ON DELETE SET NULL,
+        name TEXT NOT NULL,
+        name_key TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    batch.execute('''
       CREATE TABLE $_screenshots (
         id INTEGER PRIMARY KEY,
         image_path TEXT NOT NULL UNIQUE,
@@ -91,6 +104,7 @@ class ResiboDatabase extends ChangeNotifier
           REFERENCES $_categories(id),
         category_source TEXT NOT NULL DEFAULT 'automatic'
           CHECK (category_source IN ('automatic', 'manual')),
+        folder_id INTEGER REFERENCES $_folders(id) ON DELETE SET NULL,
         ocr_text TEXT NOT NULL DEFAULT '',
         search_text TEXT NOT NULL DEFAULT '',
         search_filename TEXT NOT NULL DEFAULT '',
@@ -159,6 +173,16 @@ class ResiboDatabase extends ChangeNotifier
     );
     batch.execute(
       'CREATE INDEX idx_screenshots_category_id ON $_screenshots(category_id)',
+    );
+    batch.execute(
+      'CREATE INDEX idx_screenshots_folder_id ON $_screenshots(folder_id)',
+    );
+    batch.execute(
+      'CREATE UNIQUE INDEX idx_folders_sibling_name_key '
+      'ON $_folders(COALESCE(parent_id, 0), name_key)',
+    );
+    batch.execute(
+      'CREATE INDEX idx_folders_parent_id ON $_folders(parent_id)',
     );
     batch.execute(
       'CREATE INDEX idx_screenshots_imported_at ON $_screenshots(imported_at)',
@@ -340,6 +364,34 @@ class ResiboDatabase extends ChangeNotifier
       // every screenshot field are preserved.
       await _migrateSimplifyCategories(db);
     }
+    if (oldVersion < 10) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $_folders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          parent_id INTEGER REFERENCES $_folders(id) ON DELETE SET NULL,
+          name TEXT NOT NULL,
+          name_key TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_folders_sibling_name_key '
+        'ON $_folders(COALESCE(parent_id, 0), name_key)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_folders_parent_id '
+        'ON $_folders(parent_id)',
+      );
+      await db.execute(
+        'ALTER TABLE $_screenshots ADD COLUMN folder_id INTEGER '
+        'REFERENCES $_folders(id) ON DELETE SET NULL',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_screenshots_folder_id '
+        'ON $_screenshots(folder_id)',
+      );
+    }
   }
 
   /// Schema v9 migration: moves screenshots from the removed built-in IDs to
@@ -490,6 +542,7 @@ class ResiboDatabase extends ChangeNotifier
       originalFilename: row['original_filename'] as String,
       categoryId: row['category_id'] as int,
       categorySource: CategorySource.fromDb(row['category_source'] as String),
+      folderId: row['folder_id'] as int?,
       ocrText: (row['ocr_text'] as String?) ?? '',
       searchText: (row['search_text'] as String?) ?? '',
       ocrStatus: OcrStatus.fromDb(row['ocr_status'] as String),
@@ -523,6 +576,7 @@ class ResiboDatabase extends ChangeNotifier
 
   static const String _summaryColumns =
       'id, image_path, original_filename, category_id, category_source, '
+      'folder_id, '
       "'' AS ocr_text, '' AS search_text, search_filename, "
       'display_name, search_display_name, is_favorite, ocr_status, '
       'ocr_error_code, ocr_attempts, imported_at, updated_at, '
@@ -684,6 +738,504 @@ class ResiboDatabase extends ChangeNotifier
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT COUNT(*) AS c FROM $_screenshots WHERE category_id = ?',
       <Object?>[categoryId],
+    );
+    return (rows.first['c'] as int?) ?? 0;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Virtual folders
+  // ---------------------------------------------------------------------------
+
+  Folder _mapFolder(Map<String, Object?> row) => Folder(
+    id: row['id'] as int,
+    parentId: row['parent_id'] as int?,
+    name: row['name'] as String,
+    createdAt: DateTime.fromMillisecondsSinceEpoch(
+      row['created_at'] as int,
+      isUtc: true,
+    ),
+    updatedAt: DateTime.fromMillisecondsSinceEpoch(
+      row['updated_at'] as int,
+      isUtc: true,
+    ),
+  );
+
+  String _validatedFolderNameKey(String name) {
+    final String trimmed = name.trim();
+    if (validateFolderName(trimmed) != null) {
+      throw StateError('Invalid folder name');
+    }
+    return folderNameKeyFor(trimmed);
+  }
+
+  Future<int> _folderDepthFromParent(
+    DatabaseExecutor txn,
+    int? parentId,
+  ) async {
+    int depth = 0;
+    final Set<int> seen = <int>{};
+    int? current = parentId;
+    while (current != null) {
+      if (!seen.add(current)) {
+        throw StateError('Invalid folder hierarchy');
+      }
+      final List<Map<String, Object?>> rows = await txn.query(
+        _folders,
+        columns: <String>['id', 'parent_id'],
+        where: 'id = ?',
+        whereArgs: <Object?>[current],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Unknown parent folder');
+      depth++;
+      current = rows.first['parent_id'] as int?;
+    }
+    return depth;
+  }
+
+  Future<int> _folderSubtreeHeight(
+    DatabaseExecutor txn,
+    int folderId,
+    Set<int> path,
+  ) async {
+    if (!path.add(folderId)) throw StateError('Invalid folder hierarchy');
+    final List<Map<String, Object?>> children = await txn.query(
+      _folders,
+      columns: <String>['id'],
+      where: 'parent_id = ?',
+      whereArgs: <Object?>[folderId],
+    );
+    int childHeight = 0;
+    for (final Map<String, Object?> child in children) {
+      final int height = await _folderSubtreeHeight(
+        txn,
+        child['id'] as int,
+        path,
+      );
+      if (height > childHeight) childHeight = height;
+    }
+    path.remove(folderId);
+    return 1 + childHeight;
+  }
+
+  Future<Map<String, Object?>?> _folderRow(
+    DatabaseExecutor txn,
+    int id,
+  ) async {
+    final List<Map<String, Object?>> rows = await txn.query(
+      _folders,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<List<String>> _folderSiblingNames(
+    DatabaseExecutor txn,
+    int? parentId,
+    String key, {
+    int? excludeId,
+  }) async {
+    final List<Map<String, Object?>> rows = await txn.query(
+      _folders,
+      columns: <String>['name'],
+      where:
+          'name_key = ? AND COALESCE(parent_id, 0) = ?'
+          '${excludeId == null ? '' : ' AND id != ?'}',
+      whereArgs: <Object?>[key, parentId ?? 0, ?excludeId],
+      orderBy: 'name_key ASC, id ASC',
+    );
+    return rows.map((r) => r['name'] as String).toList(growable: false);
+  }
+
+  Future<bool> _folderWouldCycle(
+    DatabaseExecutor txn,
+    int folderId,
+    int? newParentId,
+  ) async {
+    int? current = newParentId;
+    final Set<int> seen = <int>{};
+    while (current != null) {
+      if (current == folderId) return true;
+      if (!seen.add(current)) throw StateError('Invalid folder hierarchy');
+      final List<Map<String, Object?>> rows = await txn.query(
+        _folders,
+        columns: <String>['parent_id'],
+        where: 'id = ?',
+        whereArgs: <Object?>[current],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Unknown parent folder');
+      current = rows.first['parent_id'] as int?;
+    }
+    return false;
+  }
+
+  @override
+  Future<List<Folder>> allFolders() async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _folders,
+      orderBy: 'name_key ASC, id ASC',
+    );
+    return rows.map(_mapFolder).toList(growable: false);
+  }
+
+  @override
+  Future<List<Folder>> childFolders(int? parentId) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _folders,
+      where: parentId == null ? 'parent_id IS NULL' : 'parent_id = ?',
+      whereArgs: parentId == null ? null : <Object?>[parentId],
+      orderBy: 'name_key ASC, id ASC',
+    );
+    return rows.map(_mapFolder).toList(growable: false);
+  }
+
+  @override
+  Future<List<Folder>> folderPath(int folderId) async {
+    final List<Folder> path = <Folder>[];
+    final Set<int> seen = <int>{};
+    int? current = folderId;
+    while (current != null) {
+      if (!seen.add(current)) throw StateError('Invalid folder hierarchy');
+      final List<Map<String, Object?>> rows = await _db.query(
+        _folders,
+        where: 'id = ?',
+        whereArgs: <Object?>[current],
+        limit: 1,
+      );
+      if (rows.isEmpty) break;
+      final Folder folder = _mapFolder(rows.first);
+      path.insert(0, folder);
+      current = folder.parentId;
+    }
+    return path;
+  }
+
+  @override
+  Future<Folder> createFolder({
+    required String name,
+    int? parentId,
+    DateTime? now,
+  }) async {
+    final String trimmed = name.trim();
+    final String key = _validatedFolderNameKey(trimmed);
+    final Folder created = await _db.transaction<Folder>((txn) async {
+      final int parentDepth = await _folderDepthFromParent(txn, parentId);
+      if (parentDepth + 1 > maxFolderDepth) {
+        throw StateError('Maximum folder depth reached');
+      }
+      final List<String> clash = await _folderSiblingNames(txn, parentId, key);
+      if (clash.isNotEmpty) throw StateError('Duplicate folder name');
+      final int ms = (now ?? DateTime.now().toUtc())
+          .toUtc()
+          .millisecondsSinceEpoch;
+      final int id = await txn.insert(_folders, <String, Object?>{
+        'parent_id': parentId,
+        'name': trimmed,
+        'name_key': key,
+        'created_at': ms,
+        'updated_at': ms,
+      });
+      return Folder(
+        id: id,
+        parentId: parentId,
+        name: trimmed,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+      );
+    });
+    notifyListeners();
+    return created;
+  }
+
+  @override
+  Future<void> renameFolder(int id, String name, {DateTime? now}) async {
+    final String trimmed = name.trim();
+    final String key = _validatedFolderNameKey(trimmed);
+    await _db.transaction<void>((txn) async {
+      final Map<String, Object?>? row = await _folderRow(txn, id);
+      if (row == null) throw StateError('Unknown folder');
+      final int? parentId = row['parent_id'] as int?;
+      final List<String> clash = await _folderSiblingNames(
+        txn,
+        parentId,
+        key,
+        excludeId: id,
+      );
+      if (clash.isNotEmpty) throw StateError('Duplicate folder name');
+      await txn.update(
+        _folders,
+        <String, Object?>{
+          'name': trimmed,
+          'name_key': key,
+          'updated_at': (now ?? DateTime.now().toUtc())
+              .toUtc()
+              .millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+    });
+    notifyListeners();
+  }
+
+  @override
+  Future<void> moveFolder(int id, int? newParentId, {DateTime? now}) async {
+    await _db.transaction<void>((txn) async {
+      final Map<String, Object?>? row = await _folderRow(txn, id);
+      if (row == null) throw StateError('Unknown folder');
+      final int? currentParent = row['parent_id'] as int?;
+      if (currentParent == newParentId) return;
+      if (await _folderWouldCycle(txn, id, newParentId)) {
+        throw StateError('Cannot move a folder into itself or its descendant');
+      }
+      final int parentDepth = await _folderDepthFromParent(txn, newParentId);
+      final int height = await _folderSubtreeHeight(txn, id, <int>{});
+      if (parentDepth + height > maxFolderDepth) {
+        throw StateError('Maximum folder depth reached');
+      }
+      final List<String> conflicts = await _folderSiblingNames(
+        txn,
+        newParentId,
+        row['name_key'] as String,
+        excludeId: id,
+      );
+      if (conflicts.isNotEmpty) throw FolderConflictException(conflicts);
+      await txn.update(
+        _folders,
+        <String, Object?>{
+          'parent_id': newParentId,
+          'updated_at': (now ?? DateTime.now().toUtc())
+              .toUtc()
+              .millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+    });
+    notifyListeners();
+  }
+
+  @override
+  Future<List<String>> folderMoveConflicts(int id, int? newParentId) async {
+    return _db.transaction<List<String>>((txn) async {
+      final Map<String, Object?>? row = await _folderRow(txn, id);
+      if (row == null) throw StateError('Unknown folder');
+      if ((row['parent_id'] as int?) == newParentId) {
+        return const <String>[];
+      }
+      if (await _folderWouldCycle(txn, id, newParentId)) {
+        throw StateError('Cannot move a folder into itself or its descendant');
+      }
+      await _folderDepthFromParent(txn, newParentId);
+      return _folderSiblingNames(
+        txn,
+        newParentId,
+        row['name_key'] as String,
+        excludeId: id,
+      );
+    });
+  }
+
+  Future<List<String>> _deleteConflicts(
+    DatabaseExecutor txn,
+    Map<String, Object?> folder,
+  ) async {
+    final int id = folder['id'] as int;
+    final int? destination = folder['parent_id'] as int?;
+    final List<Map<String, Object?>> children = await txn.query(
+      _folders,
+      columns: <String>['name', 'name_key'],
+      where: 'parent_id = ?',
+      whereArgs: <Object?>[id],
+      orderBy: 'name_key ASC, id ASC',
+    );
+    final List<String> conflicts = <String>[];
+    for (final Map<String, Object?> child in children) {
+      final List<Map<String, Object?>> rows = await txn.query(
+        _folders,
+        columns: <String>['id'],
+        where:
+            'name_key = ? AND COALESCE(parent_id, 0) = ? AND id != ?',
+        whereArgs: <Object?>[child['name_key'], destination ?? 0, id],
+        limit: 1,
+      );
+      if (rows.isNotEmpty) conflicts.add(child['name'] as String);
+    }
+    return conflicts;
+  }
+
+  @override
+  Future<List<String>> folderDeleteConflicts(int id) async {
+    return _db.transaction<List<String>>((txn) async {
+      final Map<String, Object?>? row = await _folderRow(txn, id);
+      if (row == null) throw StateError('Unknown folder');
+      return _deleteConflicts(txn, row);
+    });
+  }
+
+  @override
+  Future<FolderDeleteResult> deleteFolder(int id, {DateTime? now}) async {
+    final FolderDeleteResult result = await _db.transaction<FolderDeleteResult>(
+      (txn) async {
+        final Map<String, Object?>? row = await _folderRow(txn, id);
+        if (row == null) throw StateError('Unknown folder');
+        final int? destination = row['parent_id'] as int?;
+        final List<String> conflicts = await _deleteConflicts(txn, row);
+        if (conflicts.isNotEmpty) throw FolderConflictException(conflicts);
+        final int ms = (now ?? DateTime.now().toUtc())
+            .toUtc()
+            .millisecondsSinceEpoch;
+        final int movedScreenshots = await txn.rawUpdate(
+          'UPDATE $_screenshots SET folder_id = ?, updated_at = ? '
+          'WHERE folder_id = ?',
+          <Object?>[destination, ms, id],
+        );
+        final int movedSubfolders = await txn.rawUpdate(
+          'UPDATE $_folders SET parent_id = ?, updated_at = ? '
+          'WHERE parent_id = ?',
+          <Object?>[destination, ms, id],
+        );
+        await txn.delete(_folders, where: 'id = ?', whereArgs: <Object?>[id]);
+        return FolderDeleteResult(
+          movedScreenshots: movedScreenshots,
+          movedSubfolders: movedSubfolders,
+          destinationParentId: destination,
+        );
+      },
+    );
+    notifyListeners();
+    return result;
+  }
+
+  @override
+  Future<void> moveScreenshotToFolder(
+    int screenshotId,
+    int? folderId, {
+    DateTime? updatedAt,
+  }) async {
+    await _db.transaction<void>((txn) async {
+      if (folderId != null) {
+        final Map<String, Object?>? folder = await _folderRow(txn, folderId);
+        if (folder == null) throw StateError('Unknown folder');
+      }
+      final int updated = await txn.update(
+        _screenshots,
+        <String, Object?>{
+          'folder_id': folderId,
+          'updated_at': (updatedAt ?? DateTime.now().toUtc())
+              .toUtc()
+              .millisecondsSinceEpoch,
+        },
+        where: 'id = ? AND lifecycle_status = ?',
+        whereArgs: <Object?>[screenshotId, LifecycleStatus.ready.dbValue],
+      );
+      if (updated == 0) throw StateError('Screenshot not available');
+    });
+    notifyListeners();
+  }
+
+  @override
+  Future<void> removeScreenshotFromFolder(
+    int screenshotId, {
+    DateTime? updatedAt,
+  }) => moveScreenshotToFolder(screenshotId, null, updatedAt: updatedAt);
+
+  @override
+  Future<int> moveScreenshotsToFolder(
+    List<int> ids,
+    int? folderId, {
+    DateTime? updatedAt,
+  }) async {
+    if (ids.isEmpty) return 0;
+    final List<int> uniqueIds = ids.toSet().toList(growable: false);
+    final String placeholders = List<String>.filled(
+      uniqueIds.length,
+      '?',
+    ).join(',');
+    final int ms = (updatedAt ?? DateTime.now().toUtc())
+        .toUtc()
+        .millisecondsSinceEpoch;
+    final int count = await _db.transaction<int>((txn) async {
+      if (folderId != null) {
+        final Map<String, Object?>? folder = await _folderRow(txn, folderId);
+        if (folder == null) throw StateError('Unknown folder');
+      }
+      return txn.rawUpdate(
+        'UPDATE $_screenshots SET folder_id = ?, updated_at = ? '
+        'WHERE lifecycle_status = ? AND id IN ($placeholders)',
+        <Object?>[
+          folderId,
+          ms,
+          LifecycleStatus.ready.dbValue,
+          ...uniqueIds,
+        ],
+      );
+    });
+    if (count > 0) notifyListeners();
+    return count;
+  }
+
+  @override
+  Future<FolderCounts> folderCounts(int folderId) async {
+    final Map<String, Object?>? folder = await _folderRow(_db, folderId);
+    if (folder == null) throw StateError('Unknown folder');
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'WITH RECURSIVE subtree(id) AS ('
+      'SELECT ? '
+      'UNION ALL '
+      'SELECT f.id FROM $_folders f JOIN subtree s ON f.parent_id = s.id'
+      ') '
+      'SELECT '
+      '(SELECT COUNT(*) FROM $_screenshots '
+      'WHERE lifecycle_status = ? AND folder_id = ?) AS direct_shots, '
+      '(SELECT COUNT(*) FROM $_screenshots '
+      'WHERE lifecycle_status = ? AND folder_id IN (SELECT id FROM subtree)) '
+      'AS recursive_shots, '
+      '(SELECT COUNT(*) FROM $_folders WHERE parent_id = ?) AS direct_folders, '
+      '(SELECT COUNT(*) FROM subtree) AS total_nodes',
+      <Object?>[
+        folderId,
+        LifecycleStatus.ready.dbValue,
+        folderId,
+        LifecycleStatus.ready.dbValue,
+        folderId,
+      ],
+    );
+    final Map<String, Object?> r = rows.first;
+    final int totalNodes = (r['total_nodes'] as num?)?.toInt() ?? 0;
+    return FolderCounts(
+      folderId: folderId,
+      directScreenshots: (r['direct_shots'] as num?)?.toInt() ?? 0,
+      recursiveScreenshots: (r['recursive_shots'] as num?)?.toInt() ?? 0,
+      directSubfolders: (r['direct_folders'] as num?)?.toInt() ?? 0,
+      recursiveSubfolders: totalNodes > 0 ? totalNodes - 1 : 0,
+    );
+  }
+
+  @override
+  Future<List<int>> folderSubtreeIds(int folderId) async {
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'WITH RECURSIVE subtree(id) AS ('
+      'SELECT ? '
+      'UNION ALL '
+      'SELECT f.id FROM $_folders f JOIN subtree s ON f.parent_id = s.id'
+      ') SELECT id FROM subtree ORDER BY id ASC',
+      <Object?>[folderId],
+    );
+    return rows
+        .map((r) => r['id'] as int)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<int> unfiledCount() async {
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT COUNT(*) AS c FROM $_screenshots '
+      'WHERE lifecycle_status = ? AND folder_id IS NULL',
+      <Object?>[LifecycleStatus.ready.dbValue],
     );
     return (rows.first['c'] as int?) ?? 0;
   }
@@ -1005,6 +1557,31 @@ class ResiboDatabase extends ChangeNotifier
       ? 'imported_at DESC, id DESC'
       : 'imported_at ASC, id ASC';
 
+  static void _checkFolderScope(bool unfiledOnly, int? folderId) {
+    if (unfiledOnly && folderId != null) {
+      throw ArgumentError('Cannot combine unfiledOnly and folderId');
+    }
+  }
+
+  static String _folderWhereClause({
+    required String prefix,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
+    required List<Object?> args,
+  }) {
+    if (unfiledOnly) return ' AND ${prefix}folder_id IS NULL';
+    if (folderId == null) return '';
+    args.add(folderId);
+    if (!includeDescendantFolders) return ' AND ${prefix}folder_id = ?';
+    return ' AND ${prefix}folder_id IN ('
+        'WITH RECURSIVE subtree(id) AS ('
+        'SELECT ? '
+        'UNION ALL '
+        'SELECT f.id FROM $_folders f JOIN subtree s ON f.parent_id = s.id'
+        ') SELECT id FROM subtree)';
+  }
+
   @override
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
@@ -1012,10 +1589,22 @@ class ResiboDatabase extends ChangeNotifier
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
   }) async {
+    _checkFolderScope(unfiledOnly, folderId);
+    final List<Object?> folderArgs = <Object?>[];
+    final String folderClause = _folderWhereClause(
+      prefix: '',
+      folderId: folderId,
+      unfiledOnly: unfiledOnly,
+      includeDescendantFolders: includeDescendantFolders,
+      args: folderArgs,
+    );
     final List<Map<String, Object?>> rows = await _db.query(
       _screenshots,
       columns: _summaryColumns.split(',').map((s) => s.trim()).toList(),
@@ -1025,13 +1614,15 @@ class ResiboDatabase extends ChangeNotifier
           '${favoritesOnly ? ' AND is_favorite = 1' : ''}'
           '${tagId == null ? '' : ' AND EXISTS (SELECT 1 FROM $_screenshotTags st WHERE st.screenshot_id = $_screenshots.id AND st.tag_id = ?)'}'
           '${importedFromMs == null ? '' : ' AND imported_at >= ?'}'
-          '${importedToMs == null ? '' : ' AND imported_at < ?'}' ,
+          '${importedToMs == null ? '' : ' AND imported_at < ?'}'
+          '$folderClause',
       whereArgs: <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
         ?tagId,
         ?importedFromMs,
         ?importedToMs,
+        ...folderArgs,
       ],
       orderBy: _orderBy(sort),
       limit: limit,
@@ -1047,7 +1638,19 @@ class ResiboDatabase extends ChangeNotifier
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
   }) async {
+    _checkFolderScope(unfiledOnly, folderId);
+    final List<Object?> folderArgs = <Object?>[];
+    final String folderClause = _folderWhereClause(
+      prefix: '',
+      folderId: folderId,
+      unfiledOnly: unfiledOnly,
+      includeDescendantFolders: includeDescendantFolders,
+      args: folderArgs,
+    );
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT COUNT(*) AS c FROM $_screenshots '
       'WHERE lifecycle_status = ?'
@@ -1055,13 +1658,15 @@ class ResiboDatabase extends ChangeNotifier
       '${favoritesOnly ? ' AND is_favorite = 1' : ''}'
       '${tagId == null ? '' : ' AND EXISTS (SELECT 1 FROM $_screenshotTags st WHERE st.screenshot_id = $_screenshots.id AND st.tag_id = ?)'}'
       '${importedFromMs == null ? '' : ' AND imported_at >= ?'}'
-      '${importedToMs == null ? '' : ' AND imported_at < ?'}',
+      '${importedToMs == null ? '' : ' AND imported_at < ?'}'
+      '$folderClause',
       <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
         ?tagId,
         ?importedFromMs,
         ?importedToMs,
+        ...folderArgs,
       ],
     );
     return (rows.first['c'] as int?) ?? 0;
@@ -1075,10 +1680,14 @@ class ResiboDatabase extends ChangeNotifier
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
   }) async {
+    _checkFolderScope(unfiledOnly, folderId);
     final String categoryClause =
         categoryId == null ? '' : 'AND s.category_id = ? ';
     final String favoriteClause = favoritesOnly ? 'AND s.is_favorite = 1 ' : '';
@@ -1089,6 +1698,14 @@ class ResiboDatabase extends ChangeNotifier
     final String dateFilterClause =
         '${importedFromMs == null ? '' : 'AND s.imported_at >= ? '}'
         '${importedToMs == null ? '' : 'AND s.imported_at < ? '}';
+    final List<Object?> folderArgs = <Object?>[];
+    final String folderClause = _folderWhereClause(
+      prefix: 's.',
+      folderId: folderId,
+      unfiledOnly: unfiledOnly,
+      includeDescendantFolders: includeDescendantFolders,
+      args: folderArgs,
+    );
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT s.*, '
       '(SELECT name FROM $_categories WHERE $_categories.id = '
@@ -1103,6 +1720,7 @@ class ResiboDatabase extends ChangeNotifier
       '$favoriteClause'
       '$tagFilterClause'
       '$dateFilterClause'
+      '$folderClause'
       'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
       'OR instr(s.search_display_name, ?) > 0 '
       'OR instr(s.search_note, ?) > 0 '
@@ -1119,6 +1737,7 @@ class ResiboDatabase extends ChangeNotifier
         ?tagId,
         ?importedFromMs,
         ?importedToMs,
+        ...folderArgs,
         normalizedQuery,
         normalizedQuery,
         normalizedQuery,
@@ -1139,7 +1758,11 @@ class ResiboDatabase extends ChangeNotifier
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
   }) async {
+    _checkFolderScope(unfiledOnly, folderId);
     final String categoryClause =
         categoryId == null ? '' : 'AND s.category_id = ? ';
     final String favoriteClause = favoritesOnly ? 'AND s.is_favorite = 1 ' : '';
@@ -1150,6 +1773,14 @@ class ResiboDatabase extends ChangeNotifier
     final String dateFilterClause =
         '${importedFromMs == null ? '' : 'AND s.imported_at >= ? '}'
         '${importedToMs == null ? '' : 'AND s.imported_at < ? '}';
+    final List<Object?> folderArgs = <Object?>[];
+    final String folderClause = _folderWhereClause(
+      prefix: 's.',
+      folderId: folderId,
+      unfiledOnly: unfiledOnly,
+      includeDescendantFolders: includeDescendantFolders,
+      args: folderArgs,
+    );
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT COUNT(*) AS c FROM $_screenshots s '
       'WHERE s.lifecycle_status = ? '
@@ -1157,6 +1788,7 @@ class ResiboDatabase extends ChangeNotifier
       '$favoriteClause'
       '$tagFilterClause'
       '$dateFilterClause'
+      '$folderClause'
       'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
       'OR instr(s.search_display_name, ?) > 0 '
       'OR instr(s.search_note, ?) > 0 '
@@ -1169,6 +1801,7 @@ class ResiboDatabase extends ChangeNotifier
         ?tagId,
         ?importedFromMs,
         ?importedToMs,
+        ...folderArgs,
         normalizedQuery,
         normalizedQuery,
         normalizedQuery,

@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:resibobai/core/utils/category_rules.dart';
+import 'package:resibobai/core/utils/folder_rules.dart';
 import 'package:resibobai/core/utils/text_normalizer.dart';
 import 'package:resibobai/data/models/app_enums.dart';
+import 'package:resibobai/data/models/folder_models.dart';
 import 'package:resibobai/data/models/screenshot.dart';
 import 'package:resibobai/data/models/settings_models.dart';
 import 'package:resibobai/data/models/tag.dart';
@@ -24,6 +26,8 @@ class FakeScreenshotRepository extends ChangeNotifier
   final List<Screenshot> _rows = <Screenshot>[];
   int _nextId = 1;
   final List<Category> _categories = List<Category>.of(Category.seeds);
+  final List<Folder> _folders = <Folder>[];
+  int _nextFolderId = 1;
   final List<Tag> _tags = <Tag>[];
   final Map<int, Set<int>> _tagLinks = <int, Set<int>>{};
   int _nextTagId = 1;
@@ -175,6 +179,376 @@ class FakeScreenshotRepository extends ChangeNotifier
   @override
   Future<int> countForCategory(int categoryId) async =>
       _rows.where((s) => s.categoryId == categoryId).length;
+
+  // -------------------------------------------------------------------------
+  // Virtual folders (mirrors the SQLite contract for host tests)
+  // -------------------------------------------------------------------------
+
+  static DateTime _utc(DateTime? now) => (now ?? DateTime.now().toUtc()).toUtc();
+
+  int _folderIndex(int id) => _folders.indexWhere((f) => f.id == id);
+
+  Folder _folderById(int id) {
+    final int i = _folderIndex(id);
+    if (i < 0) throw StateError('Unknown folder');
+    return _folders[i];
+  }
+
+  List<Folder> _sortedFolders(Iterable<Folder> source) {
+    return List<Folder>.of(source)..sort((a, b) {
+      final int byKey = folderNameKeyFor(a.name).compareTo(
+        folderNameKeyFor(b.name),
+      );
+      return byKey != 0 ? byKey : a.id.compareTo(b.id);
+    });
+  }
+
+  int _folderDepthFromParent(int? parentId) {
+    int depth = 0;
+    int? current = parentId;
+    final Set<int> seen = <int>{};
+    while (current != null) {
+      if (!seen.add(current)) throw StateError('Invalid folder hierarchy');
+      final int i = _folderIndex(current);
+      if (i < 0) throw StateError('Unknown parent folder');
+      depth++;
+      current = _folders[i].parentId;
+    }
+    return depth;
+  }
+
+  int _folderSubtreeHeight(int id, Set<int> path) {
+    if (!path.add(id)) throw StateError('Invalid folder hierarchy');
+    int childHeight = 0;
+    for (final Folder f in _folders) {
+      if (f.parentId != id) continue;
+      final int h = _folderSubtreeHeight(f.id, path);
+      if (h > childHeight) childHeight = h;
+    }
+    path.remove(id);
+    return 1 + childHeight;
+  }
+
+  bool _folderWouldCycle(int folderId, int? newParentId) {
+    int? current = newParentId;
+    final Set<int> seen = <int>{};
+    while (current != null) {
+      if (current == folderId) return true;
+      if (!seen.add(current)) throw StateError('Invalid folder hierarchy');
+      final int i = _folderIndex(current);
+      if (i < 0) throw StateError('Unknown parent folder');
+      current = _folders[i].parentId;
+    }
+    return false;
+  }
+
+  List<String> _folderSiblingNames(
+    int? parentId,
+    String key, {
+    int? excludeId,
+  }) {
+    final List<Folder> matches = _folders
+        .where(
+          (f) =>
+              f.parentId == parentId &&
+              folderNameKeyFor(f.name) == key &&
+              f.id != excludeId,
+        )
+        .toList();
+    return _sortedFolders(matches).map((f) => f.name).toList(growable: false);
+  }
+
+  String _validatedFolderKey(String name) {
+    final String trimmed = name.trim();
+    if (validateFolderName(trimmed) != null) {
+      throw StateError('Invalid folder name');
+    }
+    return folderNameKeyFor(trimmed);
+  }
+
+  @override
+  Future<List<Folder>> allFolders() async => _sortedFolders(_folders);
+
+  @override
+  Future<List<Folder>> childFolders(int? parentId) async => _sortedFolders(
+    _folders.where((f) => f.parentId == parentId),
+  );
+
+  @override
+  Future<List<Folder>> folderPath(int folderId) async {
+    final List<Folder> path = <Folder>[];
+    final Set<int> seen = <int>{};
+    int? current = folderId;
+    while (current != null) {
+      if (!seen.add(current)) throw StateError('Invalid folder hierarchy');
+      final int i = _folderIndex(current);
+      if (i < 0) break;
+      path.insert(0, _folders[i]);
+      current = _folders[i].parentId;
+    }
+    return path;
+  }
+
+  @override
+  Future<Folder> createFolder({
+    required String name,
+    int? parentId,
+    DateTime? now,
+  }) async {
+    final String trimmed = name.trim();
+    final String key = _validatedFolderKey(trimmed);
+    final int parentDepth = _folderDepthFromParent(parentId);
+    if (parentDepth + 1 > maxFolderDepth) {
+      throw StateError('Maximum folder depth reached');
+    }
+    if (_folderSiblingNames(parentId, key).isNotEmpty) {
+      throw StateError('Duplicate folder name');
+    }
+    final DateTime ms = _utc(now);
+    final Folder created = Folder(
+      id: _nextFolderId++,
+      parentId: parentId,
+      name: trimmed,
+      createdAt: ms,
+      updatedAt: ms,
+    );
+    _folders.add(created);
+    notifyListeners();
+    return created;
+  }
+
+  @override
+  Future<void> renameFolder(int id, String name, {DateTime? now}) async {
+    final String trimmed = name.trim();
+    final String key = _validatedFolderKey(trimmed);
+    final Folder folder = _folderById(id);
+    if (_folderSiblingNames(folder.parentId, key, excludeId: id).isNotEmpty) {
+      throw StateError('Duplicate folder name');
+    }
+    final int i = _folderIndex(id);
+    _folders[i] = Folder(
+      id: folder.id,
+      parentId: folder.parentId,
+      name: trimmed,
+      createdAt: folder.createdAt,
+      updatedAt: _utc(now),
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<void> moveFolder(int id, int? newParentId, {DateTime? now}) async {
+    final Folder folder = _folderById(id);
+    if (folder.parentId == newParentId) return;
+    if (_folderWouldCycle(id, newParentId)) {
+      throw StateError('Cannot move a folder into itself or its descendant');
+    }
+    final int parentDepth = _folderDepthFromParent(newParentId);
+    final int height = _folderSubtreeHeight(id, <int>{});
+    if (parentDepth + height > maxFolderDepth) {
+      throw StateError('Maximum folder depth reached');
+    }
+    final List<String> conflicts = _folderSiblingNames(
+      newParentId,
+      folderNameKeyFor(folder.name),
+      excludeId: id,
+    );
+    if (conflicts.isNotEmpty) throw FolderConflictException(conflicts);
+    final int i = _folderIndex(id);
+    _folders[i] = Folder(
+      id: folder.id,
+      parentId: newParentId,
+      name: folder.name,
+      createdAt: folder.createdAt,
+      updatedAt: _utc(now),
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<List<String>> folderMoveConflicts(int id, int? newParentId) async {
+    final Folder folder = _folderById(id);
+    if (folder.parentId == newParentId) return const <String>[];
+    if (_folderWouldCycle(id, newParentId)) {
+      throw StateError('Cannot move a folder into itself or its descendant');
+    }
+    _folderDepthFromParent(newParentId);
+    return _folderSiblingNames(
+      newParentId,
+      folderNameKeyFor(folder.name),
+      excludeId: id,
+    );
+  }
+
+  List<String> _deleteConflicts(Folder folder) {
+    final List<String> conflicts = <String>[];
+    final List<Folder> children = _sortedFolders(
+      _folders.where((f) => f.parentId == folder.id),
+    );
+    for (final Folder child in children) {
+      final bool clash = _folders.any(
+        (f) =>
+            f.id != folder.id &&
+            f.parentId == folder.parentId &&
+            folderNameKeyFor(f.name) == folderNameKeyFor(child.name),
+      );
+      if (clash) conflicts.add(child.name);
+    }
+    return conflicts;
+  }
+
+  @override
+  Future<List<String>> folderDeleteConflicts(int id) async =>
+      _deleteConflicts(_folderById(id));
+
+  @override
+  Future<FolderDeleteResult> deleteFolder(int id, {DateTime? now}) async {
+    final Folder folder = _folderById(id);
+    final List<String> conflicts = _deleteConflicts(folder);
+    if (conflicts.isNotEmpty) throw FolderConflictException(conflicts);
+    final DateTime ms = _utc(now);
+    int movedScreenshots = 0;
+    for (int i = 0; i < _rows.length; i++) {
+      if (_rows[i].folderId == id) {
+        _rows[i] = _rows[i].copyWith(folderId: folder.parentId, updatedAt: ms);
+        movedScreenshots++;
+      }
+    }
+    int movedSubfolders = 0;
+    for (int i = 0; i < _folders.length; i++) {
+      if (_folders[i].parentId == id) {
+        final Folder child = _folders[i];
+        _folders[i] = Folder(
+          id: child.id,
+          parentId: folder.parentId,
+          name: child.name,
+          createdAt: child.createdAt,
+          updatedAt: ms,
+        );
+        movedSubfolders++;
+      }
+    }
+    _folders.removeWhere((f) => f.id == id);
+    notifyListeners();
+    return FolderDeleteResult(
+      movedScreenshots: movedScreenshots,
+      movedSubfolders: movedSubfolders,
+      destinationParentId: folder.parentId,
+    );
+  }
+
+  @override
+  Future<void> moveScreenshotToFolder(
+    int screenshotId,
+    int? folderId, {
+    DateTime? updatedAt,
+  }) async {
+    if (folderId != null) _folderById(folderId);
+    final int i = _index(screenshotId);
+    if (i < 0 || _rows[i].lifecycleStatus != LifecycleStatus.ready) {
+      throw StateError('Screenshot not available');
+    }
+    _rows[i] = _rows[i].copyWith(
+      folderId: folderId,
+      updatedAt: _utc(updatedAt),
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<void> removeScreenshotFromFolder(
+    int screenshotId, {
+    DateTime? updatedAt,
+  }) => moveScreenshotToFolder(screenshotId, null, updatedAt: updatedAt);
+
+  @override
+  Future<int> moveScreenshotsToFolder(
+    List<int> ids,
+    int? folderId, {
+    DateTime? updatedAt,
+  }) async {
+    if (ids.isEmpty) return 0;
+    if (folderId != null) _folderById(folderId);
+    final DateTime ms = _utc(updatedAt);
+    int count = 0;
+    for (final int id in ids.toSet()) {
+      final int i = _index(id);
+      if (i < 0 || _rows[i].lifecycleStatus != LifecycleStatus.ready) continue;
+      _rows[i] = _rows[i].copyWith(folderId: folderId, updatedAt: ms);
+      count++;
+    }
+    if (count > 0) notifyListeners();
+    return count;
+  }
+
+  List<int> _folderSubtreeIdsRaw(int folderId) {
+    final List<int> result = <int>[];
+    final Set<int> seen = <int>{};
+    void visit(int id) {
+      if (!seen.add(id)) return;
+      result.add(id);
+      for (final Folder f in _folders) {
+        if (f.parentId == id) visit(f.id);
+      }
+    }
+
+    visit(folderId);
+    return result;
+  }
+
+  @override
+  Future<List<int>> folderSubtreeIds(int folderId) async {
+    final List<int> ids = _folderSubtreeIdsRaw(folderId)..sort();
+    return ids;
+  }
+
+  @override
+  Future<FolderCounts> folderCounts(int folderId) async {
+    _folderById(folderId);
+    final Set<int> subtree = _folderSubtreeIdsRaw(folderId).toSet();
+    int direct = 0;
+    int recursive = 0;
+    for (final Screenshot s in _rows) {
+      if (s.lifecycleStatus != LifecycleStatus.ready) continue;
+      if (s.folderId == folderId) direct++;
+      if (s.folderId != null && subtree.contains(s.folderId)) recursive++;
+    }
+    final int directFolders = _folders.where((f) => f.parentId == folderId).length;
+    return FolderCounts(
+      folderId: folderId,
+      directScreenshots: direct,
+      recursiveScreenshots: recursive,
+      directSubfolders: directFolders,
+      recursiveSubfolders: subtree.length - 1,
+    );
+  }
+
+  @override
+  Future<int> unfiledCount() async => _rows
+      .where(
+        (s) =>
+            s.lifecycleStatus == LifecycleStatus.ready && s.folderId == null,
+      )
+      .length;
+
+  bool _inFolderScope(
+    Screenshot s,
+    int? folderId,
+    bool unfiledOnly,
+    bool includeDescendants,
+  ) {
+    if (unfiledOnly) return s.folderId == null;
+    if (folderId == null) return true;
+    if (s.folderId == folderId) return true;
+    if (!includeDescendants || s.folderId == null) return false;
+    return _folderSubtreeIdsRaw(folderId).contains(s.folderId);
+  }
+
+  void _checkFolderScope(bool unfiledOnly, int? folderId) {
+    if (unfiledOnly && folderId != null) {
+      throw ArgumentError('Cannot combine unfiledOnly and folderId');
+    }
+  }
 
   @override
   Future<List<Tag>> tags() async {
@@ -396,10 +770,14 @@ class FakeScreenshotRepository extends ChangeNotifier
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
   }) async {
+    _checkFolderScope(unfiledOnly, folderId);
     final List<Screenshot> list = _rows
         .where(
           (s) =>
@@ -407,7 +785,13 @@ class FakeScreenshotRepository extends ChangeNotifier
               (categoryId == null || s.categoryId == categoryId) &&
               (!favoritesOnly || s.isFavorite) &&
               _linkedToTag(s.id, tagId) &&
-              _inDateRange(s, importedFromMs, importedToMs),
+              _inDateRange(s, importedFromMs, importedToMs) &&
+              _inFolderScope(
+                s,
+                folderId,
+                unfiledOnly,
+                includeDescendantFolders,
+              ),
         )
         .map(
           (s) => _labeled(s.copyWith(ocrText: '', searchText: '')),
@@ -425,17 +809,28 @@ class FakeScreenshotRepository extends ChangeNotifier
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
-  }) async =>
-      _rows
-          .where(
-            (s) =>
-                s.lifecycleStatus == LifecycleStatus.ready &&
-                (categoryId == null || s.categoryId == categoryId) &&
-                (!favoritesOnly || s.isFavorite) &&
-                _linkedToTag(s.id, tagId) &&
-                _inDateRange(s, importedFromMs, importedToMs),
-          )
-          .length;
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
+  }) async {
+    _checkFolderScope(unfiledOnly, folderId);
+    return _rows
+        .where(
+          (s) =>
+              s.lifecycleStatus == LifecycleStatus.ready &&
+              (categoryId == null || s.categoryId == categoryId) &&
+              (!favoritesOnly || s.isFavorite) &&
+              _linkedToTag(s.id, tagId) &&
+              _inDateRange(s, importedFromMs, importedToMs) &&
+              _inFolderScope(
+                s,
+                folderId,
+                unfiledOnly,
+                includeDescendantFolders,
+              ),
+        )
+        .length;
+  }
 
   @override
   Future<List<Screenshot>> searchReady({
@@ -445,10 +840,14 @@ class FakeScreenshotRepository extends ChangeNotifier
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
   }) async {
+    _checkFolderScope(unfiledOnly, folderId);
     final List<Screenshot> list = _rows
         .where(
           (s) =>
@@ -457,6 +856,12 @@ class FakeScreenshotRepository extends ChangeNotifier
               (!favoritesOnly || s.isFavorite) &&
               _linkedToTag(s.id, tagId) &&
               _inDateRange(s, importedFromMs, importedToMs) &&
+              _inFolderScope(
+                s,
+                folderId,
+                unfiledOnly,
+                includeDescendantFolders,
+              ) &&
               (s.searchText.contains(normalizedQuery) ||
                   s.searchFilename.contains(normalizedQuery) ||
                   s.searchDisplayName.contains(normalizedQuery) ||
@@ -482,21 +887,33 @@ class FakeScreenshotRepository extends ChangeNotifier
     int? tagId,
     int? importedFromMs,
     int? importedToMs,
-  }) async => _rows
-      .where(
-        (s) =>
-            s.lifecycleStatus == LifecycleStatus.ready &&
-            (categoryId == null || s.categoryId == categoryId) &&
-            (!favoritesOnly || s.isFavorite) &&
-            _linkedToTag(s.id, tagId) &&
-            _inDateRange(s, importedFromMs, importedToMs) &&
-            (s.searchText.contains(normalizedQuery) ||
-                s.searchFilename.contains(normalizedQuery) ||
-                s.searchDisplayName.contains(normalizedQuery) ||
-                s.searchNote.contains(normalizedQuery) ||
-                _hasTagMatch(s, normalizedQuery)),
-      )
-      .length;
+    int? folderId,
+    bool unfiledOnly = false,
+    bool includeDescendantFolders = false,
+  }) async {
+    _checkFolderScope(unfiledOnly, folderId);
+    return _rows
+        .where(
+          (s) =>
+              s.lifecycleStatus == LifecycleStatus.ready &&
+              (categoryId == null || s.categoryId == categoryId) &&
+              (!favoritesOnly || s.isFavorite) &&
+              _linkedToTag(s.id, tagId) &&
+              _inDateRange(s, importedFromMs, importedToMs) &&
+              _inFolderScope(
+                s,
+                folderId,
+                unfiledOnly,
+                includeDescendantFolders,
+              ) &&
+              (s.searchText.contains(normalizedQuery) ||
+                  s.searchFilename.contains(normalizedQuery) ||
+                  s.searchDisplayName.contains(normalizedQuery) ||
+                  s.searchNote.contains(normalizedQuery) ||
+                  _hasTagMatch(s, normalizedQuery)),
+        )
+        .length;
+  }
 
   @override
   Future<OcrStatusCounts> ocrStatusCounts() async {

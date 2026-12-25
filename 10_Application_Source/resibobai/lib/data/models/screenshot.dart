@@ -9,6 +9,7 @@ class Screenshot {
     required this.originalFilename,
     required this.categoryId,
     required this.categorySource,
+    this.folderId,
     required this.ocrText,
     required this.searchText,
     required this.ocrStatus,
@@ -38,6 +39,9 @@ class Screenshot {
   final String originalFilename;
   final int categoryId;
   final CategorySource categorySource;
+
+  /// Optional virtual folder. Null means Unfiled.
+  final int? folderId;
 
   /// Original recognized text. Displayed and copied unchanged.
   final String ocrText;
@@ -96,6 +100,7 @@ class Screenshot {
     String? originalFilename,
     int? categoryId,
     CategorySource? categorySource,
+    Object? folderId = _unset,
     String? ocrText,
     String? searchText,
     OcrStatus? ocrStatus,
@@ -122,6 +127,9 @@ class Screenshot {
       originalFilename: originalFilename ?? this.originalFilename,
       categoryId: categoryId ?? this.categoryId,
       categorySource: categorySource ?? this.categorySource,
+      folderId: identical(folderId, _unset)
+          ? this.folderId
+          : folderId as int?,
       ocrText: ocrText ?? this.ocrText,
       searchText: searchText ?? this.searchText,
       ocrStatus: ocrStatus ?? this.ocrStatus,

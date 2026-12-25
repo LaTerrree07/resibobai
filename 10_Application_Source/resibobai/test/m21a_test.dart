@@ -33,8 +33,8 @@ Screenshot _shot(int id, {required int categoryId, bool favorite = false}) =>
     );
 
 void main() {
-  test('schema v9 and dictionary rules only cover retained built-ins', () {
-    expect(ResiboDatabase.schemaVersion, 9);
+  test('schema v10 and dictionary rules only cover retained built-ins', () {
+    expect(ResiboDatabase.schemaVersion, 10);
     final CategoryRuleSet rules = CategoryRuleSet.fromJsonString(
       File('assets/keywords/KEYWORD_DICTIONARY.json').readAsStringSync(),
     );
