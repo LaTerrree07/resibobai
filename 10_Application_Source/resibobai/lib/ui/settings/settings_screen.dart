@@ -404,6 +404,8 @@ class _ThemeOption extends StatelessWidget {
       selected: selected,
       button: true,
       label: '$label theme',
+      onTap: onTap,
+      excludeSemantics: true,
       child: ListTile(
         minTileHeight: 56,
         selected: selected,

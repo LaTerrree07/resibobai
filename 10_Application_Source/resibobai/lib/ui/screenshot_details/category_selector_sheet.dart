@@ -83,12 +83,17 @@ class _CategorySelectorSheetState extends State<CategorySelectorSheet> {
                   child: Column(
                     children: Category.seeds.map((Category category) {
                       final bool selected = category.id == _selected;
+                      final VoidCallback? onTap = _saving
+                          ? null
+                          : () => setState(() => _selected = category.id);
                       return Column(
                         children: <Widget>[
                           Semantics(
                             selected: selected,
                             button: true,
                             label: category.name,
+                            onTap: onTap,
+                            excludeSemantics: true,
                             child: ListTile(
                               minTileHeight: 52,
                               selected: selected,
@@ -103,10 +108,7 @@ class _CategorySelectorSheetState extends State<CategorySelectorSheet> {
                               trailing: selected
                                   ? const Icon(Icons.check)
                                   : null,
-                              onTap: _saving
-                                  ? null
-                                  : () =>
-                                        setState(() => _selected = category.id),
+                              onTap: onTap,
                             ),
                           ),
                           if (category.id != Category.seeds.last.id)

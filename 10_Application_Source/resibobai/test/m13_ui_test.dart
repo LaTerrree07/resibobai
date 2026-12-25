@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resibobai/app/app.dart';
 import 'package:resibobai/core/constants/app_colors.dart';
@@ -326,6 +328,69 @@ void main() {
       await tester.tap(find.text(AppStrings.next));
       await tester.pumpAndSettle();
       expect(find.text('Find it by text.'), findsOneWidget);
+    });
+  });
+
+  group('Accessible tap actions for single-select rows', () {
+    testWidgets('category sheet and theme rows expose a tap action', (
+      tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final Directory temp = Directory.systemTemp.createTempSync(
+        'resibobai_m13_a11y_',
+      );
+      addTearDown(() {
+        try {
+          temp.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+      final ArchiveStorageService storage = ArchiveStorageService(
+        rootPath: '${temp.path}${Platform.pathSeparator}archive',
+      );
+      final File file = File(storage.absolutePathFor('images/receipt.png'));
+      file.parent.createSync(recursive: true);
+      file.writeAsBytesSync(_png);
+      final FakeScreenshotRepository repo = FakeScreenshotRepository(
+        initial: <Screenshot>[_shot(1, 'receipt.png', ocrText: 'Amount 85.00')],
+      );
+      final deps = await buildTestDependencies(
+        screenshots: repo,
+        storage: storage,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: DetailsScreen(dependencies: deps, screenshotId: 1),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(AppStrings.changeCategory));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.changeCategory));
+      await tester.pumpAndSettle();
+      final SemanticsData chats = tester
+          .getSemantics(find.bySemanticsLabel('Chats'))
+          .getSemanticsData();
+      expect(chats.hasAction(SemanticsAction.tap), isTrue);
+      expect(chats.flagsCollection.isButton, isTrue);
+      expect(chats.flagsCollection.isSelected, Tristate.isFalse);
+      final SemanticsData receipts = tester
+          .getSemantics(find.bySemanticsLabel('Receipts').last)
+          .getSemanticsData();
+      expect(receipts.flagsCollection.isSelected, Tristate.isTrue);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(ResiboBaiApp(dependencies: deps));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(AppStrings.settings));
+      await tester.pumpAndSettle();
+      final SemanticsData light = tester
+          .getSemantics(find.bySemanticsLabel('Light theme'))
+          .getSemanticsData();
+      expect(light.hasAction(SemanticsAction.tap), isTrue);
+      expect(light.flagsCollection.isButton, isTrue);
+      handle.dispose();
     });
   });
 
