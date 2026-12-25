@@ -19,7 +19,11 @@ class Screenshot {
     required this.fileSizeBytes,
     required this.lifecycleStatus,
     required this.searchFilename,
+    this.displayName,
+    this.searchDisplayName = '',
   });
+
+  static const Object _unset = Object();
 
   final int id;
 
@@ -45,6 +49,18 @@ class Screenshot {
   /// Normalized original filename used for filename search.
   final String searchFilename;
 
+  /// Optional user display name. Null means show [originalFilename].
+  final String? displayName;
+
+  /// Normalized display name used for search; empty when no custom name.
+  final String searchDisplayName;
+
+  /// Visible name on cards and Details.
+  String get displayTitle {
+    final String? name = displayName;
+    return (name != null && name.isNotEmpty) ? name : originalFilename;
+  }
+
   String get categoryName => Category.nameForId(categoryId);
 
   Screenshot copyWith({
@@ -64,6 +80,8 @@ class Screenshot {
     int? fileSizeBytes,
     LifecycleStatus? lifecycleStatus,
     String? searchFilename,
+    Object? displayName = _unset,
+    String? searchDisplayName,
   }) {
     return Screenshot(
       id: id ?? this.id,
@@ -83,6 +101,10 @@ class Screenshot {
       fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
       lifecycleStatus: lifecycleStatus ?? this.lifecycleStatus,
       searchFilename: searchFilename ?? this.searchFilename,
+      displayName: identical(displayName, _unset)
+          ? this.displayName
+          : displayName as String?,
+      searchDisplayName: searchDisplayName ?? this.searchDisplayName,
     );
   }
 }

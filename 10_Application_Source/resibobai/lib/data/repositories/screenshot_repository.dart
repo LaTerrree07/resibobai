@@ -93,6 +93,13 @@ abstract interface class ScreenshotRepository implements Listenable {
     DateTime? updatedAt,
   });
 
+  /// Sets a custom display name (null resets to the original filename).
+  Future<void> updateDisplayName(
+    int id,
+    String? displayName, {
+    required DateTime updatedAt,
+  });
+
   Future<bool> markDeleting(int id, DateTime updatedAt);
   Future<void> removeRecord(int id);
 

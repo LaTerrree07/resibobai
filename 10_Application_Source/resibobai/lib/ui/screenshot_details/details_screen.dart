@@ -7,8 +7,10 @@ import '../../app/app_dependencies.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
+import '../../core/utils/name_rules.dart';
 import '../../data/models/app_enums.dart';
 import '../../data/models/screenshot.dart';
+import '../../data/repositories/screenshot_repository.dart';
 import '../../data/services/deletion_service.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
@@ -168,6 +170,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
     }
   }
 
+  Future<void> _rename(Screenshot row) async {
+    final bool? saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _RenameDialog(
+        row: row,
+        repository: widget.dependencies.screenshots,
+      ),
+    );
+    if (saved == true) _showSnack(AppStrings.nameSaved);
+  }
+
   void _openViewer(Screenshot row) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -175,7 +188,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
           absolutePath: widget.dependencies.storage.absolutePathFor(
             row.imagePath,
           ),
-          title: row.originalFilename,
+          title: row.displayTitle,
         ),
       ),
     );
@@ -260,7 +273,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         if (absolutePath != null) ...[
           Semantics(
             button: true,
-            label: 'Open full image, ${row.originalFilename}',
+            label: 'Open full image, ${row.displayTitle}',
             child: GestureDetector(
               key: const ValueKey<String>('open-image'),
               onTap: () => _openViewer(row),
@@ -315,9 +328,21 @@ class _DetailsScreenState extends State<DetailsScreen> {
             onBack: () => Navigator.of(context).maybePop(),
           ),
         const SizedBox(height: AppSpacing.sm),
-        Text(
-          row.originalFilename,
-          style: Theme.of(context).textTheme.titleLarge,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                row.displayTitle,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: AppStrings.renameScreenshot,
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _rename(row),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.sm),
         OcrStatusLabel(status: row.ocrStatus),
@@ -562,6 +587,102 @@ class _StatusCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.row, required this.repository});
+
+  final Screenshot row;
+  final ScreenshotRepository repository;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.row.displayTitle,
+  );
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(String? name) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.updateDisplayName(
+        widget.row.id,
+        name,
+        updatedAt: DateTime.now().toUtc(),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = AppStrings.nameSaveFailed;
+        });
+      }
+    }
+  }
+
+  void _saveValidated() {
+    final String? validation = validateDisplayName(_controller.text);
+    if (validation != null) {
+      setState(() => _error = validation);
+      return;
+    }
+    _save(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text(AppStrings.renameScreenshot),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              enabled: !_busy,
+              maxLength: displayNameMaxLength,
+              decoration: InputDecoration(
+                labelText: AppStrings.displayNameLabel,
+                errorText: _error,
+              ),
+            ),
+            if (widget.row.displayName != null)
+              TextButton(
+                onPressed: _busy ? null : () => _save(null),
+                child: const Text(AppStrings.resetToOriginal),
+              ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: const Text(AppStrings.cancel),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _saveValidated,
+          child: const Text(AppStrings.save),
+        ),
+      ],
     );
   }
 }

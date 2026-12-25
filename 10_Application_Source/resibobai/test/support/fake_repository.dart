@@ -158,7 +158,8 @@ class FakeScreenshotRepository extends ChangeNotifier
               s.lifecycleStatus == LifecycleStatus.ready &&
               (categoryId == null || s.categoryId == categoryId) &&
               (s.searchText.contains(normalizedQuery) ||
-                  s.searchFilename.contains(normalizedQuery)),
+                  s.searchFilename.contains(normalizedQuery) ||
+                  s.searchDisplayName.contains(normalizedQuery)),
         )
         .toList();
     list.sort((a, b) => _compare(a, b, sort));
@@ -176,7 +177,8 @@ class FakeScreenshotRepository extends ChangeNotifier
             s.lifecycleStatus == LifecycleStatus.ready &&
             (categoryId == null || s.categoryId == categoryId) &&
             (s.searchText.contains(normalizedQuery) ||
-                s.searchFilename.contains(normalizedQuery)),
+                s.searchFilename.contains(normalizedQuery) ||
+                s.searchDisplayName.contains(normalizedQuery)),
       )
       .length;
 
@@ -369,6 +371,26 @@ class FakeScreenshotRepository extends ChangeNotifier
       categoryId: categoryId,
       categorySource: manual ? CategorySource.manual : CategorySource.automatic,
       updatedAt: (updatedAt ?? DateTime.now().toUtc()).toUtc(),
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<void> updateDisplayName(
+    int id,
+    String? displayName, {
+    required DateTime updatedAt,
+  }) async {
+    final int i = _index(id);
+    if (i < 0) return;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready) return;
+    final String? trimmed = displayName?.trim();
+    final bool hasName = trimmed != null && trimmed.isNotEmpty;
+    _rows[i] = s.copyWith(
+      displayName: hasName ? trimmed : null,
+      searchDisplayName: hasName ? normalizeText(trimmed) : '',
+      updatedAt: updatedAt.toUtc(),
     );
     notifyListeners();
   }

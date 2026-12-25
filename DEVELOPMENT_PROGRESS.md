@@ -175,3 +175,10 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Checks after fix: `flutter analyze` exit 0 ("No issues found!"); `flutter test` exit 0 (123 tests); `flutter build apk --debug` exit 0; rebuilt APK installed with `-r`; category change re-verified on device.
 - Not performed (recorded as such in M13 report §6/§8): real TalkBack speech, 2x physical font, narrow display size, reduced motion, airplane-mode OCR run, launcher/splash visual check, before/after performance comparison. TalkBack semantics tree was verified.
 - Docs: updated `07_Testing_and_QA/TEST_REPORTS/M13_UI_MODERNIZATION_REPORT.md` (§1, §4, §5, §6, §8, §9) and this file; added the owner-supplied `01_Product_Planning/FEATURE_EXPANSION_V1_1.md` unchanged. Commits pushed to `origin/develop` (hashes in push summary).
+
+## 2026-12-25 — M14-A screenshot display names
+
+- Schema v2 (additive): `display_name`, `search_display_name` on `screenshots`; v1→v2 ALTERs in `onUpgrade`; `onCreate` equivalent; no reset.
+- Added `displayTitle` fallback, `updateDisplayName` repository method, search on normalized display name, Details rename dialog (100-char limit, control-character rejection, Reset to original, success-only snackbar), and display title on Home/Library/Search cards with match source labels.
+- Checks: `flutter analyze` clean; `flutter test` 126 passed (3 new in `test/m14a_test.dart`); `flutter build apk --debug` exit 0; device `adb install -r` + cold launch succeeded, real v1→v2 migration preserved the 5 archive records and showed no FATAL/Flutter/SQLite errors. Device rename/search/reset UI NOT PERFORMED (widget-tested only).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M14A_TEST_REPORT.md`.

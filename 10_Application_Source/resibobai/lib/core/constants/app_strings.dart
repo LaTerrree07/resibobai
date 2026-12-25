@@ -57,6 +57,7 @@ abstract final class AppStrings {
   static const String share = 'Share';
   static const String delete = 'Delete';
   static const String cancel = 'Cancel';
+  static const String save = 'Save';
   static const String retry = 'Retry';
   static const String saveCategory = 'Save category';
   static const String changeCategory = 'Change category';
@@ -66,6 +67,16 @@ abstract final class AppStrings {
 
   // Details.
   static const String detailsTitle = 'Screenshot details';
+  static const String renameScreenshot = 'Rename screenshot';
+  static const String displayNameLabel = 'Display name';
+  static const String nameSaved = 'Name saved.';
+  static const String nameSaveFailed = 'Could not save the name. Try again.';
+  static const String resetToOriginal = 'Reset to original';
+  static const String enterName = 'Enter a name.';
+  static const String nameTooLong = 'Use 100 characters or fewer.';
+  static const String nameControlChars = 'Remove control characters.';
+  static const String nameMatch = 'Name match';
+  static const String fileNameMatch = 'File name match';
   static const String viewFullImage = 'View full image';
   static const String imageUnavailable = 'Image unavailable.';
   static const String backToLibrary = 'Back to library';

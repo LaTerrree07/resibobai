@@ -310,9 +310,29 @@ class _SearchResultCard extends StatelessWidget {
     final bool ocrHasMatch =
         normalizedQuery.isNotEmpty &&
         screenshot.searchText.contains(normalizedQuery);
-    final SearchSnippet snippet = ocrHasMatch
-        ? buildSearchSnippet(screenshot.ocrText, normalizedQuery)
-        : buildSearchSnippet(screenshot.originalFilename, normalizedQuery);
+    final bool nameHasMatch =
+        normalizedQuery.isNotEmpty &&
+        screenshot.searchDisplayName.contains(normalizedQuery);
+    final SearchSnippet snippet;
+    final String? snippetLabel;
+    if (ocrHasMatch) {
+      snippet = buildSearchSnippet(screenshot.ocrText, normalizedQuery);
+      snippetLabel = null;
+    } else if (nameHasMatch) {
+      snippet = buildSearchSnippet(
+        screenshot.displayName ?? '',
+        normalizedQuery,
+      );
+      snippetLabel = AppStrings.nameMatch;
+    } else {
+      snippet = buildSearchSnippet(
+        screenshot.originalFilename,
+        normalizedQuery,
+      );
+      snippetLabel = normalizedQuery.isNotEmpty
+          ? AppStrings.fileNameMatch
+          : null;
+    }
     final TextStyle baseStyle =
         Theme.of(context).textTheme.bodyMedium ?? const TextStyle();
     return Card(
@@ -336,13 +356,19 @@ class _SearchResultCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      screenshot.originalFilename,
+                      screenshot.displayTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     if (snippet.text.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
+                      if (snippetLabel != null)
+                        Text(
+                          snippetLabel,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: brand.textSecondary),
+                        ),
                       Text.rich(
                         TextSpan(
                           style: baseStyle,

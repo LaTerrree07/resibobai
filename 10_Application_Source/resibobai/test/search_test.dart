@@ -184,6 +184,12 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     DateTime? updatedAt,
   }) => _inner.updateCategory(id, categoryId, manual: manual, updatedAt: updatedAt);
   @override
+  Future<void> updateDisplayName(
+    int id,
+    String? displayName, {
+    required DateTime updatedAt,
+  }) => _inner.updateDisplayName(id, displayName, updatedAt: updatedAt);
+  @override
   Future<bool> markDeleting(int id, DateTime updatedAt) =>
       _inner.markDeleting(id, updatedAt);
   @override
