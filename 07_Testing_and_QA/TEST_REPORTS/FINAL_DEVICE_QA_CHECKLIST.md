@@ -1,4 +1,4 @@
-# ResiboBai v1.1 — Final physical-device QA checklist (PENDING DEVICE QA)
+# ResiboBai v1.2 — Final physical-device QA checklist (PENDING DEVICE QA)
 
 Status: all items are PENDING DEVICE QA until performed on the owner's phone.
 Use synthetic screenshots for any destructive test. Do NOT uninstall the app or
@@ -9,7 +9,7 @@ clear app data; keep the existing archive and database.
 2. Install the new debug build on top (same signing/debug key):
    `adb install -r "10_Application_Source/resibobai/build/app/outputs/flutter-apk/app-debug.apk"`
    Expected: app updates, existing screenshots, favorites, notes, categories,
-   tags, settings remain, schema upgrades to v8.
+   tags, folders, settings remain, schema upgrades to v10 (v1.2).
 3. If you have no adb, copy the APK to the phone and install it as an update;
    do not uninstall first.
 4. Expected on first launch after upgrade: no crash, old screenshots visible,
@@ -19,8 +19,11 @@ clear app data; keep the existing archive and database.
 1. **Rename**: open a screenshot → Rename → save → open Library and Search,
    search the new name. Expected: name persists after restart; Reset name
    restores the filename display.
-2. **Categories**: Library shows 12 built-in categories, Others last.
+2. **Categories**: Library shows 8 built-in categories (Chats, Receipts,
+   Work & Study, Notes, Gaming, Shopping, Social Media, Others last).
    Category counts match visible items. OCR still respects manual category.
+   Screenshots that used removed categories (Memes, Places & Travel,
+   Food & Drinks, Inspiration) appear in Others and stay manual.
 3. **Favorites**: star a screenshot in Details → Home Favorites count
    increases → Library/Search Favorites chip filters correctly → restart
    keeps favorites.
@@ -79,6 +82,52 @@ clear app data; keep the existing archive and database.
 19. **Reduced motion / performance**: with animations reduced, transitions
     stay usable; scrolling a large library is smooth; no visible memory growth
     after importing and searching repeatedly.
+
+## v1.2 Smart Organization Update (M21–M22) — PENDING DEVICE QA
+1. **Nested folders**: Library → Folders → New folder; open a folder, create a
+   subfolder, rename and move it. Expected: breadcrumbs show the path; Android
+   back returns one level up; five levels allowed, sixth refused; duplicate
+   sibling names (case-insensitive) refused; Unfiled card and view work.
+2. **Folder counts**: folder cards show direct and including-subfolders counts
+   that match the screenshots visible inside; Unfiled count is accurate.
+3. **Screenshot folder actions**: Details → Folder shows Unfiled or the full
+   path; Move to folder opens the nested picker with visible destination;
+   New folder here works; Remove from folder returns it to Unfiled. Screenshot
+   image path, favorite, note, category and OCR text stay unchanged.
+4. **Import into folder**: with Folders view open inside a folder, tap import
+   and pick an image → new screenshot appears in that folder. Import from
+   Home or All screenshots → new screenshot is Unfiled. Duplicate import is
+   still skipped and the existing record keeps its folder.
+5. **Batch move**: long-press to select screenshots in All screenshots →
+   Move to folder → pick a folder → all selected items move there with an
+   accurate count snackbar. Repeat and choose Unfiled at the picker root.
+   More than 50 items cannot be selected. Folder changes do not alter OCR,
+   categories, retry, favorites, notes, tags, duplicate detection or gallery
+   originals.
+6. **Folder move and delete safety**: moving a folder into itself/a descendant
+   is blocked; destination name conflicts are reported before any change.
+   Deleting a folder explains where direct screenshots and subfolders go;
+   after confirm, direct screenshots move to the parent (or Unfiled for a root
+   folder), direct subfolders move to the parent (or top level), deeper
+   descendants and all files remain.
+7. **Folder-scoped search**: Search shows “All folders” by default and finds
+   matches in every folder and Unfiled. Choose a folder in the scope sheet →
+   only direct screenshots from that folder appear; “Include subfolders” adds
+   nested results; result cards show the folder path (for example
+   `Work > Receipts`) or Unfiled. Combine with category, favorites, tag, date
+   and text filters; Clear filters resets them; Load more keeps the scope.
+8. **Upgrade data preservation**: install over existing v8/v9/v10 data and
+   confirm the archive opens with no crash; existing screenshots, OCR text,
+   notes, favorites, tags, custom categories, settings and image files remain.
+   Categories upgrade to the 8 built-ins; folders start empty; existing
+   screenshots are Unfiled.
+9. **2x font and TalkBack**: folder cards, folder picker, batch bar with Move
+   to folder, folder scope sheet and Search result path labels remain usable
+   at 2x font in Light, Dark and System themes; TalkBack reads folder action
+   menus, folder chips, the include-subfolders chip and batch tooltips.
+10. **Import recovery/OCR regression**: duplicate detection, lost picker
+    result recovery, offline OCR, retry OCR and share/delete batch actions
+    still work after folder operations.
 
 ## Bug report template
 - Screen / feature:

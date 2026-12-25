@@ -274,3 +274,10 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Folder-scoped search: SearchViewModel loads folders, adds folderFilterId, includeDescendantFolders (off by default), selectFolder, setIncludeDescendants, folderPathFor/selectedFolderPath, includes folder scope in active filters and Clear filters, resets deleted folder scopes, and passes folder parameters to all ready/count/search queries including load-more. Search screen adds All folders filter chip, folder scope sheet with paths, Include subfolders chip and folder path (or Unfiled) in result cards.
 - Checks: `flutter analyze` clean; `flutter test` 225 passed (8 new in `test/m21d_test.dart`; M13 narrow 2x text layout checked); `flutter build apk --debug` exit 0 (213,346,868 bytes). Device UI and native Android SQLite checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M21D_TEST_REPORT.md`.
+
+## 2026-12-25 — M22 organization regression testing
+
+- Added `test/m22_test.dart`: real SQLite (FFI) sequential v1→v10 upgrade with legacy removed categories, custom category, settings and screenshot data; fresh v10 schema, folder depth/cycle/conflict rules, import into folders, OCR/metadata actions, combined folder-scoped search with all filters, 30-record pagination, folder deletion preserving metadata/tag links, foreign-key and unique-sibling enforcement on a raw connection; plus a widget workflow test for nested folder navigation, deletion safety and folder-scoped search path.
+- Updated `04_Architecture_and_Database/ARCHITECTURE.md`, `DATABASE_SCHEMA.md` (full v10 schema and v1→v10 migration history), `CATEGORIZATION_RULES.md`, `SEARCH_ENGINE.md` and `07_Testing_and_QA/TEST_REPORTS/FINAL_DEVICE_QA_CHECKLIST.md` (v1.2/schema v10 header, corrected categories, M21–M22 device checks while keeping M13–M20 checks).
+- Checks: `flutter analyze` clean; `flutter test` 228 passed (3 new in `test/m22_test.dart`); `flutter build apk --debug` exit 0 (213,346,868 bytes). Native Android SQLite and device UI checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M22_TEST_REPORT.md`.

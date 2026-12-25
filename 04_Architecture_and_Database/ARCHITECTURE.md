@@ -1,4 +1,79 @@
 # Architecture
-Flutter/Dart Material 3; simplified MVVM. View renders and delegates; feature ViewModel ChangeNotifier exposes immutable UI state and commands; repositories coordinate authoritative data and business rules; services handle SQLite, private files, picker, OCR, rules and sharing. Constructor injection through app dependencies; one shared repository/queue. No SQL or native OCR in widgets. Dispose controllers, listeners, recognizer and DB appropriately. Avoid new frameworks.
 
-Source under 10_Application_Source/resibobai/: android/, assets/, lib/main.dart, lib/app/{app.dart,app_dependencies.dart,app_shell.dart}, lib/core/{constants,errors,theme,utils}, lib/data/{models,repositories,services}, lib/ui/{core/widgets,onboarding,home,library,search,import,screenshot_details,image_viewer,settings}, test/, integration_test/. Create files as required. Use Navigator, ListenableBuilder, InteractiveViewer, Clipboard, ThemeData and built-in Material icons. No fake success or sample records in production; test data only in test/debug isolation. Repository notifies Home/Library/Search after committed changes.
+Flutter/Dart Material 3 with simplified MVVM. Views render and delegate;
+feature ViewModels are `ChangeNotifier` classes that expose immutable UI state
+and commands; repositories coordinate authoritative data and business rules;
+services handle SQLite, private files, picker, OCR, rules, sharing and deletion.
+Constructor injection goes through `AppDependencies`; Home, Library and Search
+share one repository/queue. No SQL or native OCR in widgets. Dispose
+controllers, listeners, recognizer and DB appropriately. Avoid new frameworks.
+
+## Source layout
+
+Under `10_Application_Source/resibobai/`:
+- `lib/main.dart`, `lib/app/`: `app.dart`, `app_dependencies.dart`,
+  `app_shell.dart`, and ChangeNotifier view models (`home_view_model.dart`,
+  `library_view_model.dart`, `search_view_model.dart`,
+  `folder_browser_view_model.dart`, `import_controller.dart`,
+  `settings_controller.dart`).
+- `lib/core/`: constants (`app_strings.dart`, `app_colors.dart`), theme,
+  dimensions, and utilities (`text_normalizer.dart`, `category_rules.dart`,
+  `folder_rules.dart`, `search_snippet.dart`, `archive_paths.dart`).
+- `lib/data/models/`: `screenshot.dart`, `settings_models.dart`,
+  `folder_models.dart`, `tag.dart`, `import_models.dart`,
+  `import_date_filter.dart`, `recent_search.dart`, `app_enums.dart`.
+- `lib/data/repositories/`: `screenshot_repository.dart` (abstract contract),
+  `picker_port.dart`, `settings_repository.dart`,
+  `search_history_repository.dart`.
+- `lib/data/services/`: `resibo_database.dart` (SQLite schema, migrations and
+  queries), `archive_storage_service.dart`, `import_service.dart`,
+  `duplicate_detector.dart`, `ocr_queue.dart`, `categorizer.dart`,
+  `batch_actions_service.dart`, `deletion_service.dart`, `share_port.dart`,
+  `startup_reconciler.dart`.
+- `lib/ui/`: `core/widgets` (app widgets, `folder_picker_sheet.dart`,
+  `date_filter_chip.dart`, `tag_filter_chip.dart`,
+  `screenshot_thumbnail.dart`), and feature screens `onboarding`, `home`,
+  `library` (`library_screen.dart`, `folders_view.dart`), `search`, `import`,
+  `screenshot_details`, `image_viewer`, `settings`.
+- `test/`: host tests including `support/fake_repository.dart`,
+  `support/test_app.dart`, and real SQLite FFI tests (`m21b_test.dart`,
+  `m22_test.dart`). `integration_test/` for device-run tests.
+
+## Navigation and state
+
+`AppShell` uses an `IndexedStack` for Home, Library and Search so each tab
+keeps scroll position and filters. Details, Import, Image viewer and Settings
+are pushed routes. Library has two browsing views in M21: "All screenshots"
+(`LibraryViewModel`) and "Folders" (`FolderBrowserViewModel`); foldered
+navigation (breadcrumbs, Unfiled, Android back) lives inside Folders view.
+
+## Organization (v1.2 / schema v10)
+
+- Nested virtual folders: `folders` table with self-referencing parent and
+  nullable `screenshots.folder_id`. Folder changes are metadata only; image
+  files never move. Deleting a folder moves direct content to the parent and
+  preserves deeper descendants; naming conflicts block changes before any
+  write.
+- Import destination: `createImporting(folderId)` verifies the folder in the
+  same transaction. ImportService/ImportController/ImportProgressScreen carry
+  the destination. Library imports into the open folder when in Folders view;
+  Home and global Library imports default to Unfiled. Duplicate detection,
+  hashing, rollback and OCR are unchanged.
+- Batch move: `BatchActionsService.moveToFolder` deduplicates IDs, enforces the
+  50-item selection limit, updates in one repository transaction and verifies
+  each record is ready and has the requested folder. Unfiled is the picker
+  root. Library selection bar exposes Move to folder.
+- Search: `SearchViewModel` keeps query, category, folder scope, include
+  subfolders, tag, favorites and date filters; results are 30-record pages with
+  stale-result protection. Global search spans all folders by default; folder
+  scope can include descendants and combines with every other filter.
+- Repository notifies Home/Library/Search/folder view models after committed
+  changes, so folder moves, imports and deletions refresh all tabs.
+
+## Testing architecture
+
+Production code is never tested only against mocks: the data layer has real
+SQLite coverage through dev-only `sqflite_common_ffi` (`onCreate`, sequential
+`onUpgrade`, foreign-key checks, folder constraints, scoped queries and
+pagination). UI and view-model tests use `FakeScreenshotRepository`. Native
+Android SQLite and physical-device checks remain PENDING DEVICE QA.
