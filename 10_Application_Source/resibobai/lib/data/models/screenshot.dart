@@ -26,6 +26,7 @@ class Screenshot {
     this.searchNote = '',
     this.categoryLabel,
     this.matchedTagName,
+    this.contentSha256,
   });
 
   static const Object _unset = Object();
@@ -85,6 +86,10 @@ class Screenshot {
   /// a tag. Null for library queries and non-tag matches.
   final String? matchedTagName;
 
+  /// SHA-256 hex digest of the archived image bytes. Null for legacy rows that
+  /// have not been hashed yet.
+  final String? contentSha256;
+
   Screenshot copyWith({
     int? id,
     String? imagePath,
@@ -109,6 +114,7 @@ class Screenshot {
     String? searchNote,
     String? categoryLabel,
     String? matchedTagName,
+    Object? contentSha256 = _unset,
   }) {
     return Screenshot(
       id: id ?? this.id,
@@ -137,6 +143,9 @@ class Screenshot {
       searchNote: searchNote ?? this.searchNote,
       categoryLabel: categoryLabel ?? this.categoryLabel,
       matchedTagName: matchedTagName ?? this.matchedTagName,
+      contentSha256: identical(contentSha256, _unset)
+          ? this.contentSha256
+          : contentSha256 as String?,
     );
   }
 }

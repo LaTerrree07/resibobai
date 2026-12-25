@@ -121,8 +121,26 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     importedAt: importedAt,
   );
   @override
-  Future<void> markReady(int id, int fileSizeBytes, DateTime updatedAt) =>
-      _inner.markReady(id, fileSizeBytes, updatedAt);
+  Future<void> markReady(
+    int id,
+    int fileSizeBytes,
+    DateTime updatedAt, {
+    String? contentSha256,
+  }) => _inner.markReady(
+    id,
+    fileSizeBytes,
+    updatedAt,
+    contentSha256: contentSha256,
+  );
+  @override
+  Future<void> setContentSha256(int id, String sha256) =>
+      _inner.setContentSha256(id, sha256);
+  @override
+  Future<List<Screenshot>> screenshotsMissingHash({required int limit}) =>
+      _inner.screenshotsMissingHash(limit: limit);
+  @override
+  Future<List<Screenshot>> readyBySize(int sizeBytes) =>
+      _inner.readyBySize(sizeBytes);
   @override
   Future<void> removeIncomplete(int id) => _inner.removeIncomplete(id);
   @override

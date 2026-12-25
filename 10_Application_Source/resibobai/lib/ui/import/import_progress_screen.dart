@@ -197,7 +197,8 @@ class _ImportProgressScreenState extends State<ImportProgressScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Saved: ${summary.saved} · Failed: ${summary.failed}',
+            'Saved: ${summary.saved} · Failed: ${summary.failed}'
+            '${summary.duplicates > 0 ? ' · Duplicates skipped: ${summary.duplicates}' : ''}',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: brand.textSecondary,
             ),
@@ -212,7 +213,15 @@ class _ImportProgressScreenState extends State<ImportProgressScreen> {
               return _OcrStatusCard(counts: counts);
             },
           ),
-          if (summary.items.any((ImportItemResult r) => !r.succeeded)) ...[
+          if (summary.duplicates > 0) ...[
+            const SizedBox(height: AppSpacing.xl),
+            const AppSectionHeading(title: AppStrings.duplicatesSkipped),
+            const SizedBox(height: AppSpacing.sm),
+            _DuplicateList(items: summary.items),
+          ],
+          if (summary.items.any(
+            (ImportItemResult r) => !r.succeeded && !r.isDuplicate,
+          )) ...[
             const SizedBox(height: AppSpacing.xl),
             const AppSectionHeading(title: AppStrings.reviewFailedItems),
             const SizedBox(height: AppSpacing.sm),
@@ -228,6 +237,46 @@ class _ImportProgressScreenState extends State<ImportProgressScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DuplicateList extends StatelessWidget {
+  const _DuplicateList({required this.items});
+
+  final List<ImportItemResult> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    final List<ImportItemResult> duplicates = items
+        .where((ImportItemResult r) => r.isDuplicate)
+        .toList();
+    if (duplicates.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: duplicates
+          .map(
+            (r) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    r.originalFilename,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    AppStrings.duplicateSkippedReason,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: brand.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
     );
   }
 }
@@ -251,7 +300,7 @@ class _FailedList extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
     final List<ImportItemResult> failed = items
-        .where((ImportItemResult r) => !r.succeeded)
+        .where((ImportItemResult r) => !r.succeeded && !r.isDuplicate)
         .toList();
     if (failed.isEmpty) return const SizedBox.shrink();
     return Column(

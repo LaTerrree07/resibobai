@@ -264,7 +264,9 @@ void main() {
       );
     });
 
-    test('duplicate imports create independent records', () async {
+    test('identical repeats in one batch are skipped as duplicates', () async {
+      // Approved M18 contract supersedes the earlier M05 behavior where two
+      // identical files produced two independent records.
       final ImportService service = serviceWith(
         _ScriptedPicker(picked: <PickedImage>[
           PickedImage(sourcePath: validSource.path, name: 'receipt 01.png'),
@@ -272,10 +274,13 @@ void main() {
         ]),
       );
       final ImportSummary? summary = await service.pickAndImport();
-      expect(summary!.saved, 2);
-      expect(repo.rows, hasLength(2));
-      expect(repo.rows[0].imagePath, isNot(repo.rows[1].imagePath));
-      expect(await storage.listRelativeFiles(), hasLength(2));
+      expect(summary!.saved, 1);
+      expect(summary.failed, 0);
+      expect(summary.duplicates, 1);
+      expect(summary.items[1].isDuplicate, isTrue);
+      expect(repo.rows, hasLength(1));
+      expect(await storage.listRelativeFiles(), hasLength(1));
+      expect(validSource.existsSync(), isTrue);
     });
 
     test('copy failure removes incomplete row and shows no success', () async {

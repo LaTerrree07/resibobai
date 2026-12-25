@@ -224,3 +224,9 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - No schema change (v6 stays). Added batch repository methods setFavoriteMany/updateCategoryMany (single transaction, ready rows only), SharePort.shareFiles, BatchActionsService (category/favorite, share with 10-image cap and preflight file check, serial delete with per-item counts), LibraryViewModel selection state (50-item limit, select all loaded, clear/exit, filter/sort reset notice), Library contextual action bar with back-button exit via PopScope, tile selection overlays, confirmed batch delete with exact count, limit and partial-result messages.
 - Checks: `flutter analyze` clean; `flutter test` 163 passed (6 new in `test/m17_test.dart`); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M17_TEST_REPORT.md`.
+
+## 2026-12-25 — M18 exact duplicate import detection
+
+- Added direct dependency `crypto: ^3.0.8` (already transitive in pubspec.lock; BSD-3-Clause, free, offline). Schema v7: nullable `content_sha256` column and non-unique index; non-destructive ALTER migration. DuplicateDetector streams SHA-256 in 64 KB chunks, checks same-size ready candidates by stored hash then byte-for-byte comparison of managed files before any archive write, row creation or OCR; legacy null-hash candidates verified byte-for-byte; bounded foreground hash backfill (25-row chunks) started after startup reconciliation; skipped duplicates counted separately in ImportSummary and shown in import results; existing duplicates are never deleted.
+- Checks: `flutter analyze` clean; `flutter test` 171 passed (8 new in `test/m18_test.dart`; one old M05 assertion updated to the approved M18 contract); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M18_TEST_REPORT.md`.

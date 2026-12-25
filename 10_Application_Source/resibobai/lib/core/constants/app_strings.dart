@@ -128,6 +128,9 @@ abstract final class AppStrings {
   static const String batchFailed = 'Some screenshots could not be updated.';
   static const String batchDeleteDone = 'Deletion finished.';
   static const String batchNoFilesShared = 'Nothing was shared.';
+  static const String duplicatesSkipped = 'Duplicates skipped';
+  static const String duplicateSkippedReason =
+      'This image is already in your archive and was skipped.';
 
   static String selectedCount(int count) => '$count selected';
 

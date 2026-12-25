@@ -310,17 +310,52 @@ class FakeScreenshotRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> markReady(int id, int fileSizeBytes, DateTime updatedAt) async {
+  Future<void> markReady(
+    int id,
+    int fileSizeBytes,
+    DateTime updatedAt, {
+    String? contentSha256,
+  }) async {
     final int i = _index(id);
     if (i < 0 || _rows[i].lifecycleStatus != LifecycleStatus.importing) return;
     _rows[i] = _rows[i].copyWith(
       lifecycleStatus: LifecycleStatus.ready,
       ocrStatus: OcrStatus.pending,
       fileSizeBytes: fileSizeBytes,
+      contentSha256: contentSha256,
       updatedAt: updatedAt.toUtc(),
     );
     notifyListeners();
   }
+
+  @override
+  Future<void> setContentSha256(int id, String sha256) async {
+    final int i = _index(id);
+    if (i < 0 || _rows[i].lifecycleStatus != LifecycleStatus.ready) return;
+    if (_rows[i].contentSha256 != null) return;
+    _rows[i] = _rows[i].copyWith(contentSha256: sha256);
+    notifyListeners();
+  }
+
+  @override
+  Future<List<Screenshot>> screenshotsMissingHash({required int limit}) async =>
+      _rows
+          .where(
+            (s) =>
+                s.lifecycleStatus == LifecycleStatus.ready &&
+                s.contentSha256 == null,
+          )
+          .take(limit)
+          .toList(growable: false);
+
+  @override
+  Future<List<Screenshot>> readyBySize(int sizeBytes) async => _rows
+      .where(
+        (s) =>
+            s.lifecycleStatus == LifecycleStatus.ready &&
+            s.fileSizeBytes == sizeBytes,
+      )
+      .toList(growable: false);
 
   @override
   Future<void> removeIncomplete(int id) async {

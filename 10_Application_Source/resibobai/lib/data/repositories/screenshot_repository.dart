@@ -60,8 +60,24 @@ abstract interface class ScreenshotRepository implements Listenable {
     required DateTime importedAt,
   });
 
-  /// Commits a ready record after the archive copy is complete.
-  Future<void> markReady(int id, int fileSizeBytes, DateTime updatedAt);
+  /// Commits a ready record after the archive copy is complete. Stores the
+  /// optional SHA-256 digest of the archived bytes in the same update.
+  Future<void> markReady(
+    int id,
+    int fileSizeBytes,
+    DateTime updatedAt, {
+    String? contentSha256,
+  });
+
+  /// Stores a backfilled SHA-256 digest on a ready record that has none.
+  Future<void> setContentSha256(int id, String sha256);
+
+  /// Ready records without a content hash, oldest first, bounded by [limit].
+  Future<List<Screenshot>> screenshotsMissingHash({required int limit});
+
+  /// Ready records with exactly [sizeBytes] stored bytes, used as duplicate
+  /// candidates. Legacy rows without a hash are included for byte comparison.
+  Future<List<Screenshot>> readyBySize(int sizeBytes);
 
   /// Removes an incomplete importing row after a failed import.
   Future<void> removeIncomplete(int id);

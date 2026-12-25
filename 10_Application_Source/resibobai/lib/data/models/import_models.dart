@@ -11,18 +11,35 @@ class ImportItemResult {
   const ImportItemResult.success({
     required this.originalFilename,
     required int this.id,
-  }) : failure = null;
+  }) : failure = null,
+       duplicateOfId = null,
+       _duplicate = false;
 
   const ImportItemResult.failure({
     required this.originalFilename,
     required ImportFailureCode this.failure,
-  }) : id = null;
+  }) : id = null,
+       duplicateOfId = null,
+       _duplicate = false;
+
+  const ImportItemResult.duplicate({
+    required this.originalFilename,
+    required int existingId,
+  }) : id = null,
+       failure = null,
+       duplicateOfId = existingId,
+       _duplicate = true;
 
   final String originalFilename;
   final int? id;
   final ImportFailureCode? failure;
 
+  /// Existing ready record with identical bytes when this item was skipped.
+  final int? duplicateOfId;
+  final bool _duplicate;
+
   bool get succeeded => failure == null && id != null;
+  bool get isDuplicate => _duplicate;
 }
 
 class ImportSummary {
@@ -36,6 +53,10 @@ class ImportSummary {
   final int failed;
   final List<ImportItemResult> items;
 
-  int get total => saved + failed;
+  /// Items skipped because identical bytes already exist in the archive.
+  int get duplicates =>
+      items.where((ImportItemResult r) => r.isDuplicate).length;
+
+  int get total => saved + failed + duplicates;
   bool get hasFailures => failed > 0;
 }

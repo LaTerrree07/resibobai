@@ -25,7 +25,7 @@ class ResiboDatabase extends ChangeNotifier
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 6;
+  static const int schemaVersion = 7;
   static const String _screenshots = 'screenshots';
   static const String _categories = 'categories';
   static const String _settings = 'app_settings';
@@ -93,6 +93,7 @@ class ResiboDatabase extends ChangeNotifier
         is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1)),
         personal_note TEXT NOT NULL DEFAULT '',
         search_note TEXT NOT NULL DEFAULT '',
+        content_sha256 TEXT,
         ocr_status TEXT NOT NULL DEFAULT 'pending'
           CHECK (ocr_status IN ('pending', 'processing', 'recognized', 'no_text', 'failed')),
         ocr_error_code TEXT,
@@ -146,6 +147,10 @@ class ResiboDatabase extends ChangeNotifier
     );
     batch.execute(
       'CREATE INDEX idx_screenshots_ocr_status ON $_screenshots(ocr_status)',
+    );
+    batch.execute(
+      'CREATE INDEX idx_screenshots_content_sha256 '
+      'ON $_screenshots(content_sha256)',
     );
     for (final Category category in Category.seeds) {
       batch.insert(_categories, <String, Object?>{
@@ -278,6 +283,15 @@ class ResiboDatabase extends ChangeNotifier
         'ON $_screenshotTags(tag_id)',
       );
     }
+    if (oldVersion < 7) {
+      await db.execute(
+        'ALTER TABLE $_screenshots ADD COLUMN content_sha256 TEXT',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_screenshots_content_sha256 '
+        'ON $_screenshots(content_sha256)',
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -340,6 +354,7 @@ class ResiboDatabase extends ChangeNotifier
       searchNote: (row['search_note'] as String?) ?? '',
       categoryLabel: row['category_name'] as String?,
       matchedTagName: row['matched_tag'] as String?,
+      contentSha256: row['content_sha256'] as String?,
     );
   }
 
@@ -723,7 +738,12 @@ class ResiboDatabase extends ChangeNotifier
   }
 
   @override
-  Future<void> markReady(int id, int fileSizeBytes, DateTime updatedAt) async {
+  Future<void> markReady(
+    int id,
+    int fileSizeBytes,
+    DateTime updatedAt, {
+    String? contentSha256,
+  }) async {
     await _db.update(
       _screenshots,
       <String, Object?>{
@@ -731,11 +751,46 @@ class ResiboDatabase extends ChangeNotifier
         'ocr_status': OcrStatus.pending.dbValue,
         'file_size_bytes': fileSizeBytes,
         'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+        'content_sha256': ?contentSha256,
       },
       where: 'id = ? AND lifecycle_status = ?',
       whereArgs: <Object?>[id, LifecycleStatus.importing.dbValue],
     );
     notifyListeners();
+  }
+
+  @override
+  Future<void> setContentSha256(int id, String sha256) async {
+    final int count = await _db.update(
+      _screenshots,
+      <String, Object?>{'content_sha256': sha256},
+      where: 'id = ? AND lifecycle_status = ? AND content_sha256 IS NULL',
+      whereArgs: <Object?>[id, LifecycleStatus.ready.dbValue],
+    );
+    if (count > 0) notifyListeners();
+  }
+
+  @override
+  Future<List<Screenshot>> screenshotsMissingHash({required int limit}) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _screenshots,
+      where: 'lifecycle_status = ? AND content_sha256 IS NULL',
+      whereArgs: <Object?>[LifecycleStatus.ready.dbValue],
+      orderBy: 'id ASC',
+      limit: limit,
+    );
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
+  @override
+  Future<List<Screenshot>> readyBySize(int sizeBytes) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      _screenshots,
+      where: 'lifecycle_status = ? AND file_size_bytes = ?',
+      whereArgs: <Object?>[LifecycleStatus.ready.dbValue, sizeBytes],
+      orderBy: 'id ASC',
+    );
+    return rows.map(_mapRow).toList(growable: false);
   }
 
   @override

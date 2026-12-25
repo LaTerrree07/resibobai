@@ -5,7 +5,9 @@ import '../../core/utils/archive_paths.dart';
 import '../models/import_models.dart';
 import '../repositories/picker_port.dart';
 import '../repositories/screenshot_repository.dart';
+import '../models/screenshot.dart';
 import 'archive_storage_service.dart';
+import 'duplicate_detector.dart';
 import 'image_validator.dart';
 
 typedef ImportProgressCallback =
@@ -20,12 +22,16 @@ class ImportService {
     required this.storage,
     required this.picker,
     this.validator = const ImageValidator(),
-  });
+    DuplicateDetector? duplicateDetector,
+  }) : detector =
+           duplicateDetector ??
+           DuplicateDetector(repository: repository, storage: storage);
 
   final ScreenshotRepository repository;
   final ArchiveStorageService storage;
   final ImagePickerPort picker;
   final ImageValidator validator;
+  final DuplicateDetector detector;
 
   /// Opens the system picker and imports the selection. Returns null when the
   /// user cancels or selects nothing (no records are created).
@@ -57,7 +63,7 @@ class ImportService {
       results.add(result);
       if (result.succeeded) {
         saved++;
-      } else {
+      } else if (!result.isDuplicate) {
         failed++;
       }
       onProgress?.call(saved, failed, image.name);
@@ -109,6 +115,25 @@ class ImportService {
       );
     }
 
+    // Exact duplicate check on the validated bytes before any archive write,
+    // row creation or OCR. Streamed SHA-256 plus byte-for-byte verification.
+    final String digest = detector.hashBytesStreamed(bytes);
+    Screenshot? duplicate;
+    try {
+      duplicate = await detector.findDuplicate(
+        bytes: bytes,
+        sha256Hex: digest,
+      );
+    } catch (_) {
+      duplicate = null;
+    }
+    if (duplicate != null) {
+      return ImportItemResult.duplicate(
+        originalFilename: filename,
+        existingId: duplicate.id,
+      );
+    }
+
     String relativePath;
     try {
       relativePath = await storage.allocateRelativePath(extension);
@@ -138,7 +163,12 @@ class ImportService {
         relativePath: relativePath,
         bytes: bytes,
       );
-      await repository.markReady(id, size, DateTime.now().toUtc());
+      await repository.markReady(
+        id,
+        size,
+        DateTime.now().toUtc(),
+        contentSha256: digest,
+      );
       return ImportItemResult.success(originalFilename: filename, id: id);
     } on ArchiveStorageException catch (error) {
       await _rollback(id, relativePath);

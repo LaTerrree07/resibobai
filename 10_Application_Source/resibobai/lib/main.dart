@@ -14,6 +14,7 @@ import 'data/services/archive_storage_service.dart';
 import 'data/services/batch_actions_service.dart';
 import 'data/services/categorizer.dart';
 import 'data/services/deletion_service.dart';
+import 'data/services/duplicate_detector.dart';
 import 'data/services/image_picker_service.dart';
 import 'data/services/import_service.dart';
 import 'data/services/ocr_engine.dart';
@@ -98,4 +99,11 @@ Future<void> main() async {
   );
   // Reset interrupted OCR rows and drain pending work while the app is active.
   unawaited(ocrQueue.start());
+  // Bounded foreground backfill of content hashes for legacy ready records.
+  unawaited(
+    HashBackfillService(
+      repository: database,
+      storage: storage,
+    ).run().catchError((Object _) => 0),
+  );
 }
