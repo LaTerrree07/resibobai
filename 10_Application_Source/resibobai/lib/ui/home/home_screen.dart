@@ -302,31 +302,106 @@ class _CategoryShortcuts extends StatelessWidget {
     Category.workStudyId => Icons.school_outlined,
     Category.notesId => Icons.sticky_note_2_outlined,
     Category.memesId => Icons.sentiment_very_satisfied_outlined,
+    Category.placesTravelId => Icons.place_rounded,
+    Category.gamingId => Icons.sports_esports_rounded,
+    Category.shoppingId => Icons.shopping_bag_rounded,
+    Category.foodDrinksId => Icons.restaurant_rounded,
+    Category.socialMediaId => Icons.public_rounded,
+    Category.inspirationId => Icons.lightbulb_rounded,
     _ => Icons.folder_outlined,
   };
+
+  void _showAllCategories(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                AppStrings.allCategoriesTitle,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ...Category.seeds.map((Category category) {
+                final int count = viewModel.countForCategory(category.id);
+                return Semantics(
+                  button: true,
+                  label: '${category.name}, $count screenshots',
+                  excludeSemantics: true,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    onOpenCategory(category.id);
+                  },
+                  child: ListTile(
+                    minTileHeight: 48,
+                    leading: Icon(_iconFor(category.id)),
+                    title: Text(category.name),
+                    trailing: Text('$count'),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      onOpenCategory(category.id);
+                    },
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
+    final List<Category> shortcuts = Category.seeds
+        .where((Category c) => c.id != Category.othersId)
+        .take(6)
+        .toList(growable: false);
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
-      children: Category.seeds.map((Category category) {
-        final int count = viewModel.countForCategory(category.id);
-        return Semantics(
+      children: <Widget>[
+        ...shortcuts.map((Category category) {
+          final int count = viewModel.countForCategory(category.id);
+          return Semantics(
+            button: true,
+            label: '${category.name}, $count screenshots',
+            child: ActionChip(
+              avatar: Icon(
+                _iconFor(category.id),
+                size: 18,
+                color: brand.textSecondary,
+              ),
+              label: Text('${category.name} ($count)'),
+              onPressed: () => onOpenCategory(category.id),
+            ),
+          );
+        }),
+        Semantics(
           button: true,
-          label: '${category.name}, $count screenshots',
+          label: AppStrings.viewAllCategories,
           child: ActionChip(
             avatar: Icon(
-              _iconFor(category.id),
+              Icons.apps_rounded,
               size: 18,
               color: brand.textSecondary,
             ),
-            label: Text('${category.name} ($count)'),
-            onPressed: () => onOpenCategory(category.id),
+            label: const Text(AppStrings.viewAllCategories),
+            onPressed: () => _showAllCategories(context),
           ),
-        );
-      }).toList(),
+        ),
+      ],
     );
   }
 }

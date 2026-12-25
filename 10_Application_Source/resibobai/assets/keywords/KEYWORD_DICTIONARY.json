@@ -38,6 +38,60 @@
       "pov": 2,
       "relatable": 2,
       "when you": 2
+    },
+    "Places & Travel": {
+      "itinerary": 4,
+      "boarding pass": 5,
+      "hotel booking": 5,
+      "tourist attraction": 4,
+      "directions": 2,
+      "destination": 2,
+      "resort": 2
+    },
+    "Gaming": {
+      "match victory": 5,
+      "match defeat": 5,
+      "ranked match": 4,
+      "achievement unlocked": 5,
+      "leaderboard": 3,
+      "game over": 4,
+      "battle pass": 3,
+      "respawn": 2
+    },
+    "Shopping": {
+      "add to cart": 5,
+      "shopping cart": 4,
+      "product listing": 4,
+      "wishlist": 3,
+      "voucher": 2,
+      "checkout": 2,
+      "product price": 2
+    },
+    "Food & Drinks": {
+      "ingredients": 3,
+      "cooking instructions": 4,
+      "recipe": 4,
+      "restaurant menu": 5,
+      "serving size": 2,
+      "nutrition facts": 3,
+      "tablespoon": 2
+    },
+    "Social Media": {
+      "follow request": 5,
+      "followers": 2,
+      "repost": 3,
+      "post insights": 5,
+      "story views": 4,
+      "profile bio": 3
+    },
+    "Inspiration": {
+      "mood board": 5,
+      "design inspiration": 5,
+      "color palette": 4,
+      "outfit ideas": 4,
+      "wallpaper": 2,
+      "typography": 2,
+      "reference board": 4
     }
   }
 }

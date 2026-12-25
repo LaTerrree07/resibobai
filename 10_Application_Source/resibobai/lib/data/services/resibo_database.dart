@@ -23,7 +23,7 @@ class ResiboDatabase extends ChangeNotifier
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
   static const String _screenshots = 'screenshots';
   static const String _categories = 'categories';
   static const String _settings = 'app_settings';
@@ -65,6 +65,9 @@ class ResiboDatabase extends ChangeNotifier
       CREATE TABLE $_categories (
         id INTEGER PRIMARY KEY,
         name TEXT NOT NULL UNIQUE,
+        name_key TEXT NOT NULL,
+        is_builtin INTEGER NOT NULL DEFAULT 1
+          CHECK (is_builtin IN (0, 1)),
         sort_order INTEGER NOT NULL
       )
     ''');
@@ -100,6 +103,10 @@ class ResiboDatabase extends ChangeNotifier
       )
     ''');
     batch.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_name_key '
+      'ON $_categories(name_key)',
+    );
+    batch.execute(
       'CREATE INDEX idx_screenshots_category_id ON $_screenshots(category_id)',
     );
     batch.execute(
@@ -112,6 +119,8 @@ class ResiboDatabase extends ChangeNotifier
       batch.insert(_categories, <String, Object?>{
         'id': category.id,
         'name': category.name,
+        'name_key': normalizeText(category.name),
+        'is_builtin': 1,
         'sort_order': category.sortOrder,
       });
     }
@@ -137,6 +146,65 @@ class ResiboDatabase extends ChangeNotifier
       await db.execute(
         "ALTER TABLE $_screenshots ADD COLUMN search_display_name TEXT NOT NULL DEFAULT ''",
       );
+    }
+    if (oldVersion < 3) {
+      await db.execute(
+        "ALTER TABLE $_categories ADD COLUMN name_key TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE $_categories ADD COLUMN is_builtin INTEGER NOT NULL '
+        'DEFAULT 1 CHECK (is_builtin IN (0, 1))',
+      );
+      final List<Map<String, Object?>> rows = await db.query(_categories);
+      final Map<String, int> seenKeys = <String, int>{};
+      for (final Map<String, Object?> row in rows) {
+        final int id = row['id'] as int;
+        final String key = normalizeText(row['name'] as String);
+        if (key.isEmpty || seenKeys.containsKey(key)) {
+          throw StateError('Unexpected duplicate category names during migration');
+        }
+        seenKeys[key] = id;
+        await db.update(
+          _categories,
+          <String, Object?>{'name_key': key},
+          where: 'id = ?',
+          whereArgs: <Object?>[id],
+        );
+      }
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_name_key '
+        'ON $_categories(name_key)',
+      );
+      final Map<int, Category> existing = <int, Category>{
+        for (final Map<String, Object?> row in rows)
+          row['id'] as int: Category(
+            id: row['id'] as int,
+            name: row['name'] as String,
+            sortOrder: row['sort_order'] as int,
+          ),
+      };
+      for (final Category seed in Category.seeds) {
+        if (seed.id <= Category.othersId) continue;
+        final String key = normalizeText(seed.name);
+        final Category? atId = existing[seed.id];
+        if (atId != null) {
+          if (atId.name != seed.name) {
+            throw StateError('Unexpected category at reserved id ${seed.id}');
+          }
+          continue;
+        }
+        final int? keyOwner = seenKeys[key];
+        if (keyOwner != null && keyOwner != seed.id) {
+          throw StateError('Category name collision during migration: ${seed.name}');
+        }
+        await db.insert(_categories, <String, Object?>{
+          'id': seed.id,
+          'name': seed.name,
+          'name_key': key,
+          'is_builtin': 1,
+          'sort_order': seed.sortOrder,
+        });
+      }
     }
   }
 
@@ -221,6 +289,7 @@ class ResiboDatabase extends ChangeNotifier
             id: r['id'] as int,
             name: r['name'] as String,
             sortOrder: r['sort_order'] as int,
+            isBuiltIn: (r['is_builtin'] as int? ?? 1) == 1,
           ),
         )
         .toList(growable: false);

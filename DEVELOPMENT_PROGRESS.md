@@ -182,3 +182,11 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Added `displayTitle` fallback, `updateDisplayName` repository method, search on normalized display name, Details rename dialog (100-char limit, control-character rejection, Reset to original, success-only snackbar), and display title on Home/Library/Search cards with match source labels.
 - Checks: `flutter analyze` clean; `flutter test` 126 passed (3 new in `test/m14a_test.dart`); `flutter build apk --debug` exit 0; device `adb install -r` + cold launch succeeded, real v1→v2 migration preserved the 5 archive records and showed no FATAL/Flutter/SQLite errors. Device rename/search/reset UI NOT PERFORMED (widget-tested only).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M14A_TEST_REPORT.md`.
+
+## 2026-12-25 — M14-B expanded built-in categories
+
+- Schema v3: `categories.name_key` (unique index) and `is_builtin`; v2→v3 backfill and collision checks; new built-ins IDs 7–12 inserted on upgrade and fresh create; IDs 1–6 unchanged, Others ID 6 fallback displayed last.
+- Extended `KEYWORD_DICTIONARY.json` (root spec + bundled asset) with the six approved rule sets; thresholds unchanged; existing 60 fixture references still pass.
+- Home: six shortcuts + "View all categories" sheet with all categories and real counts; new Rounded icons. Library/Search filters and category picker load DB categories.
+- Checks: `flutter analyze` clean; `flutter test` 130 passed (4 new in `test/m14b_test.dart`); `flutter build apk --debug` exit 0; `adb install -r` + app open on device: real v2→v3 migration succeeded, 5 records intact, no FATAL/Flutter/SQLite errors. Device picker/filter UI for new categories NOT PERFORMED.
+- Report: `07_Testing_and_QA/TEST_REPORTS/M14B_TEST_REPORT.md`.

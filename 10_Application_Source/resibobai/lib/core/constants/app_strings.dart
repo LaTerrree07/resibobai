@@ -29,6 +29,8 @@ abstract final class AppStrings {
   static const String emptyLibraryHint = 'Import screenshots to get started.';
   static const String emptyCategory = 'No screenshots in this category.';
   static const String allCategories = 'All';
+  static const String allCategoriesTitle = 'Categories';
+  static const String viewAllCategories = 'View all categories';
 
   // Import.
   static const String importSuccess = 'Screenshots imported successfully.';
