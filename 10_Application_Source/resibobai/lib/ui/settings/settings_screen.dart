@@ -8,6 +8,7 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/utils/byte_format.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/resibobai_wordmark.dart';
+import '../core/widgets/tonal_controls.dart';
 
 /// Settings: grouped surface sections for Appearance (persisted theme),
 /// Archive (real storage usage and count), Privacy and intelligence (local
@@ -129,7 +130,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   _settings.themeMode == ThemeMode.light,
                               onTap: () => _setTheme(ThemeMode.light),
                             ),
-                            Divider(color: brand.divider, height: 1),
+                            const SizedBox(height: AppSpacing.xs),
                             _ThemeOption(
                               label: AppStrings.themeDark,
                               icon: Icons.dark_mode_outlined,
@@ -137,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   _settings.themeMode == ThemeMode.dark,
                               onTap: () => _setTheme(ThemeMode.dark),
                             ),
-                            Divider(color: brand.divider, height: 1),
+                            const SizedBox(height: AppSpacing.xs),
                             _ThemeOption(
                               label: AppStrings.themeSystem,
                               icon: Icons.brightness_auto_outlined,
@@ -427,26 +428,12 @@ class _ThemeOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Semantics(
+    return TonalChoiceTile(
+      label: label,
+      icon: icon,
       selected: selected,
-      button: true,
-      label: '$label theme',
       onTap: onTap,
-      excludeSemantics: true,
-      child: ListTile(
-        minTileHeight: 56,
-        selected: selected,
-        selectedTileColor: scheme.primaryContainer,
-        selectedColor: scheme.onPrimaryContainer,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusSm),
-        leading: Icon(icon),
-        title: Text(label),
-        trailing: selected
-            ? Icon(Icons.check_circle, color: scheme.onPrimaryContainer)
-            : Icon(Icons.circle_outlined, color: scheme.outline),
-        onTap: onTap,
-      ),
+      semanticLabel: '$label theme',
     );
   }
 }

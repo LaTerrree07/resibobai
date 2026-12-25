@@ -5,6 +5,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../data/models/import_date_filter.dart';
 import '../../data/models/settings_models.dart';
+import '../core/widgets/tonal_controls.dart';
 
 /// Filter values chosen in the Library filter sheet.
 class LibraryFilterValues {
@@ -102,24 +103,19 @@ class _LibraryFilterSheetState extends State<_LibraryFilterSheet> {
 
   Widget _dateOption(String label, ImportDateFilter filter) {
     final bool selected = _dateFilter == filter;
-    return ListTile(
-      minTileHeight: AppSizes.minTouchTarget + 8,
-      title: Text(label),
-      selected: selected,
-      trailing: selected
-          ? Icon(
-              Icons.radio_button_checked_rounded,
-              color: Theme.of(context).colorScheme.primary,
-            )
-          : const Icon(Icons.radio_button_off_rounded),
-      onTap: () => setState(() => _dateFilter = filter),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: TonalChoiceTile(
+        label: label,
+        selected: selected,
+        onTap: () => setState(() => _dateFilter = filter),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final ImportDateFilter customFilter = _dateFilter.preset == ImportDatePreset.custom
         ? _dateFilter
         : const ImportDateFilter.allTime();
@@ -220,21 +216,16 @@ class _LibraryFilterSheetState extends State<_LibraryFilterSheet> {
                       AppStrings.dateFilterThisMonth,
                       const ImportDateFilter.thisMonth(),
                     ),
-                    ListTile(
-                      minTileHeight: AppSizes.minTouchTarget + 8,
-                      title: Text(
-                        customFilter.isActive
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: TonalChoiceTile(
+                        label: customFilter.isActive
                             ? customFilter.label()
                             : AppStrings.dateFilterCustom,
+                        icon: Icons.edit_calendar_outlined,
+                        selected: customFilter.isActive,
+                        onTap: _pickCustomRange,
                       ),
-                      selected: customFilter.isActive,
-                      trailing: Icon(
-                        customFilter.isActive
-                            ? Icons.radio_button_checked_rounded
-                            : Icons.edit_calendar_outlined,
-                        color: customFilter.isActive ? scheme.primary : null,
-                      ),
-                      onTap: _pickCustomRange,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Card(

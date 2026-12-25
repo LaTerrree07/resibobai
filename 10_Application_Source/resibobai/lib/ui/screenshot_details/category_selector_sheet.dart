@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../data/models/settings_models.dart';
 import '../../data/repositories/screenshot_repository.dart';
 import '../core/widgets/app_widgets.dart';
+import '../core/widgets/tonal_controls.dart';
 
 /// Single-select category sheet with the eight built-in categories. Saves an
 /// explicit choice as a manual category so later OCR retries never overwrite
@@ -64,7 +64,6 @@ class _CategorySelectorSheetState extends State<CategorySelectorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final AppBrandColors brand = AppBrandColors.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Padding(
@@ -87,42 +86,27 @@ class _CategorySelectorSheetState extends State<CategorySelectorSheet> {
               child: SingleChildScrollView(
                 child: Card(
                   clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      ..._categories.map((Category category) {
-                        final bool selected = category.id == _selected;
-                        final VoidCallback? onTap = _saving
-                            ? null
-                            : () => setState(() => _selected = category.id);
-                        return Column(
-                          children: <Widget>[
-                            Semantics(
-                              selected: selected,
-                              button: true,
-                              label: category.name,
-                              onTap: onTap,
-                              excludeSemantics: true,
-                              child: ListTile(
-                                minTileHeight: 52,
-                                selected: selected,
-                                selectedTileColor: scheme.primaryContainer,
-                                selectedColor: scheme.onPrimaryContainer,
-                                title: Text(category.name),
-                                leading: Icon(
-                                  selected
-                                      ? Icons.radio_button_checked
-                                      : Icons.radio_button_off,
-                                ),
-                                onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xs),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        for (final Category category in _categories)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: TonalChoiceTile(
+                              key: ValueKey<String>(
+                                'category-option-${category.id}',
                               ),
+                              label: category.name,
+                              selected: category.id == _selected,
+                              onTap: _saving
+                                  ? null
+                                  : () => setState(() => _selected = category.id),
                             ),
-                            if (category.id != _categories.last.id)
-                              Divider(color: brand.divider, height: 1),
-                          ],
-                        );
-                      }),
-                    ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

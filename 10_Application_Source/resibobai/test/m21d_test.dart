@@ -22,6 +22,8 @@ import 'package:resibobai/data/services/image_validator.dart';
 import 'package:resibobai/data/services/import_service.dart';
 import 'package:resibobai/ui/core/widgets/folder_picker_sheet.dart';
 
+import 'package:resibobai/ui/core/widgets/tonal_controls.dart';
+
 import 'support/fake_repository.dart';
 import 'support/test_app.dart';
 
@@ -540,8 +542,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.folderScopeTitle), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Work > Receipts'), findsOneWidget);
-      await tester.tap(find.widgetWithText(ListTile, 'Work'));
+      expect(
+        find.widgetWithText(TonalChoiceTile, 'Work > Receipts'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TonalChoiceTile, 'Work'));
       await tester.pumpAndSettle();
       expect(
         find.widgetWithText(FilterChip, AppStrings.folderScopeChip('Work')),

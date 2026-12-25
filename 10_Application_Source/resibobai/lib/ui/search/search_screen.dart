@@ -15,6 +15,7 @@ import '../core/widgets/app_search_field.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../core/widgets/date_filter_chip.dart';
+import '../core/widgets/tonal_controls.dart';
 
 /// Search: debounced literal matching on recognized text and filename, category
 /// chips (including Others), actual result count, contextual snippets with
@@ -101,45 +102,32 @@ class _SearchScreenState extends State<SearchScreen> {
                       child: SingleChildScrollView(
                         child: Card(
                           clipBehavior: Clip.antiAlias,
-                          child: Column(
-                            children: <Widget>[
-                              ListTile(
-                                minTileHeight: AppSizes.minTouchTarget,
-                                leading: const Icon(Icons.folder_outlined),
-                                title: const Text(AppStrings.allFolders),
-                                trailing: viewModel.folderFilterId == null
-                                    ? Icon(
-                                        Icons.check_rounded,
-                                        color: Theme.of(
-                                          sheetContext,
-                                        ).colorScheme.primary,
-                                      )
-                                    : null,
-                                onTap: () => Navigator.of(
-                                  sheetContext,
-                                ).pop(const _FolderScopeChoice(null)),
-                              ),
-                              for (final Folder folder in viewModel.folders)
-                                ListTile(
-                                  minTileHeight: AppSizes.minTouchTarget,
-                                  leading: const Icon(Icons.folder_outlined),
-                                  title: Text(
-                                    viewModel.folderPathFor(folder.id) ??
-                                        folder.name,
-                                  ),
-                                  trailing: viewModel.folderFilterId == folder.id
-                                      ? Icon(
-                                          Icons.check_rounded,
-                                          color: Theme.of(
-                                            sheetContext,
-                                          ).colorScheme.primary,
-                                        )
-                                      : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.xs),
+                            child: Column(
+                              children: <Widget>[
+                                TonalChoiceTile(
+                                  label: AppStrings.allFolders,
+                                  icon: Icons.folder_outlined,
+                                  selected: viewModel.folderFilterId == null,
                                   onTap: () => Navigator.of(
                                     sheetContext,
-                                  ).pop(_FolderScopeChoice(folder.id)),
+                                  ).pop(const _FolderScopeChoice(null)),
                                 ),
-                            ],
+                                for (final Folder folder in viewModel.folders)
+                                  TonalChoiceTile(
+                                    label:
+                                        viewModel.folderPathFor(folder.id) ??
+                                        folder.name,
+                                    icon: Icons.folder_outlined,
+                                    selected:
+                                        viewModel.folderFilterId == folder.id,
+                                    onTap: () => Navigator.of(
+                                      sheetContext,
+                                    ).pop(_FolderScopeChoice(folder.id)),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

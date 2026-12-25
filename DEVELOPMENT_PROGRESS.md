@@ -312,3 +312,9 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Preserved nested folders, breadcrumbs, Unfiled, batch actions, paging and context-aware import.
 - Checks: `flutter analyze` clean; `flutter test` 221 passed (new `test/m23d_test.dart`; updated m21c/m21d/m22/library/m15a UI tests); `flutter build apk --debug` exit 0 (213,325,132 bytes). Native Android and UI checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M23D_TEST_REPORT.md`.
+
+## 2026-12-25 — M23-E modernize selected states
+
+- Added `TonalChoiceTile` (soft tonal selected background, rounded corners, emphasized typography, 180 ms transitions, no checkmark/radio icon, button + selected semantics, 48 dp minimum target). Applied it to the Details category selector (8 built-ins), Settings appearance options (Light/Dark/System), Library filter sheet date presets/custom range and Search folder scope list. Library view switch keeps the tonal segmented control. Checkmarks remain only for multi-selection/success feedback; branding, Manrope, Signature UI v2 and themes unchanged.
+- Checks: `flutter analyze` clean; `flutter test` 224 passed (new `test/m23e_test.dart`; updated m21d/m22 folder scope finders); `flutter build apk --debug` exit 0 (213,325,258 bytes). Native Android, TalkBack and UI checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M23E_TEST_REPORT.md`.

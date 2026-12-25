@@ -18,6 +18,96 @@ class TonalSegment<T> {
   final Key? key;
 }
 
+/// Single-choice row with a tonal selected state. Uses a soft tonal
+/// background, rounded corners and emphasized typography instead of a check
+/// mark or radio icon. Semantics expose button and selected state; the row
+/// keeps a minimum 48 dp touch target.
+class TonalChoiceTile extends StatelessWidget {
+  const TonalChoiceTile({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.semanticLabel,
+    this.trailing,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final String? semanticLabel;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color foreground = selected
+        ? scheme.onSecondaryContainer
+        : brand.textPrimary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticLabel ?? label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.minTouchTarget,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? scheme.secondaryContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Row(
+              children: <Widget>[
+                if (icon != null) ...<Widget>[
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: selected ? foreground : brand.textSecondary,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                ],
+                Expanded(
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    style:
+                        (Theme.of(context).textTheme.titleMedium ??
+                                const TextStyle())
+                            .copyWith(
+                              color: foreground,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                    child: Text(label),
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Tonal single-choice segmented control. Selected items use a soft tonal
 /// background, rounded corners and emphasized typography instead of a check
 /// mark. Semantics expose button and selected state; each segment keeps a
