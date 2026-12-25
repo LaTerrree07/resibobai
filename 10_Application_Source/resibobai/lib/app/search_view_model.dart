@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' hide Category;
 
 import '../core/utils/text_normalizer.dart';
 import '../data/models/app_enums.dart';
+import '../data/models/folder_models.dart';
 import '../data/models/import_date_filter.dart';
 import '../data/models/recent_search.dart';
 import '../data/models/screenshot.dart';
@@ -14,9 +15,10 @@ import '../data/repositories/search_history_repository.dart';
 import 'settings_controller.dart';
 
 /// Search state: debounced literal search on normalized OCR text and filename,
-/// category filter, persisted sort order, 30-record pages and stale-result
-/// protection through a generation token. The query is kept while the tab
-/// stays alive in the app shell.
+/// category, folder scope (optionally including descendant folders), tag,
+/// favorite and imported-date filters, persisted sort order, 30-record pages
+/// and stale-result protection through a generation token. The query is kept
+/// while the tab stays alive in the app shell.
 class SearchViewModel extends ChangeNotifier {
   SearchViewModel({
     required this.repository,
@@ -43,6 +45,9 @@ class SearchViewModel extends ChangeNotifier {
   String _query = '';
   int? _selectedCategoryId;
   int? _selectedTagId;
+  int? _folderFilterId;
+  bool _includeDescendantFolders = false;
+  List<Folder> _folders = const <Folder>[];
   List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
   ImportDateFilter _dateFilter = const ImportDateFilter.allTime();
@@ -68,11 +73,44 @@ class SearchViewModel extends ChangeNotifier {
       _favoritesOnly ||
       _selectedCategoryId != null ||
       _selectedTagId != null ||
+      _folderFilterId != null ||
       _dateFilter.isActive;
   ImportDateFilter get dateFilter => _dateFilter;
 
   int? get selectedTagId => _selectedTagId;
   List<Tag> get tags => _tags;
+
+  /// Folder scope filter. Default null searches all folders.
+  int? get folderFilterId => _folderFilterId;
+  bool get includeDescendantFolders =>
+      _folderFilterId != null && _includeDescendantFolders;
+  List<Folder> get folders => _folders;
+
+  /// Display path ("Parent > Child") for [folderId], or null for Unfiled or
+  /// an unknown folder.
+  String? folderPathFor(int? folderId) {
+    if (folderId == null) return null;
+    final List<Folder> path = <Folder>[];
+    final Set<int> seen = <int>{};
+    int? current = folderId;
+    while (current != null) {
+      if (!seen.add(current)) break;
+      Folder? match;
+      for (final Folder f in _folders) {
+        if (f.id == current) {
+          match = f;
+          break;
+        }
+      }
+      if (match == null) break;
+      path.insert(0, match);
+      current = match.parentId;
+    }
+    if (path.isEmpty) return null;
+    return path.map((Folder f) => f.name).join(' > ');
+  }
+
+  String? get selectedFolderPath => folderPathFor(_folderFilterId);
 
   /// True when the screen should show results (query or active filters).
   bool get showsResults => hasQuery || hasActiveFilters;
@@ -219,6 +257,25 @@ class SearchViewModel extends ChangeNotifier {
     await _afterFilterChange();
   }
 
+  /// Selects a folder scope. Null searches all folders. Choosing all folders
+  /// turns off the include-subfolders option.
+  Future<void> selectFolder(int? folderId) async {
+    if (_folderFilterId == folderId) return;
+    _folderFilterId = folderId;
+    if (folderId == null) _includeDescendantFolders = false;
+    notifyListeners();
+    await _afterFilterChange();
+  }
+
+  /// Controls whether the folder scope also includes descendant folders.
+  /// Ignored when no folder is selected.
+  Future<void> setIncludeDescendants(bool value) async {
+    if (_folderFilterId == null || _includeDescendantFolders == value) return;
+    _includeDescendantFolders = value;
+    notifyListeners();
+    await _afterFilterChange();
+  }
+
   /// Applies an imported-date filter. Invalid custom ranges are ignored and
   /// the previous filter stays active. Returns true when applied.
   Future<bool> selectDateFilter(ImportDateFilter filter) async {
@@ -234,18 +291,21 @@ class SearchViewModel extends ChangeNotifier {
     await selectDateFilter(const ImportDateFilter.allTime());
   }
 
-  /// Resets category, favorites, tag and date filters at once. The query text
-  /// stays unchanged.
+  /// Resets category, favorites, tag, folder and date filters at once. The
+  /// query text stays unchanged.
   Future<void> clearAllFilters() async {
     if (!(_favoritesOnly ||
         _selectedCategoryId != null ||
         _selectedTagId != null ||
+        _folderFilterId != null ||
         _dateFilter.isActive)) {
       return;
     }
     _selectedCategoryId = null;
     _favoritesOnly = false;
     _selectedTagId = null;
+    _folderFilterId = null;
+    _includeDescendantFolders = false;
     _dateFilter = const ImportDateFilter.allTime();
     notifyListeners();
     await _afterFilterChange();
@@ -288,14 +348,26 @@ class SearchViewModel extends ChangeNotifier {
     });
   }
 
+  /// Drops a folder scope whose folder no longer exists.
+  void _applyFolders(List<Folder> folders) {
+    _folders = folders;
+    if (_folderFilterId != null &&
+        !folders.any((Folder f) => f.id == _folderFilterId)) {
+      _folderFilterId = null;
+    }
+    if (_folderFilterId == null) _includeDescendantFolders = false;
+  }
+
   Future<void> _refreshPendingOnly() async {
     try {
       final List<Category> categories = await repository.categories();
       final List<Tag> tags = await repository.tags();
+      final List<Folder> folders = await repository.allFolders();
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed) return;
       _categories = categories;
       _tags = tags;
+      _applyFolders(folders);
       if (_selectedCategoryId != null &&
           !categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
@@ -323,6 +395,7 @@ class SearchViewModel extends ChangeNotifier {
     try {
       final List<Category> categories = await repository.categories();
       final List<Tag> tags = await repository.tags();
+      final List<Folder> folders = await repository.allFolders();
       if (_selectedCategoryId != null &&
           !categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
@@ -331,8 +404,22 @@ class SearchViewModel extends ChangeNotifier {
           !tags.any((Tag t) => t.id == _selectedTagId)) {
         _selectedTagId = null;
       }
+      _applyFolders(folders);
+      if (!queryMode && !hasActiveFilters) {
+        if (_disposed || generation != _generation) return;
+        _categories = categories;
+        _tags = tags;
+        _results = const <Screenshot>[];
+        _total = 0;
+        _loading = false;
+        _error = null;
+        notifyListeners();
+        return;
+      }
       final LibrarySortOrder sort = settings.librarySortOrder;
       final ImportDateBounds bounds = _dateFilter.resolveBounds();
+      final int? folderScope = _folderFilterId;
+      final bool descendants = includeDescendantFolders;
       final List<Screenshot> rows = queryMode
           ? await repository.searchReady(
               normalizedQuery: normalized,
@@ -341,6 +428,8 @@ class SearchViewModel extends ChangeNotifier {
               tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
+              folderId: folderScope,
+              includeDescendantFolders: descendants,
               sort: sort,
               limit: pageSize,
               offset: 0,
@@ -351,6 +440,8 @@ class SearchViewModel extends ChangeNotifier {
               tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
+              folderId: folderScope,
+              includeDescendantFolders: descendants,
               sort: sort,
               limit: pageSize,
               offset: 0,
@@ -363,6 +454,8 @@ class SearchViewModel extends ChangeNotifier {
               tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
+              folderId: folderScope,
+              includeDescendantFolders: descendants,
             )
           : await repository.countReady(
               categoryId: _selectedCategoryId,
@@ -370,6 +463,8 @@ class SearchViewModel extends ChangeNotifier {
               tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
+              folderId: folderScope,
+              includeDescendantFolders: descendants,
             );
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed || generation != _generation) return;
@@ -398,6 +493,8 @@ class SearchViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final ImportDateBounds bounds = _dateFilter.resolveBounds();
+      final int? folderScope = _folderFilterId;
+      final bool descendants = includeDescendantFolders;
       final List<Screenshot> next = normalized.isNotEmpty
           ? await repository.searchReady(
               normalizedQuery: normalized,
@@ -406,6 +503,8 @@ class SearchViewModel extends ChangeNotifier {
               tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
+              folderId: folderScope,
+              includeDescendantFolders: descendants,
               sort: settings.librarySortOrder,
               limit: pageSize,
               offset: _results.length,
@@ -416,6 +515,8 @@ class SearchViewModel extends ChangeNotifier {
               tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
+              folderId: folderScope,
+              includeDescendantFolders: descendants,
               sort: settings.librarySortOrder,
               limit: pageSize,
               offset: _results.length,

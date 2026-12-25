@@ -658,13 +658,16 @@ class FakeScreenshotRepository extends ChangeNotifier
     required String imagePath,
     required String originalFilename,
     required DateTime importedAt,
+    int? folderId,
   }) async {
+    if (folderId != null) _folderById(folderId);
     final int id = _nextId++;
     _rows.add(
       Screenshot(
         id: id,
         imagePath: imagePath,
         originalFilename: originalFilename,
+        folderId: folderId,
         categoryId: Category.othersId,
         categorySource: CategorySource.automatic,
         ocrText: '',

@@ -210,6 +210,20 @@ abstract final class AppStrings {
   static const String folderScreenshotsSection = 'Screenshots in this folder';
   static const String unfiledScreenshotsSection = 'Unfiled screenshots';
   static const String backToFolders = 'Back to folders';
+  static const String batchMoveToFolder = 'Move to folder';
+  static const String allFolders = 'All folders';
+  static const String includeSubfolders = 'Include subfolders';
+  static const String folderScopeTitle = 'Search folder';
+
+  static String folderScopeChip(String path) => 'Folder: $path';
+
+  static String batchMovedToFolder(int count) => count == 1
+      ? '1 screenshot moved to folder.'
+      : '$count screenshots moved to folder.';
+
+  static String batchMovedToUnfiled(int count) => count == 1
+      ? '1 screenshot moved to Unfiled.'
+      : '$count screenshots moved to Unfiled.';
 
   static String unfiledCountLabel(int count) => count == 1
       ? '1 unfiled screenshot'

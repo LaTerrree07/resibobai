@@ -1,3 +1,4 @@
+import '../models/app_enums.dart';
 import '../repositories/screenshot_repository.dart';
 import 'archive_storage_service.dart';
 import 'deletion_service.dart';
@@ -81,6 +82,49 @@ class BatchActionsService {
     } catch (_) {
       return BatchActionResult(succeeded: 0, failedIds: List<int>.of(ids));
     }
+  }
+
+  /// Moves up to [maxSelection] ready screenshots to [folderId] (null for
+  /// Unfiled) in one repository transaction, then reports accurate per-item
+  /// success for ready rows whose folder now matches.
+  Future<BatchActionResult> moveToFolder(List<int> ids, int? folderId) async {
+    final List<int> unique = <int>[];
+    final Set<int> seen = <int>{};
+    for (final int id in ids) {
+      if (seen.add(id)) unique.add(id);
+    }
+    if (unique.isEmpty) {
+      return const BatchActionResult(succeeded: 0, failedIds: <int>[]);
+    }
+    if (unique.length > maxSelection) {
+      return BatchActionResult(succeeded: 0, failedIds: List<int>.of(unique));
+    }
+    try {
+      await repository.moveScreenshotsToFolder(
+        unique,
+        folderId,
+        updatedAt: DateTime.now().toUtc(),
+      );
+    } catch (_) {
+      return BatchActionResult(succeeded: 0, failedIds: List<int>.of(unique));
+    }
+    int succeeded = 0;
+    final List<int> failed = <int>[];
+    for (final int id in unique) {
+      try {
+        final row = await repository.getById(id);
+        if (row != null &&
+            row.lifecycleStatus == LifecycleStatus.ready &&
+            row.folderId == folderId) {
+          succeeded++;
+        } else {
+          failed.add(id);
+        }
+      } catch (_) {
+        failed.add(id);
+      }
+    }
+    return BatchActionResult(succeeded: succeeded, failedIds: failed);
   }
 
   /// Shares up to [maxShareImages] ready screenshots. All selected archive

@@ -6,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/utils/search_snippet.dart';
+import '../../data/models/folder_models.dart';
 import '../../data/models/recent_search.dart';
 import '../../data/models/screenshot.dart';
 import '../../data/models/settings_models.dart';
@@ -69,6 +70,91 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
+  Future<void> _pickFolderScope() async {
+    final SearchViewModel viewModel = widget.viewModel;
+    final _FolderScopeChoice? result =
+        await showModalBottomSheet<_FolderScopeChoice>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (sheetContext) => SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.xl,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      AppStrings.folderScopeTitle,
+                      style: Theme.of(sheetContext).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: <Widget>[
+                              ListTile(
+                                minTileHeight: AppSizes.minTouchTarget,
+                                leading: const Icon(Icons.folder_outlined),
+                                title: const Text(AppStrings.allFolders),
+                                trailing: viewModel.folderFilterId == null
+                                    ? Icon(
+                                        Icons.check_rounded,
+                                        color: Theme.of(
+                                          sheetContext,
+                                        ).colorScheme.primary,
+                                      )
+                                    : null,
+                                onTap: () => Navigator.of(
+                                  sheetContext,
+                                ).pop(const _FolderScopeChoice(null)),
+                              ),
+                              for (final Folder folder in viewModel.folders)
+                                ListTile(
+                                  minTileHeight: AppSizes.minTouchTarget,
+                                  leading: const Icon(Icons.folder_outlined),
+                                  title: Text(
+                                    viewModel.folderPathFor(folder.id) ??
+                                        folder.name,
+                                  ),
+                                  trailing: viewModel.folderFilterId == folder.id
+                                      ? Icon(
+                                          Icons.check_rounded,
+                                          color: Theme.of(
+                                            sheetContext,
+                                          ).colorScheme.primary,
+                                        )
+                                      : null,
+                                  onTap: () => Navigator.of(
+                                    sheetContext,
+                                  ).pop(_FolderScopeChoice(folder.id)),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+    if (result == null || !mounted) return;
+    await viewModel.selectFolder(result.folderId);
+  }
+
   void _onViewModelChanged() {
     if (!mounted) return;
     if (_controller.text != widget.viewModel.query) {
@@ -129,6 +215,35 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                     child: Row(
                       children: <Widget>[
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          child: FilterChip(
+                            avatar: viewModel.folderFilterId == null
+                                ? const Icon(Icons.folder_outlined, size: 18)
+                                : null,
+                            label: Text(
+                              viewModel.folderFilterId == null
+                                  ? AppStrings.allFolders
+                                  : AppStrings.folderScopeChip(
+                                      viewModel.selectedFolderPath ?? '',
+                                    ),
+                            ),
+                            selected: viewModel.folderFilterId != null,
+                            onSelected: (_) => _pickFolderScope(),
+                          ),
+                        ),
+                        if (viewModel.folderFilterId != null)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.sm,
+                            ),
+                            child: FilterChip(
+                              label: const Text(AppStrings.includeSubfolders),
+                              selected: viewModel.includeDescendantFolders,
+                              onSelected: (bool value) =>
+                                  viewModel.setIncludeDescendants(value),
+                            ),
+                          ),
                         Padding(
                           padding: const EdgeInsets.only(right: AppSpacing.sm),
                           child: TagFilterChip(
@@ -338,6 +453,8 @@ class _SearchScreenState extends State<SearchScreen> {
               screenshot: row,
               normalizedQuery: viewModel.normalizedQuery,
               absolutePath: widget.storage.absolutePathFor(row.imagePath),
+              folderPath:
+                  viewModel.folderPathFor(row.folderId) ?? AppStrings.unfiled,
               onTap: () => widget.onOpenDetails(row),
             );
           },
@@ -421,17 +538,25 @@ class _RecentSearchesSection extends StatelessWidget {
   }
 }
 
+class _FolderScopeChoice {
+  const _FolderScopeChoice(this.folderId);
+
+  final int? folderId;
+}
+
 class _SearchResultCard extends StatelessWidget {
   const _SearchResultCard({
     required this.screenshot,
     required this.normalizedQuery,
     required this.absolutePath,
+    required this.folderPath,
     required this.onTap,
   });
 
   final Screenshot screenshot;
   final String normalizedQuery;
   final String absolutePath;
+  final String folderPath;
   final VoidCallback onTap;
 
   String _formatDate(DateTime utc) {
@@ -556,6 +681,11 @@ class _SearchResultCard extends StatelessWidget {
                       children: [
                         Text(
                           screenshot.categoryName,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: brand.textSecondary),
+                        ),
+                        Text(
+                          folderPath,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: brand.textSecondary),
                         ),

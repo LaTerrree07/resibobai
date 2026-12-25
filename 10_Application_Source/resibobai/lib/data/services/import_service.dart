@@ -37,10 +37,11 @@ class ImportService {
   /// user cancels or selects nothing (no records are created).
   Future<ImportSummary?> pickAndImport({
     ImportProgressCallback? onProgress,
+    int? folderId,
   }) async {
     final List<PickedImage> picked = await picker.pickImages();
     if (picked.isEmpty) return null;
-    return importPicked(picked, onProgress: onProgress);
+    return importPicked(picked, onProgress: onProgress, folderId: folderId);
   }
 
   /// Imports images recovered from a lost Android picker result.
@@ -53,13 +54,14 @@ class ImportService {
   Future<ImportSummary> importPicked(
     List<PickedImage> picked, {
     ImportProgressCallback? onProgress,
+    int? folderId,
   }) async {
     final List<ImportItemResult> results = <ImportItemResult>[];
     int saved = 0;
     int failed = 0;
     for (final PickedImage image in picked) {
       onProgress?.call(saved, failed, image.name);
-      final ImportItemResult result = await _importOne(image);
+      final ImportItemResult result = await _importOne(image, folderId);
       results.add(result);
       if (result.succeeded) {
         saved++;
@@ -71,7 +73,7 @@ class ImportService {
     return ImportSummary(saved: saved, failed: failed, items: results);
   }
 
-  Future<ImportItemResult> _importOne(PickedImage image) async {
+  Future<ImportItemResult> _importOne(PickedImage image, int? folderId) async {
     final String filename = image.name.trim().isEmpty
         ? 'image'
         : image.name.trim();
@@ -150,6 +152,7 @@ class ImportService {
         imagePath: relativePath,
         originalFilename: filename,
         importedAt: DateTime.now().toUtc(),
+        folderId: folderId,
       );
     } catch (_) {
       return ImportItemResult.failure(

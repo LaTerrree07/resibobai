@@ -42,7 +42,9 @@ class ImportController extends ChangeNotifier {
   }
 
   /// Opens the system picker and imports. Returns null on cancellation.
-  Future<ImportSummary?> importFromPicker() async {
+  /// When [folderId] is set, new screenshots go into that folder; otherwise
+  /// they stay Unfiled.
+  Future<ImportSummary?> importFromPicker({int? folderId}) async {
     _importing = true;
     _summary = null;
     _errorMessage = null;
@@ -52,6 +54,7 @@ class ImportController extends ChangeNotifier {
     notifyListeners();
     try {
       final ImportSummary? summary = await service.pickAndImport(
+        folderId: folderId,
         onProgress: (int saved, int failed, String currentName) {
           _saved = saved;
           _failed = failed;

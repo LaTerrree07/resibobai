@@ -81,12 +81,13 @@ class _AppShellState extends State<AppShell> {
     await _libraryViewModel.selectFavoritesOnly(true);
   }
 
-  void _openImport() {
+  void _openImport({int? folderId}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ImportProgressScreen(
           controller: widget.dependencies.importController,
           repository: widget.dependencies.screenshots,
+          folderId: folderId,
         ),
       ),
     );
@@ -123,7 +124,7 @@ class _AppShellState extends State<AppShell> {
             storage: widget.dependencies.storage,
             onOpenSettings: _openSettings,
             onOpenSearch: () => _openSearch(focusField: true),
-            onImport: _openImport,
+            onImport: () => _openImport(),
             onOpenLibrary: _openLibrary,
             onOpenCategory: _openCategory,
             onOpenFavorites: _openFavorites,
@@ -132,7 +133,8 @@ class _AppShellState extends State<AppShell> {
           LibraryScreen(
             viewModel: _libraryViewModel,
             storage: widget.dependencies.storage,
-            onImport: _openImport,
+            onImport: () => _openImport(),
+            onImportInto: (int? folderId) => _openImport(folderId: folderId),
             onOpenDetails: (s) => _openDetails(s.id),
             batchActions: widget.dependencies.batchActions,
           ),

@@ -1419,11 +1419,17 @@ class ResiboDatabase extends ChangeNotifier
     required String imagePath,
     required String originalFilename,
     required DateTime importedAt,
+    int? folderId,
   }) async {
     final int ms = importedAt.toUtc().millisecondsSinceEpoch;
     final int id = await _db.transaction<int>((txn) async {
+      if (folderId != null) {
+        final Map<String, Object?>? folder = await _folderRow(txn, folderId);
+        if (folder == null) throw StateError('Unknown folder');
+      }
       return txn.insert(_screenshots, <String, Object?>{
         'image_path': imagePath,
+        'folder_id': folderId,
         'original_filename': originalFilename,
         'category_id': Category.othersId,
         'category_source': CategorySource.automatic.dbValue,

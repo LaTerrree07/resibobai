@@ -17,10 +17,14 @@ class ImportProgressScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.repository,
+    this.folderId,
   });
 
   final ImportController controller;
   final ScreenshotRepository repository;
+
+  /// Destination folder for this import, or null for Unfiled.
+  final int? folderId;
 
   @override
   State<ImportProgressScreen> createState() => _ImportProgressScreenState();
@@ -39,7 +43,9 @@ class _ImportProgressScreenState extends State<ImportProgressScreen> {
     if (_started) return;
     _started = true;
     widget.controller.reset();
-    final ImportSummary? summary = await widget.controller.importFromPicker();
+    final ImportSummary? summary = await widget.controller.importFromPicker(
+      folderId: widget.folderId,
+    );
     if (!mounted) return;
     if (summary == null && widget.controller.errorMessage == null) {
       // Picker cancelled or zero selection: return without changes.

@@ -131,11 +131,14 @@ abstract interface class ScreenshotRepository implements Listenable {
 
   Future<Screenshot?> getById(int id);
 
-  /// Inserts an `importing` row in a transaction and returns its id.
+  /// Inserts an `importing` row in a transaction and returns its id. When
+  /// [folderId] is set the folder must exist; null leaves the screenshot
+  /// Unfiled.
   Future<int> createImporting({
     required String imagePath,
     required String originalFilename,
     required DateTime importedAt,
+    int? folderId,
   });
 
   /// Commits a ready record after the archive copy is complete. Stores the

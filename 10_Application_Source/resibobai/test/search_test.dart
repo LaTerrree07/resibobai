@@ -200,10 +200,12 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     required String imagePath,
     required String originalFilename,
     required DateTime importedAt,
+    int? folderId,
   }) => _inner.createImporting(
     imagePath: imagePath,
     originalFilename: originalFilename,
     importedAt: importedAt,
+    folderId: folderId,
   );
   @override
   Future<void> markReady(

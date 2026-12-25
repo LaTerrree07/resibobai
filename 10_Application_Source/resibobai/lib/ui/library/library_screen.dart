@@ -13,6 +13,7 @@ import '../../data/services/batch_actions_service.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../core/widgets/date_filter_chip.dart';
+import '../core/widgets/folder_picker_sheet.dart';
 import '../core/widgets/tag_filter_chip.dart';
 import '../home/home_screen.dart' show ScreenshotTile;
 import 'folders_view.dart';
@@ -28,6 +29,7 @@ class LibraryScreen extends StatefulWidget {
     required this.onImport,
     required this.onOpenDetails,
     this.batchActions,
+    this.onImportInto,
   });
 
   final LibraryViewModel viewModel;
@@ -35,6 +37,10 @@ class LibraryScreen extends StatefulWidget {
   final VoidCallback onImport;
   final ValueChanged<Screenshot> onOpenDetails;
   final BatchActionsService? batchActions;
+
+  /// Imports into the given folder (null for Unfiled). Falls back to
+  /// [onImport] when not provided.
+  final ValueChanged<int?>? onImportInto;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -181,6 +187,51 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } else {
       viewModel.setSelectedIds(result.failedIds);
     }
+  }
+
+  void _importFromLibrary() {
+    final ValueChanged<int?>? into = widget.onImportInto;
+    if (into == null) {
+      widget.onImport();
+      return;
+    }
+    into(_foldersView ? _foldersViewModel.currentFolderId : null);
+  }
+
+  Future<void> _batchMoveToFolder() async {
+    final BatchActionsService? service = widget.batchActions;
+    if (service == null || _busy || viewModel.selectedCount == 0) return;
+    final List<int> ids = viewModel.selectedIds;
+    if (ids.length > BatchActionsService.maxSelection) {
+      _snack(AppStrings.selectionLimit);
+      return;
+    }
+    final FolderPickerSelection? result = await showFolderPicker(
+      context,
+      repository: viewModel.repository,
+      title: AppStrings.batchMoveToFolder,
+      rootLabel: AppStrings.unfiled,
+      confirmLabel: AppStrings.moveHere,
+    );
+    if (result == null || !mounted) return;
+    setState(() => _busy = true);
+    final BatchActionResult moved = await service.moveToFolder(
+      ids,
+      result.folderId,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!moved.allSucceeded) {
+      _snack(AppStrings.batchResult(moved.succeeded, moved.failed));
+      viewModel.setSelectedIds(moved.failedIds);
+      return;
+    }
+    _snack(
+      result.folderId == null
+          ? AppStrings.batchMovedToUnfiled(moved.succeeded)
+          : AppStrings.batchMovedToFolder(moved.succeeded),
+    );
+    viewModel.exitSelection();
   }
 
   Future<void> _batchFavorite(bool favorite) async {
@@ -361,6 +412,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               icon: const Icon(Icons.folder_outlined),
                             ),
                             IconButton(
+                              tooltip: AppStrings.batchMoveToFolder,
+                              onPressed: canAct ? _batchMoveToFolder : null,
+                              icon: const Icon(
+                                Icons.drive_file_move_outlined,
+                              ),
+                            ),
+                            IconButton(
                               tooltip: AppStrings.addToFavorites,
                               onPressed: canAct
                                   ? () => _batchFavorite(true)
@@ -468,7 +526,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ),
                       IconButton(
                         tooltip: AppStrings.importScreenshots,
-                        onPressed: widget.onImport,
+                        onPressed: _importFromLibrary,
                         icon: const Icon(Icons.add_photo_alternate_outlined),
                       ),
                     ],
@@ -635,7 +693,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         action: AppPrimaryButton(
           label: AppStrings.importScreenshots,
           icon: Icons.add_photo_alternate_outlined,
-          onPressed: widget.onImport,
+          onPressed: _importFromLibrary,
         ),
       );
     }
