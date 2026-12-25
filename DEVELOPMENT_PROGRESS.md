@@ -281,3 +281,9 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Updated `04_Architecture_and_Database/ARCHITECTURE.md`, `DATABASE_SCHEMA.md` (full v10 schema and v1→v10 migration history), `CATEGORIZATION_RULES.md`, `SEARCH_ENGINE.md` and `07_Testing_and_QA/TEST_REPORTS/FINAL_DEVICE_QA_CHECKLIST.md` (v1.2/schema v10 header, corrected categories, M21–M22 device checks while keeping M13–M20 checks).
 - Checks: `flutter analyze` clean; `flutter test` 228 passed (3 new in `test/m22_test.dart`); `flutter build apk --debug` exit 0 (213,346,868 bytes). Native Android SQLite and device UI checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M22_TEST_REPORT.md`.
+
+## 2026-12-25 — M23-A feature consolidation and UI/UX audit
+
+- Audited the implementation at commit `a1874a3` without code changes. Findings: duplicate filter chip rows and separate filter sheets in Library and Search; category/favorites chips acting as extra browsing surfaces; custom category management (Settings screen, Details New category, repository APIs); custom tag surfaces (Details Tags, TagSelectorSheet, Settings Manage tags, tag filter chips, view-model tag state); AppShell category/favorites shortcut not forcing Library Screenshots view; repeated category/tag/folder/count queries in view models; mixed single-choice selected styles (ChoiceChip, radio icons, check icons, ListTile selected); screen priority order to simplify; dead code list for M23 cleanup.
+- Checks: `flutter analyze` clean; `flutter test` 228 passed; `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M23A_AUDIT_REPORT.md`.
