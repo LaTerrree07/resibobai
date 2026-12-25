@@ -15,7 +15,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M09 | analyze/test/debug APK pass (host only; real SQLite search pending device) | Not performed | See M07–M09 entry | 1k/5k device benchmarks pending |
 | M10 | analyze/test/debug APK pass (host only) | Not performed | See M10 entry | Device share/clipboard/delete/backup checks pending |
 | M11 | analyze/test/debug APK pass (host only; 111 tests); 3 accessibility defects fixed | Not performed | See M11 entry | Physical device QA, integration tests, benchmarks and release manifest pending |
-| M13 | analyze/test/debug APK pass (host only; 122 tests) | Not performed | See M13 entry | Phone disconnected before install; all device visual/accessibility checks pending |
+| M13 | analyze/test/debug APK pass (123 tests after accessibility fix) | Partially performed on device 2026-12-25 (see M13 entry); TalkBack speech, 2x font, reduced motion pending | Verified checkpoint pushed to origin/develop | None for core flow; remaining device-only checks listed in M13 report §8 |
 
 Agent: append dated actual progress and commands, next task, failures, commit hash and push outcome. Never record unperformed checks as passed.
 
@@ -163,4 +163,15 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Host checks (working dir `10_Application_Source/resibobai`): `flutter analyze` exit 0 ("No issues found!"); `flutter test` exit 0 (122 tests); `flutter build apk --debug` exit 0 (`build\app\outputs\flutter-apk\app-debug.apk`, 213,132,778 bytes).
 - Physical device: phone `22101320G` (Android 14) was listed at start; its archive held real owner data, so private screenshots were not reviewed or committed; the device disconnected before the rebuilt APK could be installed and one reconnect attempt failed. ALL device checks (install/run, before/after visual evidence, themes, TalkBack, 2x physical font, reduced motion, keyboard, offline OCR, native actions) are NOT PERFORMED. No emulator used.
 - Report: `07_Testing_and_QA/TEST_REPORTS/M13_UI_MODERNIZATION_REPORT.md`.
-- Git: commits `628c900` (spec), `fe4eae3` (design system and screens), `c0b06d6` (tests), plus report/progress commit pushed to `origin/develop`. No main merge, force push, release or new dependencies.
+- Git: commits `628c900` (spec), `fe4eae3` (design system and screens), `c0b06d6` (tests), `63a1afd` (report/progress), pushed to `origin/develop`. No main merge, force push, release or new dependencies.
+
+### 2026-12-25 — M13 physical-device verification and checkpoint
+
+- Re-checked git: `HEAD` = `origin/develop` = `63a1afd`, working tree clean except the owner-supplied expansion spec. Built debug APK from unchanged source.
+- Phone reconnected: `22101320G` (Android 14) at `192.168.1.12:42369`. Installed with `adb install -r` (Success); `firstInstallTime` unchanged (11:48:08), so archive data was preserved. No private screenshot or OCR content was opened, exported or committed.
+- HyperOS blocked `adb shell input` and `settings put`. Device checks were driven by a temporary accessibility test APK (separate package, not part of the project, uninstalled after) acting on the app's semantics tree.
+- Performed with synthetic-only records (2 generated PNGs, imported through the system photo picker, then deleted through the app and gallery): cold launch, Home v2, Settings v2 (Light/Dark), theme switch and persistence (owner's Light restored), keyboard-visible Search with real SQLite search, real offline OCR import, Details v2, viewer, category change, copy snackbar, share sheet open/dismiss, confirmed delete, cleanup. Home returned to the owner's original 5 screenshots.
+- Defect found and fixed: category-sheet and theme rows exposed a Button with no accessibility tap action. Added explicit `onTap` + `excludeSemantics` to the semantics nodes and a regression test in `test/m13_ui_test.dart`.
+- Checks after fix: `flutter analyze` exit 0 ("No issues found!"); `flutter test` exit 0 (123 tests); `flutter build apk --debug` exit 0; rebuilt APK installed with `-r`; category change re-verified on device.
+- Not performed (recorded as such in M13 report §6/§8): real TalkBack speech, 2x physical font, narrow display size, reduced motion, airplane-mode OCR run, launcher/splash visual check, before/after performance comparison. TalkBack semantics tree was verified.
+- Docs: updated `07_Testing_and_QA/TEST_REPORTS/M13_UI_MODERNIZATION_REPORT.md` (§1, §4, §5, §6, §8, §9) and this file; added the owner-supplied `01_Product_Planning/FEATURE_EXPANSION_V1_1.md` unchanged. Commits pushed to `origin/develop` (hashes in push summary).

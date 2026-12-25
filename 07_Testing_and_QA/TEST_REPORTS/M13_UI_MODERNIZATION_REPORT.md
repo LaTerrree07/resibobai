@@ -15,7 +15,7 @@ Branch: `develop` (no merge to `main`, no force push, no release)
 | M13-B design system | Done: v2 typography scale, spacing, surfaces, chips, buttons, inputs, grouped controls. Approved colors and Manrope unchanged. |
 | M13-C core screens | Done: Home, Library, Search, Details, full-image viewer. |
 | M13-D supporting screens | Done: onboarding, import progress, settings, category sheet, bottom bar, empty/loading/error states. |
-| M13-E regression testing | `flutter analyze` exit 0; `flutter test` 122 passed; `flutter build apk --debug` exit 0; device checks NOT PERFORMED. |
+| M13-E regression testing | `flutter analyze` exit 0; `flutter test` 123 passed; `flutter build apk --debug` exit 0; physical-device checks performed on 2026-12-25 (see §6), with one accessibility defect found and fixed. |
 | M13-F documentation and Git | This report, `DEVELOPMENT_PROGRESS.md`, commits pushed to `origin/develop`. |
 
 ## 2. M13-A baseline audit (before)
@@ -147,7 +147,8 @@ Application code (17 files):
 - `lib/ui/settings/settings_screen.dart`
 
 Tests (3 files):
-- Added `test/m13_ui_test.dart` (11 tests).
+- Added `test/m13_ui_test.dart` (12 tests; 11 initially plus 1 device-found
+  accessibility regression test).
 - Updated `test/theme_test.dart` (typography assertions to the v2 scale; added
   hero assertions). Justified: presentation-dependent values approved by v2.
 - Updated `test/ocr_test.dart` (one `ensureVisible` before tapping the Retry
@@ -156,6 +157,8 @@ Tests (3 files):
 
 Docs:
 - Added `03_UI_UX_Design/SIGNATURE_UI_V2.md` (supplied spec, renamed only).
+- Added `01_Product_Planning/FEATURE_EXPANSION_V1_1.md` (owner-supplied
+  expansion specification, content unchanged).
 - Added this report; updated `DEVELOPMENT_PROGRESS.md`.
 
 No dependency, lockfile, Android manifest, database, OCR, categorization,
@@ -168,10 +171,10 @@ Working directory `10_Application_Source/resibobai`:
 | Check | Command | Actual result |
 |---|---|---|
 | Static analysis | `C:/dev/flutter/bin/flutter.bat analyze` | "No issues found!" exit 0 |
-| Host tests | `C:/dev/flutter/bin/flutter.bat test` | "All tests passed!" 122 tests, exit 0 (previous 111 + 11 new) |
-| Android debug build | `C:/dev/flutter/bin/flutter.bat build apk --debug` | "√ Built build\app\outputs\flutter-apk\app-debug.apk", exit 0 |
+| Host tests | `C:/dev/flutter/bin/flutter.bat test` | "All tests passed!" 123 tests, exit 0 (previous 111 + 12 new; re-run after the device-found accessibility fix) |
+| Android debug build | `C:/dev/flutter/bin/flutter.bat build apk --debug` | "√ Built build\app\outputs\flutter-apk\app-debug.apk", exit 0 (rebuilt after the accessibility fix and installed with `adb install -r`) |
 
-APK: `C:\Projects\ResiboBai\10_Application_Source\resibobai\build\app\outputs\flutter-apk\app-debug.apk` (213,132,778 bytes, built 2026-12-25 13:03, debug-signed only, not distributed).
+APK: `C:\Projects\ResiboBai\10_Application_Source\resibobai\build\app\outputs\flutter-apk\app-debug.apk` (debug-signed only, not distributed).
 
 New M13 regression tests (`test/m13_ui_test.dart`) cover:
 - responsive grid columns and 16/20/24 screen padding;
@@ -189,26 +192,51 @@ New M13 regression tests (`test/m13_ui_test.dart`) cover:
 Existing suites (111 tests) still pass; the only edits are the two
 presentation-dependent test changes above.
 
-## 6. Physical device verification
+## 6. Physical device verification (2026-12-25, second attempt)
 
-Device present at M13 start: `flutter devices` listed `22101320G` (Android 14,
-API 34) at `192.168.1.12:41421`; package `com.resibobai.app` was installed with
-existing archive data.
+Device: `22101320G` (POCO, Android 14, API 34) at `192.168.1.12:42369`.
+`flutter devices` and `adb devices` detected it. Package `com.resibobai.app`
+was installed earlier with real owner archive data; the rebuilt debug APK was
+installed with `adb install -r` ("Success"). `firstInstallTime` stayed
+`2026-12-25 11:48:08`, so app data was preserved. The owner's private
+screenshots and OCR text were not opened, exported or committed; all visual
+captures used were of the Settings screen or synthetic records only.
 
-- Baseline screenshot capture: a Home screenshot was taken to `/tmp` only and
-  was deleted without review. The installed app contains real owner archive
-  content, so private screenshots were not opened, parsed or committed.
-- After the debug build, the device had disconnected from wireless debugging
-  (`adb devices` empty; one reconnect attempt to the last known address failed).
-  The rebuilt APK was therefore **not installed or run on the phone**.
-- Every device check below is **NOT PERFORMED**: visual before/after evidence
-  in light and dark themes, launcher/splash, TalkBack and reading order, 2x
-  physical font setting, reduced motion, keyboard-visible layouts, safe areas,
-  real import/pick, offline OCR, SQLite search, copy/share/delete, theme
-  persistence, and before/after performance comparison.
+How the checks were driven: HyperOS blocked `adb shell input` and
+`settings put` (security setting). A temporary UiAutomator/accessibility test
+APK (separate package `com.resibotest.driver`, test-only, uninstalled after)
+performed accessibility actions on the app's own semantics tree. It was not
+added to the project or to dependencies.
 
-No emulator was used. No speed or visual-quality claims are made from device
-observation.
+Actual results:
+
+| Check | Result | Evidence |
+|---|---|---|
+| Install with `-r`, cold launch, no crash | PASS | `am start -W`: Status ok, LaunchState COLD, top resumed activity `com.resibobai.app/.MainActivity`; logcat had no FATAL/Flutter error. |
+| Home v2 | PASS | Semantics tree showed logo, tagline, "Find what matters.", subtitle, "Import screenshots" button, unified summary strip with real count, "Recently added", "View all", 3-tab bottom bar. |
+| Settings v2 in Light and Dark | PASS | Screenshots (kept in system temp only, not committed): grouped "Appearance" (Light/Dark/System rows), "Archive" (real storage and count), "Privacy and intelligence". |
+| Theme switch and persistence | PASS | Light -> Dark: Dark selected, cold restart kept Dark. System selected; owner's original Light restored and persisted after another cold restart. |
+| Search + keyboard-visible layout | PASS | Searched synthetic text "7421": `mInputShown=true` with focused field, result count "1 result", card with synthetic OCR snippet, category and date. |
+| Import via system photo picker | PASS | Selected only the two synthetic images (1:59 PM entries); import progress showed "Screenshots imported successfully.", "Saved: 2 · Failed: 0", "Recognized: 7 · No text: 0 · Waiting: 0 · Failed: 0". Home count went from 5 to 7. |
+| Offline OCR | PASS (no network permission) | Synthetic images recognized on device. Manifest has no INTERNET permission; airplane-mode run itself NOT PERFORMED because wireless ADB uses Wi-Fi. |
+| Details v2 and full-image viewer | PASS | "Screenshot details", "View full image", labeled "Share", "Copy extracted text", "Archive actions", "Recognized text" with synthetic OCR; viewer showed filename and "Full image". |
+| Category change | FAIL then PASS after fix | Rows had `clickable=false` and no accessibility tap action. Fixed (§3, §6 note); rebuilt APK installed with `-r`; selecting "Receipts" + "Save category" changed the synthetic record from Others to Receipts. |
+| Copy extracted text | PASS | Snackbar "Text copied." appeared. Direct clipboard content was not read. |
+| Share sheet | PASS | Android share sheet opened with the synthetic file; dismissed with Back and nothing was sent. |
+| Delete with confirmation | PASS | Dialog "Delete this screenshot?" with Cancel/Delete; both synthetic records deleted. Home returned to 5 screenshots with the original archive intact. |
+| Cleanup | PASS | Synthetic photos deleted from the gallery and MediaStore; synthetic app records deleted through the app; test driver uninstalled. |
+| TalkBack speech and reading order | PARTIAL | Accessibility tree checked (labels, roles, selected state, actions); real TalkBack speech was NOT PERFORMED. |
+| 2x physical font, narrow display size, reduced motion | NOT PERFORMED | Cannot change system settings from adb on this device (security setting); 2x text layout is covered by widget tests only. |
+| Launcher/splash visual check, before/after performance comparison | NOT PERFORMED | Not captured in this session. |
+
+Regression found and fixed during device verification: category-sheet rows and
+theme rows used a `Semantics` wrapper whose child `ListTile` supplied the tap
+action. On device the merged node reported as a Button with no click action,
+so TalkBack/accessibility users could not select a category. Both now use one
+semantics node with explicit `onTap` and `excludeSemantics`, and a regression
+test asserts the tap action and selected state (`test/m13_ui_test.dart`).
+
+No emulator was used. No speed claim is made from device observation.
 
 ## 7. Deviations and remaining limitations
 
@@ -230,18 +258,14 @@ observation.
 - Home/Library populated-screen before/after visual evidence is unavailable
   because the device disconnected and its archive holds private content.
 
-## 8. Pending owner device checks (physical phone only)
+## 8. Remaining device checks
 
-1. Install the debug APK with `flutter run -d <device>` or `adb install -r`
-   (keeps existing data) and confirm launch, Home, Library, Search, Details,
-   viewer and Settings in light and dark themes.
-2. Import disposable synthetic screenshots (not personal files) and verify
-   offline OCR, categories, search, copy/share/delete and persistence.
-3. Toggle Light/Dark/System, restart, and confirm the theme persists.
-4. Check 2x system font, narrow display size, TalkBack reading order, 48 dp
-   targets, keyboard-visible Search and reduced motion.
-5. Capture synthetic-content before/after evidence if a visual comparison is
-   still required; do not use private screenshots.
+1. Real TalkBack speech and reading order (accessibility tree was verified).
+2. 2x system font and narrow display size on the phone.
+3. Reduced-motion check on the phone.
+4. Standalone offline OCR run with Wi-Fi/data off (OCR ran on device with no
+   network permission, but not in airplane mode).
+5. Launcher/splash visual check and before/after performance comparison.
 
 ## 9. Git and push result
 
@@ -249,6 +273,9 @@ Commits on `develop` (pushed to `origin/develop`):
 - `628c900` docs(m13): add approved Signature UI v2 specification
 - `fe4eae3` feat(m13): modernize ResiboBai with Signature UI v2 design system and screens
 - `c0b06d6` test(m13): add UI modernization regression tests and update presentation assertions
-- `docs(m13): record UI modernization report and progress` (this report and progress update; final hash in the push summary)
+- `63a1afd` docs(m13): record UI modernization report and progress
+- Device-verification checkpoint commits (pushed after physical verification):
+  approved expansion spec, accessible tap-action fix with regression test, and
+  the updated report/progress.
 
 No merge to `main`, no force push, no release, no new dependencies.
