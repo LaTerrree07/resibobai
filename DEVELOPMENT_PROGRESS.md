@@ -303,3 +303,12 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Tests: deleted obsolete `test/m16b_test.dart`; added `test/m23c_test.dart` (fresh v12, real SQLite v11→v12 migration preserving tag rows/associations and legacy metadata, view-model legacy tag search with filters); updated m19b/m20/m21b/m21d/m22/m23b/search_test and fake repository for schema v12 and tag API removal.
 - Checks: `flutter analyze` clean; `flutter test` 219 passed; `flutter build apk --debug` exit 0 (213,314,184 bytes). Native Android SQLite and UI checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M23C_TEST_REPORT.md`.
+
+## 2026-12-25 — M23-D simplify Library
+
+- Library now has exactly two primary views (Screenshots, Folders) with a tonal segmented control (soft selected background, rounded container, emphasized type, subtle transition, no checkmark, 48 dp targets, horizontally scrollable at large text) and one compact toolbar: result count, sort menu, grid/list toggle and filter button with active-filter dot; context-aware import icon stays in the header. Removed inline Favorites/date/clear/category chips and ChoiceChip view switch.
+- Added `LibraryFilterValues` filter sheet (Category, Imported date presets/custom range, Favorites only) with Apply committing in one refresh, Cancel discarding and Reset returning the draft to defaults. Added `LibraryViewModel.applyFilters`, `LibrarySection`, `selectSection`, `showScreenshots`; switching to Folders exits selection mode.
+- Fixed navigation state in `AppShell`: Home category shortcut, Favorites and View all force Library → Screenshots, clear previous filters and apply the intended filter.
+- Preserved nested folders, breadcrumbs, Unfiled, batch actions, paging and context-aware import.
+- Checks: `flutter analyze` clean; `flutter test` 221 passed (new `test/m23d_test.dart`; updated m21c/m21d/m22/library/m15a UI tests); `flutter build apk --debug` exit 0 (213,325,132 bytes). Native Android and UI checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M23D_TEST_REPORT.md`.

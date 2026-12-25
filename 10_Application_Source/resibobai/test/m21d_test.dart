@@ -233,7 +233,7 @@ void main() {
 
         // Import from inside an open folder defaults to that folder.
         await tester.tap(
-          find.widgetWithText(ChoiceChip, AppStrings.libraryViewFolders),
+          find.byKey(const ValueKey<String>('library-view-folders')),
         );
         await tester.pumpAndSettle();
         await tester.tap(find.text('Work'));

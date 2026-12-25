@@ -41,9 +41,7 @@ Screenshot _shot(int id, {int? folderId, String? filename}) {
 Future<void> _openFolders(WidgetTester tester) async {
   await tester.tap(find.text('Library'));
   await tester.pumpAndSettle();
-  await tester.tap(
-    find.widgetWithText(ChoiceChip, AppStrings.libraryViewFolders),
-  );
+  await tester.tap(find.byKey(const ValueKey<String>('library-view-folders')));
   await tester.pumpAndSettle();
 }
 
@@ -76,12 +74,14 @@ void main() {
     expect(find.text('3 screenshots'), findsOneWidget);
     expect(find.text('work_direct.png'), findsOneWidget);
     expect(
-      find.widgetWithText(ChoiceChip, AppStrings.libraryViewAll),
+      find.byKey(const ValueKey<String>('library-view-screenshots')),
       findsOneWidget,
     );
+    expect(find.text(AppStrings.libraryViewScreenshots), findsOneWidget);
+    expect(find.text(AppStrings.libraryViewFolders), findsOneWidget);
 
     await tester.tap(
-      find.widgetWithText(ChoiceChip, AppStrings.libraryViewFolders),
+      find.byKey(const ValueKey<String>('library-view-folders')),
     );
     await tester.pumpAndSettle();
     expect(find.text('Archive'), findsOneWidget);
@@ -428,11 +428,11 @@ void main() {
       await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
-        find.widgetWithText(ChoiceChip, AppStrings.libraryViewFolders),
+        find.byKey(const ValueKey<String>('library-view-folders')),
       );
       await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(ChoiceChip, AppStrings.libraryViewFolders),
+        find.byKey(const ValueKey<String>('library-view-folders')),
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

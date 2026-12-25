@@ -277,9 +277,19 @@ void main() {
       expect(find.text('fav.png'), findsOneWidget);
       expect(find.text('plain.png'), findsNothing);
       expect(
-        find.widgetWithText(FilterChip, AppStrings.favorites),
+        find.byKey(const ValueKey<String>('library-filter-button')),
         findsOneWidget,
       );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('library-filter-button')),
+      );
+      await tester.pumpAndSettle();
+      final SwitchListTile favoritesTile = tester.widget<SwitchListTile>(
+        find.byKey(const ValueKey<String>('filter-favorites-only')),
+      );
+      expect(favoritesTile.value, isTrue);
+      await tester.tap(find.text(AppStrings.cancel));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
   });

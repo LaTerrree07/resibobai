@@ -453,7 +453,7 @@ void main() {
       await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(ChoiceChip, AppStrings.libraryViewFolders),
+        find.byKey(const ValueKey<String>('library-view-folders')),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Work'));

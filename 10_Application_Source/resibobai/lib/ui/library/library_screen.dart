@@ -12,14 +12,15 @@ import '../../data/services/archive_storage_service.dart';
 import '../../data/services/batch_actions_service.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
-import '../core/widgets/date_filter_chip.dart';
 import '../core/widgets/folder_picker_sheet.dart';
+import '../core/widgets/tonal_controls.dart';
+import 'library_filter_sheet.dart';
 import '../home/home_screen.dart' show ScreenshotTile;
 import 'folders_view.dart';
 
-/// Library: real ready records, category/favorite/tag filters, date sorting,
-/// grid/list toggle, paging, multi-select with safe batch actions and
-/// missing-image fallback.
+/// Library: exactly two primary views (Screenshots and Folders), one compact
+/// toolbar with result count, sorting, grid/list and filter controls, paging,
+/// multi-select with safe batch actions and missing-image fallback.
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
     super.key,
@@ -47,7 +48,6 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   bool _busy = false;
-  bool _foldersView = false;
   late final FolderBrowserViewModel _foldersViewModel;
 
   LibraryViewModel get viewModel => widget.viewModel;
@@ -64,12 +64,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
     viewModel.removeListener(_onViewModelChanged);
     _foldersViewModel.dispose();
     super.dispose();
-  }
-
-  void _switchView(bool folders) {
-    if (_foldersView == folders) return;
-    if (folders && viewModel.selectionMode) viewModel.exitSelection();
-    setState(() => _foldersView = folders);
   }
 
   void _onViewModelChanged() {
@@ -194,7 +188,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       widget.onImport();
       return;
     }
-    into(_foldersView ? _foldersViewModel.currentFolderId : null);
+    into(
+      viewModel.section == LibrarySection.folders
+          ? _foldersViewModel.currentFolderId
+          : null,
+    );
   }
 
   Future<void> _batchMoveToFolder() async {
@@ -330,6 +328,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
     viewModel.setSelectedIds(readyFailed);
   }
 
+  Future<void> _openFilters() async {
+    final LibraryFilterValues? result = await showLibraryFilterSheet(
+      context,
+      categories: viewModel.categories,
+      categoryId: viewModel.selectedCategoryId,
+      favoritesOnly: viewModel.favoritesOnly,
+      dateFilter: viewModel.dateFilter,
+    );
+    if (result == null || !mounted) return;
+    await viewModel.applyFilters(
+      categoryId: result.categoryId,
+      favoritesOnly: result.favoritesOnly,
+      dateFilter: result.dateFilter,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
@@ -341,7 +355,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       builder: (context, _) {
         final bool selection = viewModel.selectionMode;
         final bool canAct = !_busy && viewModel.selectedCount > 0;
-        final bool folderBack = _foldersView && _foldersViewModel.canGoBack;
+        final bool foldersView = viewModel.section == LibrarySection.folders;
+        final bool folderBack = foldersView && _foldersViewModel.canGoBack;
         return PopScope(
           canPop: !selection && !folderBack,
           onPopInvokedWithResult: (bool didPop, Object? result) {
@@ -456,17 +471,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 AppPagePadding(
                   padding: EdgeInsets.fromLTRB(
                     horizontal,
-                    AppSpacing.lg,
+                    AppSpacing.md,
                     horizontal,
-                    AppSpacing.sm,
+                    AppSpacing.xs,
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Semantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Semantics(
                               header: true,
                               child: Text(
                                 AppStrings.libraryTitle,
@@ -475,151 +490,111 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 ).textTheme.headlineLarge,
                               ),
                             ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              _foldersView
+                          ),
+                          IconButton(
+                            tooltip: AppStrings.importScreenshots,
+                            onPressed: _importFromLibrary,
+                            icon: const Icon(
+                              Icons.add_photo_alternate_outlined,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: TonalSegmentedControl<LibrarySection>(
+                          selected: viewModel.section,
+                          onChanged: viewModel.selectSection,
+                          segments: const <TonalSegment<LibrarySection>>[
+                            TonalSegment<LibrarySection>(
+                              value: LibrarySection.screenshots,
+                              label: AppStrings.libraryViewScreenshots,
+                              icon: Icons.photo_library_outlined,
+                              key: ValueKey<String>(
+                                'library-view-screenshots',
+                              ),
+                            ),
+                            TonalSegment<LibrarySection>(
+                              value: LibrarySection.folders,
+                              label: AppStrings.libraryViewFolders,
+                              icon: Icons.folder_outlined,
+                              key: ValueKey<String>('library-view-folders'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              foldersView
                                   ? '${_foldersViewModel.allFolderCount} ${_foldersViewModel.allFolderCount == 1 ? 'folder' : 'folders'}'
                                   : '${viewModel.hasActiveFilters ? viewModel.total : viewModel.allTotal} screenshots',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: brand.textSecondary),
                             ),
-                          ],
-                        ),
-                      ),
-                      if (!_foldersView)
-                        PopupMenuButton<LibrarySortOrder>(
-                          tooltip: AppStrings.sortBy,
-                          icon: const Icon(Icons.sort),
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          initialValue: viewModel.sortOrder,
-                          onSelected: viewModel.setSortOrder,
-                          itemBuilder: (context) =>
-                              <PopupMenuEntry<LibrarySortOrder>>[
-                                CheckedPopupMenuItem<LibrarySortOrder>(
-                                  value: LibrarySortOrder.newestFirst,
-                                  checked:
-                                      viewModel.sortOrder ==
-                                      LibrarySortOrder.newestFirst,
-                                  child: const Text(AppStrings.sortNewest),
-                                ),
-                                CheckedPopupMenuItem<LibrarySortOrder>(
-                                  value: LibrarySortOrder.oldestFirst,
-                                  checked:
-                                      viewModel.sortOrder ==
-                                      LibrarySortOrder.oldestFirst,
-                                  child: const Text(AppStrings.sortOldest),
-                                ),
-                              ],
-                        ),
-                      if (!_foldersView)
-                        IconButton(
-                          tooltip: viewModel.viewMode == LibraryViewMode.grid
-                              ? AppStrings.listView
-                              : AppStrings.gridView,
-                          onPressed: viewModel.toggleViewMode,
-                          icon: Icon(
-                            viewModel.viewMode == LibraryViewMode.grid
-                                ? Icons.view_list_outlined
-                                : Icons.grid_view_outlined,
                           ),
-                        ),
-                      IconButton(
-                        tooltip: AppStrings.importScreenshots,
-                        onPressed: _importFromLibrary,
-                        icon: const Icon(Icons.add_photo_alternate_outlined),
+                          if (!foldersView) ...<Widget>[
+                            PopupMenuButton<LibrarySortOrder>(
+                              tooltip: AppStrings.sortBy,
+                              icon: const Icon(Icons.sort),
+                              padding: const EdgeInsets.all(AppSpacing.sm),
+                              iconSize: 22,
+                              initialValue: viewModel.sortOrder,
+                              onSelected: viewModel.setSortOrder,
+                              itemBuilder: (context) =>
+                                  <PopupMenuEntry<LibrarySortOrder>>[
+                                    CheckedPopupMenuItem<LibrarySortOrder>(
+                                      value: LibrarySortOrder.newestFirst,
+                                      checked:
+                                          viewModel.sortOrder ==
+                                          LibrarySortOrder.newestFirst,
+                                      child: const Text(AppStrings.sortNewest),
+                                    ),
+                                    CheckedPopupMenuItem<LibrarySortOrder>(
+                                      value: LibrarySortOrder.oldestFirst,
+                                      checked:
+                                          viewModel.sortOrder ==
+                                          LibrarySortOrder.oldestFirst,
+                                      child: const Text(AppStrings.sortOldest),
+                                    ),
+                                  ],
+                            ),
+                            IconButton(
+                              tooltip:
+                                  viewModel.viewMode == LibraryViewMode.grid
+                                  ? AppStrings.listView
+                                  : AppStrings.gridView,
+                              onPressed: viewModel.toggleViewMode,
+                              icon: Icon(
+                                viewModel.viewMode == LibraryViewMode.grid
+                                    ? Icons.view_list_outlined
+                                    : Icons.grid_view_outlined,
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey<String>(
+                                'library-filter-button',
+                              ),
+                              tooltip: AppStrings.filter,
+                              onPressed: _openFilters,
+                              icon: Badge(
+                                isLabelVisible: viewModel.hasActiveFilters,
+                                smallSize: 8,
+                                child: const Icon(Icons.tune_rounded),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                   ),
                 ),
-              if (!selection)
-                AppPagePadding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontal,
-                    0,
-                    horizontal,
-                    AppSpacing.xs,
-                  ),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: <Widget>[
-                        ChoiceChip(
-                          label: const Text(AppStrings.libraryViewAll),
-                          selected: !_foldersView,
-                          onSelected: (_) => _switchView(false),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        ChoiceChip(
-                          label: const Text(AppStrings.libraryViewFolders),
-                          selected: _foldersView,
-                          onSelected: (_) => _switchView(true),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (!_foldersView) ...[
-                SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(
-                  horizontal: horizontal,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.sm),
-                      child: FilterChip(
-                        avatar: viewModel.favoritesOnly
-                            ? null
-                            : const Icon(Icons.star_border_rounded, size: 18),
-                        label: const Text(AppStrings.favorites),
-                        selected: viewModel.favoritesOnly,
-                        onSelected: (bool value) =>
-                            viewModel.selectFavoritesOnly(value),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.sm),
-                      child: DateFilterChip(
-                        filter: viewModel.dateFilter,
-                        onChanged: viewModel.selectDateFilter,
-                      ),
-                    ),
-                    if (viewModel.hasActiveFilters)
-                      Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.sm),
-                        child: ActionChip(
-                          label: const Text(AppStrings.clearFilters),
-                          onPressed: viewModel.clearAllFilters,
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.sm),
-                      child: FilterChip(
-                        label: const Text(AppStrings.allCategories),
-                        selected: viewModel.selectedCategoryId == null,
-                        onSelected: (_) => viewModel.selectCategory(null),
-                      ),
-                    ),
-                    ...viewModel.categories.map(
-                      (Category category) => Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.sm),
-                        child: FilterChip(
-                          label: Text(category.name),
-                          selected:
-                              viewModel.selectedCategoryId == category.id,
-                          onSelected: (_) =>
-                              viewModel.selectCategory(category.id),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-                const SizedBox(height: AppSpacing.sm),
-                Expanded(child: _content(context)),
-              ] else
+              if (!foldersView)
+                Expanded(child: _content(context))
+              else
                 Expanded(
                   child: FoldersView(
                     viewModel: _foldersViewModel,

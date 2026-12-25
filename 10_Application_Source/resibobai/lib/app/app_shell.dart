@@ -68,16 +68,23 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  void _openLibrary() => setState(() => _index = 1);
+  Future<void> _openLibrary() async {
+    setState(() => _index = 1);
+    _libraryViewModel.showScreenshots();
+    await _libraryViewModel.clearAllFilters();
+  }
 
   Future<void> _openCategory(int categoryId) async {
     setState(() => _index = 1);
+    _libraryViewModel.showScreenshots();
+    await _libraryViewModel.clearAllFilters();
     await _libraryViewModel.selectCategory(categoryId);
   }
 
   Future<void> _openFavorites() async {
     setState(() => _index = 1);
-    await _libraryViewModel.selectCategory(null);
+    _libraryViewModel.showScreenshots();
+    await _libraryViewModel.clearAllFilters();
     await _libraryViewModel.selectFavoritesOnly(true);
   }
 

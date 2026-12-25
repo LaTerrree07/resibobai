@@ -264,21 +264,27 @@ void main() {
       expect(settingsRepo.values[AppStrings.keyLibraryViewMode], 'list');
       expect(find.byTooltip(AppStrings.gridView), findsOneWidget);
 
-      // Category filter includes Others.
-      final Finder othersChip = find.widgetWithText(FilterChip, 'Others');
-      await tester.ensureVisible(othersChip);
+      // Category filter includes Others, chosen in the filter sheet.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('library-filter-button')),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(othersChip);
+      await tester.tap(find.byKey(const ValueKey<String>('filter-category-6')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text('second.png'), findsOneWidget);
       expect(find.text('first.png'), findsNothing);
       expect(find.text('1 screenshots'), findsOneWidget);
 
       // Empty category state.
-      final Finder gamingChip = find.widgetWithText(FilterChip, 'Gaming');
-      await tester.ensureVisible(gamingChip);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('library-filter-button')),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(gamingChip);
+      await tester.tap(find.byKey(const ValueKey<String>('filter-category-8')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.emptyCategory), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, AppStrings.allCategories));

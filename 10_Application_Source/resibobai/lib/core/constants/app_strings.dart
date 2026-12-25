@@ -155,8 +155,15 @@ abstract final class AppStrings {
       'This image is already in your archive and was skipped.';
 
   // Folders.
-  static const String libraryViewAll = 'All screenshots';
+  static const String libraryViewScreenshots = 'Screenshots';
   static const String libraryViewFolders = 'Folders';
+  static const String filter = 'Filter';
+  static const String filterTitle = 'Filters';
+  static const String apply = 'Apply';
+  static const String reset = 'Reset';
+  static const String category = 'Category';
+  static const String importedDate = 'Imported date';
+  static const String favoritesOnly = 'Favorites only';
   static const String folders = 'Folders';
   static const String folder = 'Folder';
   static const String unfiled = 'Unfiled';

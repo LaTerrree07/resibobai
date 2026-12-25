@@ -9,6 +9,9 @@ import '../data/models/settings_models.dart';
 import '../data/repositories/screenshot_repository.dart';
 import 'settings_controller.dart';
 
+/// Primary Library views. Exactly two: Screenshots and Folders.
+enum LibrarySection { screenshots, folders }
+
 /// Library state with real ready records, category filter (including Others),
 /// date sorting, grid/list mode and 30-record paging.
 class LibraryViewModel extends ChangeNotifier {
@@ -29,6 +32,7 @@ class LibraryViewModel extends ChangeNotifier {
   int _allTotal = 0;
   int _total = 0;
   int? _selectedCategoryId;
+  LibrarySection _section = LibrarySection.screenshots;
   bool _favoritesOnly = false;
   ImportDateFilter _dateFilter = const ImportDateFilter.allTime();
   bool _selectionMode = false;
@@ -53,7 +57,23 @@ class LibraryViewModel extends ChangeNotifier {
     return 0;
   }
   int? get selectedCategoryId => _selectedCategoryId;
+  LibrarySection get section => _section;
   bool get favoritesOnly => _favoritesOnly;
+
+  /// Switches between Screenshots and Folders. Leaving Screenshots exits any
+  /// active selection mode.
+  void selectSection(LibrarySection section) {
+    if (_section == section) return;
+    if (section == LibrarySection.folders && _selectionMode) {
+      _selectionMode = false;
+      _selectedIds.clear();
+    }
+    _section = section;
+    notifyListeners();
+  }
+
+  /// Always returns to the Screenshots view.
+  void showScreenshots() => selectSection(LibrarySection.screenshots);
   ImportDateFilter get dateFilter => _dateFilter;
 
   /// True when any filter narrows the ready list.
@@ -254,6 +274,26 @@ class LibraryViewModel extends ChangeNotifier {
     if (_favoritesOnly == value) return;
     _clearSelectionForFilterChange();
     _favoritesOnly = value;
+    await refresh();
+  }
+
+  /// Applies category, favorites and date filters in one refresh. Invalid
+  /// custom date ranges are ignored and leave every filter unchanged.
+  Future<void> applyFilters({
+    required int? categoryId,
+    required bool favoritesOnly,
+    required ImportDateFilter dateFilter,
+  }) async {
+    if (!dateFilter.isValid) return;
+    if (_selectedCategoryId == categoryId &&
+        _favoritesOnly == favoritesOnly &&
+        _dateFilter == dateFilter) {
+      return;
+    }
+    _clearSelectionForFilterChange();
+    _selectedCategoryId = categoryId;
+    _favoritesOnly = favoritesOnly;
+    _dateFilter = dateFilter;
     await refresh();
   }
 
