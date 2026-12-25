@@ -1,12 +1,13 @@
 import '../data/repositories/screenshot_repository.dart';
 import '../data/services/archive_storage_service.dart';
+import '../data/services/deletion_service.dart';
 import '../data/services/ocr_queue.dart';
+import '../data/services/share_port.dart';
 import '../data/services/startup_reconciler.dart';
 import 'import_controller.dart';
 import 'settings_controller.dart';
 
 /// Shared application dependencies, injected through constructors.
-/// Extended in later milestones with OCR, rules and sharing services.
 class AppDependencies {
   AppDependencies({
     required this.settings,
@@ -15,6 +16,8 @@ class AppDependencies {
     required this.importController,
     this.startupReport,
     this.ocrQueue,
+    this.sharePort,
+    this.deletionService,
   });
 
   final SettingsController settings;
@@ -25,4 +28,10 @@ class AppDependencies {
 
   /// Sequential on-device OCR worker. Null in tests that do not exercise OCR.
   final OcrQueue? ocrQueue;
+
+  /// Explicit share sheet port. Null in tests that do not exercise sharing.
+  final SharePort? sharePort;
+
+  /// Single-item deletion service. Null in tests that do not exercise deletion.
+  final ScreenshotDeletionService? deletionService;
 }

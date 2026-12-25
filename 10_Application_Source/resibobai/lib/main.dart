@@ -9,17 +9,21 @@ import 'app/app.dart';
 import 'app/app_dependencies.dart';
 import 'app/import_controller.dart';
 import 'app/settings_controller.dart';
+import 'core/utils/license_registry.dart';
 import 'data/services/archive_storage_service.dart';
 import 'data/services/categorizer.dart';
+import 'data/services/deletion_service.dart';
 import 'data/services/image_picker_service.dart';
 import 'data/services/import_service.dart';
 import 'data/services/ocr_engine.dart';
 import 'data/services/ocr_queue.dart';
 import 'data/services/resibo_database.dart';
+import 'data/services/share_port.dart';
 import 'data/services/startup_reconciler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerBundledLicenses();
   // Use the Android system photo picker (no broad gallery permission).
   final ImagePickerPlatform pickerPlatform = ImagePickerPlatform.instance;
   if (pickerPlatform is ImagePickerAndroid) {
@@ -64,6 +68,11 @@ Future<void> main() async {
     rules: rules,
   );
 
+  final ScreenshotDeletionService deletionService = ScreenshotDeletionService(
+    repository: database,
+    storage: storage,
+  );
+
   runApp(
     ResiboBaiApp(
       dependencies: AppDependencies(
@@ -73,6 +82,8 @@ Future<void> main() async {
         importController: importController,
         startupReport: startupReport,
         ocrQueue: ocrQueue,
+        sharePort: SharePlusPort(),
+        deletionService: deletionService,
       ),
     ),
   );

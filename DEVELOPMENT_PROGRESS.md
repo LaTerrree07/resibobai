@@ -13,7 +13,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M07 | analyze/test/debug APK pass (host only; real ML Kit pending device) | Not performed | See M07–M09 entry | Device airplane-mode OCR pending |
 | M08 | analyze/test/debug APK pass (host only) | Not performed | See M07–M09 entry | Real OCR-linked categories pending device |
 | M09 | analyze/test/debug APK pass (host only; real SQLite search pending device) | Not performed | See M07–M09 entry | 1k/5k device benchmarks pending |
-| M10 | Not started | Not performed | None | — |
+| M10 | analyze/test/debug APK pass (host only) | Not performed | See M10 entry | Device share/clipboard/delete/backup checks pending |
 | M11 | Not started | Not performed | None | — |
 
 Agent: append dated actual progress and commands, next task, failures, commit hash and push outcome. Never record unperformed checks as passed.
@@ -129,3 +129,13 @@ Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Ass
 - Host checks: `flutter analyze` exit 0 ("No issues found!"); `flutter test` exit 0 (92 tests); `flutter build apk --debug` exit 0.
 - Device checks (fresh-install airplane mode OCR, real recognition, real SQLite search, 1k/5k benchmarks, keyboard/scroll): NOT PERFORMED (no device).
 - Reports: `07_Testing_and_QA/TEST_REPORTS/M07_TEST_REPORT.md`, `M08_TEST_REPORT.md`, `M09_TEST_REPORT.md`.
+
+## 2026-12-25 — M10 archive management and settings
+
+- Added explicit copy (Clipboard, original OCR text unchanged), share (`SharePlusPort` via share_plus `ShareParams(files: [XFile(path)])`, user action only) and single-item delete (confirmation dialog with approved consequences text, `ScreenshotDeletionService`: mark deleting -> delete archive file -> remove row; failures leave deleting state for startup reconciliation; gallery originals untouched).
+- Extended Details with copy button (only when OCR text exists), AppBar share action and overflow delete menu with success/failure snackbars.
+- Extended Settings with real archive storage usage and saved count, storage-unavailable state, privacy text, OCR information/offline note, About (name, tagline, description, version `0.1.0 (build 1)`) and licenses page; bundled Manrope OFL registered locally via `LicenseRegistry`.
+- Inspected manifest and backup rules: no app permissions, `allowBackup=false`, full backup and data extraction rules exclude root/file/database/sharedpref/external/cache and device_* domains; debug merged manifest takes `INTERNET`/`ACCESS_NETWORK_STATE` from ML Kit libraries only.
+- Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (110 tests); `flutter build apk --debug` exit 0.
+- Device checks (share sheet recipient, clipboard paste, delete with gallery original, backup/second device, large text/screen reader): NOT PERFORMED (no device). Release manifest inspection NOT PERFORMED (release build deferred).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M10_TEST_REPORT.md`.

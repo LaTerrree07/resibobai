@@ -78,7 +78,7 @@ class _AppShellState extends State<AppShell> {
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SettingsScreen(settings: widget.dependencies.settings),
+        builder: (_) => SettingsScreen(dependencies: widget.dependencies),
       ),
     );
   }

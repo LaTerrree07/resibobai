@@ -9,8 +9,10 @@ import 'package:resibobai/data/repositories/picker_port.dart';
 import 'package:resibobai/data/repositories/screenshot_repository.dart';
 import 'package:resibobai/data/repositories/settings_repository.dart';
 import 'package:resibobai/data/services/archive_storage_service.dart';
+import 'package:resibobai/data/services/deletion_service.dart';
 import 'package:resibobai/data/services/import_service.dart';
 import 'package:resibobai/data/services/ocr_queue.dart';
+import 'package:resibobai/data/services/share_port.dart';
 
 import 'fake_repository.dart';
 
@@ -52,6 +54,8 @@ Future<AppDependencies> buildTestDependencies({
   ImagePickerPort? picker,
   ImportController? importController,
   OcrQueue? ocrQueue,
+  SharePort? sharePort,
+  ScreenshotDeletionService? deletionService,
 }) async {
   final Map<String, String> values = <String, String>{
     AppStrings.keyOnboardingCompleted: onboardingCompleted ? 'true' : 'false',
@@ -88,5 +92,7 @@ Future<AppDependencies> buildTestDependencies({
     storage: storageService,
     importController: controller,
     ocrQueue: ocrQueue,
+    sharePort: sharePort,
+    deletionService: deletionService,
   );
 }

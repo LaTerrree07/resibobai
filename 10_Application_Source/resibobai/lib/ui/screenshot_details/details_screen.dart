@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../../app/app_dependencies.dart';
 import '../../core/constants/app_colors.dart';
@@ -8,14 +9,15 @@ import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../data/models/app_enums.dart';
 import '../../data/models/screenshot.dart';
+import '../../data/services/deletion_service.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../image_viewer/image_viewer_screen.dart';
 import 'category_selector_sheet.dart';
 
 /// Screenshot details: actual image preview, category, import date, OCR
-/// status and selectable recognized text. Archive actions (copy/share/delete)
-/// are wired in M10; OCR retry in M07.
+/// status, selectable recognized text, copy, explicit share and single-item
+/// delete with confirmation.
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({
     super.key,
@@ -93,6 +95,79 @@ class _DetailsScreenState extends State<DetailsScreen> {
     }
   }
 
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _copyText(Screenshot row) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: row.ocrText));
+      _showSnack(AppStrings.textCopied);
+    } catch (_) {
+      _showSnack(AppStrings.copyFailed);
+    }
+  }
+
+  Future<void> _share(Screenshot row) async {
+    final sharePort = widget.dependencies.sharePort;
+    if (sharePort == null) return;
+    if (!_fileExists) {
+      _showSnack(AppStrings.shareFailed);
+      return;
+    }
+    try {
+      await sharePort.shareFile(
+        absolutePath: widget.dependencies.storage.absolutePathFor(row.imagePath),
+      );
+    } catch (_) {
+      _showSnack(AppStrings.shareFailed);
+    }
+  }
+
+  Future<void> _confirmDelete(Screenshot row) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text(AppStrings.deleteTitle),
+        content: const Text(AppStrings.deleteDialogMessage),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(AppStrings.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(AppStrings.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final NavigatorState navigator = Navigator.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final deletionService = widget.dependencies.deletionService;
+    final DeleteResult result = deletionService == null
+        ? DeleteResult.failed
+        : await deletionService.deleteById(row.id);
+    if (result == DeleteResult.deleted) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text(AppStrings.deleteSuccess)),
+      );
+      if (navigator.canPop()) navigator.pop();
+    } else {
+      messenger.showSnackBar(
+        const SnackBar(content: Text(AppStrings.deleteFailed)),
+      );
+    }
+  }
+
   void _openViewer(Screenshot row) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -116,7 +191,36 @@ class _DetailsScreenState extends State<DetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.detailsTitle)),
+      appBar: AppBar(
+        title: const Text(AppStrings.detailsTitle),
+        actions: _row == null
+            ? const <Widget>[]
+            : <Widget>[
+                IconButton(
+                  tooltip: AppStrings.share,
+                  icon: const Icon(Icons.share_outlined),
+                  onPressed: () => _share(_row!),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: AppStrings.archiveActions,
+                  onSelected: (String value) {
+                    if (value == 'delete') _confirmDelete(_row!);
+                  },
+                  itemBuilder: (context) => const <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Row(
+                        children: <Widget>[
+                          Icon(Icons.delete_outline),
+                          SizedBox(width: AppSpacing.sm),
+                          Text(AppStrings.delete),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+      ),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -250,6 +354,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
               ? null
               : () => widget.dependencies.ocrQueue!.retry(row.id),
         ),
+        if (row.ocrText.trim().isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          AppSecondaryButton(
+            label: AppStrings.copyText,
+            icon: Icons.copy_outlined,
+            onPressed: () => _copyText(row),
+          ),
+        ],
         const SizedBox(height: AppSpacing.xxl),
       ],
     );
