@@ -117,3 +117,15 @@ Phase 3 establishes the approved design baseline, not a functioning app. Phase 4
 
 ## 10. Consolidated scope clarifications
 Single-item deletion and sharing required; batch destructive actions and selection are deferred. No emulator. Follow the database, search, OCR and storage contracts in 04_Architecture_and_Database. Persist onboarding and settings through SQLite. All category filters include Others. Do not claim a verified privacy guarantee.
+
+## 11. Implementation update — v1.2 Smart Organization Update (M23)
+
+This section records the M23 consolidation; where the earlier screen table conflicts, this section describes the current app. The visual identity (Signature UI v2, Manrope, C1 branding, Light/Dark/System themes) is unchanged.
+
+- **Home:** brand header with Settings, headline, prominent search entry, Import screenshots, Favorites full-width shortcut, category shortcut chips with real counts and View all categories, Recently added with View all, then the compact archive summary strip. Empty and loading states stay below the shortcuts.
+- **Library:** exactly two views, Screenshots and Folders, in one tonal segmented control. Screenshots has one compact toolbar: result count, sort, grid/list toggle and one Filter button. Folders keeps nested folder navigation, breadcrumbs, Unfiled, folder actions and context-aware import. No category/favorites browsing chips and no separate By Category view.
+- **Search:** search field, one Filter button and results. Inline category, tag, date, favorites, clear-filters, folder-scope and include-subfolders chips are removed. Result cards show the folder path or Unfiled and legacy labels "Previous category" and "Previous tag" when matched.
+- **Shared filters:** Library and Search open the same filter sheet with Category, Folder (All folders, Unfiled, each folder path), Include subfolders, Imported date and Favorites only. Apply, Reset and Cancel. Single-choice rows use tonal pill controls without checkmarks; Include subfolders is disabled unless a specific folder is selected.
+- **Details:** image, View full image, name with Favorite and Rename, one compact Category/Folder/Imported card (Change category, Move to folder, Remove from folder), OCR status, Personal note, Recognized text, then Copy extracted text and Share. No Tags section; category selector has only the eight built-ins and no New category.
+- **Settings:** Appearance (Light/Dark/System), Archive, Search history, Privacy and intelligence, Text recognition, About and licenses. No Manage categories or Manage tags entries.
+- **Retired data:** custom category names and tag names remain searchable as legacy metadata; former custom-category screenshots move to Others and used custom categories get a Migrated categories folder. No screenshot, note, OCR text, favorite, file or existing tag row is deleted.

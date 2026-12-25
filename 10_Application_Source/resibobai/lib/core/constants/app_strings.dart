@@ -57,60 +57,8 @@ abstract final class AppStrings {
       'Only your personal note is removed. The screenshot, recognized text '
       'and category stay unchanged.';
   static const String noteMatch = 'Personal note';
-  static const String manageCategories = 'Manage categories';
-  static const String newCategory = 'New category';
-  static const String categoryNameLabel = 'Category name';
   static const String create = 'Create';
-  static const String rename = 'Rename';
-  static const String renameCategory = 'Rename category';
-  static const String deleteCategory = 'Delete category';
-  static const String categoryNameDuplicate =
-      'A category with this name already exists.';
-  static const String categorySaved = 'Category saved.';
-  static const String categoryCreated = 'Category created.';
-  static const String categorySaveFailed =
-      'Could not save the category. Try again.';
-  static const String categoryDeleted = 'Category deleted.';
-  static const String categoryDeleteFailed =
-      'Could not delete this category. Try again.';
-  static const String builtIn = 'Built-in';
-  static const String custom = 'Custom';
-  static const String deleteCategoryTitle = 'Delete this category?';
-  static const String deleteCategoryHint =
-      'Its screenshots move to Others. Screenshots, notes, tags and favorites '
-      'are kept.';
-
-  static String deleteCategoryMessage(int count) => count == 1
-      ? '1 screenshot will move to Others. The screenshot, note, tags and '
-            'favorite state are kept.'
-      : '$count screenshots will move to Others. The screenshots, notes, tags '
-            'and favorite states are kept.';
-
-  static const String unnamedCategoryError = 'Category name is invalid.';
-  static const String tags = 'Tags';
-  static const String tag = 'Tag';
-  static const String tagMatch = 'Tag';
-  static const String filterByTag = 'Filter by tag';
-  static const String allTags = 'All tags';
-  static const String noTagsYet = 'No tags yet.';
-  static const String addTags = 'Add tags';
-  static const String newTag = 'New tag';
-  static const String tagNameLabel = 'Tag name';
-  static const String tagSaved = 'Tag saved.';
-  static const String tagCreated = 'Tag created.';
-  static const String tagDeleted = 'Tag deleted.';
-  static const String tagSaveFailed = 'Could not save the tag. Try again.';
-  static const String tagDeleteFailed = 'Could not delete this tag. Try again.';
-  static const String tagUpdateFailed = 'Could not update tags. Try again.';
-  static const String tagDuplicate = 'A tag with this name already exists.';
-  static const String tagLimitReached =
-      'This screenshot already has 20 tags. Remove one to add another.';
-  static const String manageTags = 'Manage tags';
-  static const String renameTag = 'Rename tag';
-  static const String deleteTagTitle = 'Delete this tag?';
-  static const String searchTagsHint = 'Search tags';
   static const String close = 'Close';
-  static const String selectScreenshots = 'Select';
   static const String selectAllLoaded = 'Select all loaded';
   static const String clearSelection = 'Clear selection';
   static const String exitSelection = 'Exit selection mode';
@@ -125,27 +73,16 @@ abstract final class AppStrings {
   static const String deleteSelectedTitle = 'Delete selected screenshots?';
   static const String batchCategoryUpdated = 'Category updated.';
   static const String batchFavoriteUpdated = 'Favorites updated.';
-  static const String batchFailed = 'Some screenshots could not be updated.';
-  static const String batchDeleteDone = 'Deletion finished.';
-  static const String batchNoFilesShared = 'Nothing was shared.';
   static const String duplicatesSkipped = 'Duplicates skipped';
   static const String recentSearches = 'Recent searches';
-  static const String dateFilter = 'Date';
   static const String dateFilterAllTime = 'All time';
   static const String dateFilterToday = 'Today';
   static const String dateFilterLast7Days = 'Last 7 days';
   static const String dateFilterThisMonth = 'This month';
   static const String dateFilterCustom = 'Custom range…';
-  static const String clearFilters = 'Clear filters';
-  static const String dateRangeStart = 'Start date';
-  static const String dateRangeEnd = 'End date';
   static const String dateRangeInvalid =
       'Start date must be on or before the end date.';
-  static const String dateRangeMissing = 'Choose a start date and an end date.';
   static const String clearAllRecentSearches = 'Clear all';
-  static const String recentSearchHint = 'Search history is off';
-  static const String recentSearchHintOff =
-      'Turn on Search history in Settings to see your recent searches here.';
   static const String removeRecentSearch = 'Remove recent search';
   static const String searchSection = 'Search';
   static const String searchHistory = 'Search history';
@@ -191,7 +128,6 @@ abstract final class AppStrings {
       'Folders can be nested up to five levels.';
   static const String folderDeleteTitle = 'Delete this folder?';
   static const String folderConflictTitle = 'Folder name conflict';
-  static const String folderDeleteConflictTitle = 'Folder name conflict';
   static const String folderDeleteConflictClose = 'Close';
   static const String folderEmptyRoot = 'No folders yet.';
   static const String folderEmptyRootHint =
@@ -203,7 +139,6 @@ abstract final class AppStrings {
       'No screenshots are directly in this folder.';
   static const String unfiledEmpty = 'No unfiled screenshots.';
   static const String unfiledEmptyHint = 'Every screenshot is inside a folder.';
-  static const String folderActions = 'Folder actions';
   static const String moveToFolder = 'Move to folder';
   static const String moveHere = 'Move here';
   static const String topLevel = 'Top level';
@@ -222,9 +157,6 @@ abstract final class AppStrings {
   static const String batchMoveToFolder = 'Move to folder';
   static const String allFolders = 'All folders';
   static const String includeSubfolders = 'Include subfolders';
-  static const String folderScopeTitle = 'Search folder';
-
-  static String folderScopeChip(String path) => 'Folder: $path';
 
   static String batchMovedToFolder(int count) => count == 1
       ? '1 screenshot moved to folder.'
@@ -300,20 +232,11 @@ abstract final class AppStrings {
       ? '1 screenshot deleted.'
       : '$count screenshots deleted.';
 
-  static String deleteTagMessage(int count) => count == 1
-      ? 'This tag is linked to 1 screenshot. The link is removed; the '
-            'screenshot and its data are kept.'
-      : 'This tag is linked to $count screenshots. The links are removed; the '
-            'screenshots and their data are kept.';
-
-  static String tagsUsedCount(int count, int max) => '$count of $max tags';
-
   // Import.
   static const String importSuccess = 'Screenshots imported successfully.';
   static const String partialImport = 'Some screenshots need attention.';
   static const String reviewFailedItems = 'Review failed items';
   static const String notEnoughStorage = 'Not enough storage.';
-  static const String freeUpSpace = 'Free up space and try again.';
   static const String importFailure = 'Could not import this image.';
 
   // OCR.
@@ -361,7 +284,6 @@ abstract final class AppStrings {
   static const String imageUnavailable = 'Image unavailable.';
   static const String backToLibrary = 'Back to library';
   static const String recognizedText = 'Recognized text';
-  static const String importedOn = 'Imported';
 
   // Library / filters.
   static const String sortNewest = 'Newest first';
@@ -379,8 +301,6 @@ abstract final class AppStrings {
   static const String themeSystem = 'System';
   static const String storagePrivacy = 'Privacy and intelligence';
   static const String ocrInformation = 'Text recognition';
-  static const String about = 'About';
-  static const String licenses = 'Open source licenses';
 
   // Onboarding.
   static const String onboarding1Title = 'A home for your screenshots.';

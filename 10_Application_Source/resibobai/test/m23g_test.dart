@@ -130,7 +130,7 @@ void main() {
     await tester.tap(find.byTooltip(AppStrings.settings));
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.manageTags), findsNothing);
+    expect(find.text('Manage tags'), findsNothing);
     expect(find.text('Manage categories'), findsNothing);
     expect(find.text('Manage tags'), findsNothing);
     expect(find.text(AppStrings.themeLight), findsOneWidget);

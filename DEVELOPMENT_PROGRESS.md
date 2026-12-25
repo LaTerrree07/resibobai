@@ -333,3 +333,12 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Settings keeps theme, archive, search history, privacy/intelligence, OCR info, licenses, About and branding; verified no custom category or tag management entries. Signature UI v2, Manrope, branding and Light/Dark/System themes unchanged.
 - Checks: `flutter analyze` clean; `flutter test` 230 passed (new `test/m23g_test.dart`; updated scrolling order in library, m13_ui, m15b and ocr tests); `flutter build apk --debug` exit 0 (213,326,167 bytes). Native Android and UI checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M23G_TEST_REPORT.md`.
+
+## 2026-12-25 — M23-H verification, cleanup, docs and final report
+
+- Verified retained functionality on host through existing M13–M23 tests and new `test/m23h_test.dart`: retired controls absent, core surfaces present, 48 dp toolbar/favorite targets, shared filter sheet usable at 320 dp and 2x text; legacy data/SQLite migrations (v1→v12, real FFI), folder integrity, navigation, filtering, accessibility and responsive layouts covered by existing suites plus the new tests.
+- Removed 58 unused `AppStrings` constants/methods left from retired custom categories/tags, old filter chips and old folder-scope sheet. Legacy `tags`/`screenshot_tags` tables stay in the DB by design; `category_name_dialog.dart` stays because folder create/rename uses it.
+- Updated technical docs to v1.2/schema v12: `04_Architecture_and_Database/ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `CATEGORIZATION_RULES.md`, `SEARCH_ENGINE.md`; added v1.2 implementation notes to `03_UI_UX_Design/UI_UX_SPECIFICATION.md` and `SIGNATURE_UI_V2.md`; rewrote `07_Testing_and_QA/TEST_REPORTS/FINAL_DEVICE_QA_CHECKLIST.md` for v12 and current screens/filters.
+- Checks: `flutter analyze` clean (Flutter 3.47.7); `flutter test` 232 passed; `flutter build apk --debug` exit 0 (213,322,813 bytes; `10_Application_Source/resibobai/build/app/outputs/flutter-apk/app-debug.apk`). Native Android SQLite upgrade, UI, TalkBack, OCR on device and performance NOT PERFORMED (PENDING DEVICE QA).
+- Final report with milestones, commits, tests, schema, migrations, APK path, device checks and limitations: `07_Testing_and_QA/TEST_REPORTS/M23H_TEST_REPORT.md`.
+- Next: owner installs the debug APK over existing data and completes `FINAL_DEVICE_QA_CHECKLIST.md` on the physical phone. M23 is provisional, not device-verified.
