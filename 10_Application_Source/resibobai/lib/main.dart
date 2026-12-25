@@ -11,6 +11,7 @@ import 'app/import_controller.dart';
 import 'app/settings_controller.dart';
 import 'core/utils/license_registry.dart';
 import 'data/services/archive_storage_service.dart';
+import 'data/services/batch_actions_service.dart';
 import 'data/services/categorizer.dart';
 import 'data/services/deletion_service.dart';
 import 'data/services/image_picker_service.dart';
@@ -72,6 +73,13 @@ Future<void> main() async {
     repository: database,
     storage: storage,
   );
+  final SharePlusPort sharePort = SharePlusPort();
+  final BatchActionsService batchActions = BatchActionsService(
+    repository: database,
+    storage: storage,
+    deletionService: deletionService,
+    sharePort: sharePort,
+  );
 
   runApp(
     ResiboBaiApp(
@@ -82,8 +90,9 @@ Future<void> main() async {
         importController: importController,
         startupReport: startupReport,
         ocrQueue: ocrQueue,
-        sharePort: SharePlusPort(),
+        sharePort: sharePort,
         deletionService: deletionService,
+        batchActions: batchActions,
       ),
     ),
   );

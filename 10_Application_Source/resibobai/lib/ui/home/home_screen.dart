@@ -433,19 +433,33 @@ class ScreenshotTile extends StatelessWidget {
     required this.screenshot,
     required this.absolutePath,
     required this.onTap,
+    this.onLongPress,
+    this.selected = false,
+    this.selectionMode = false,
   });
 
   final Screenshot screenshot;
   final String absolutePath;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final bool selected;
+  final bool selectionMode;
 
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Card(
       clipBehavior: Clip.antiAlias,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: AppRadius.radiusMd,
+              side: BorderSide(color: scheme.primary, width: 2),
+            )
+          : null,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -458,6 +472,34 @@ class ScreenshotTile extends StatelessWidget {
                     absolutePath: absolutePath,
                     borderRadius: BorderRadius.zero,
                   ),
+                  if (selectionMode)
+                    Positioned(
+                      top: AppSpacing.xs,
+                      left: AppSpacing.xs,
+                      child: Semantics(
+                        label: selected ? 'Selected' : 'Not selected',
+                        child: ExcludeSemantics(
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? scheme.primary
+                                  : scheme.surface,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              selected
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
+                              size: 16,
+                              color: selected
+                                  ? scheme.onPrimary
+                                  : scheme.outline,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (screenshot.isFavorite)
                     Positioned(
                       top: AppSpacing.xs,

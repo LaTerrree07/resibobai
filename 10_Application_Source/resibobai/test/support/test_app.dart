@@ -9,6 +9,7 @@ import 'package:resibobai/data/repositories/picker_port.dart';
 import 'package:resibobai/data/repositories/screenshot_repository.dart';
 import 'package:resibobai/data/repositories/settings_repository.dart';
 import 'package:resibobai/data/services/archive_storage_service.dart';
+import 'package:resibobai/data/services/batch_actions_service.dart';
 import 'package:resibobai/data/services/deletion_service.dart';
 import 'package:resibobai/data/services/import_service.dart';
 import 'package:resibobai/data/services/ocr_queue.dart';
@@ -56,6 +57,7 @@ Future<AppDependencies> buildTestDependencies({
   OcrQueue? ocrQueue,
   SharePort? sharePort,
   ScreenshotDeletionService? deletionService,
+  BatchActionsService? batchActions,
 }) async {
   final Map<String, String> values = <String, String>{
     AppStrings.keyOnboardingCompleted: onboardingCompleted ? 'true' : 'false',
@@ -86,6 +88,9 @@ Future<AppDependencies> buildTestDependencies({
           picker: picker ?? EmptyImagePicker(),
         ),
       );
+  final ScreenshotDeletionService effectiveDeletion =
+      deletionService ??
+      ScreenshotDeletionService(repository: repository, storage: storageService);
   return AppDependencies(
     settings: settings,
     screenshots: repository,
@@ -94,5 +99,13 @@ Future<AppDependencies> buildTestDependencies({
     ocrQueue: ocrQueue,
     sharePort: sharePort,
     deletionService: deletionService,
+    batchActions:
+        batchActions ??
+        BatchActionsService(
+          repository: repository,
+          storage: storageService,
+          deletionService: effectiveDeletion,
+          sharePort: sharePort,
+        ),
   );
 }

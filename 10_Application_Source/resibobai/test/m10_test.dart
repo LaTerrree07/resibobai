@@ -62,6 +62,11 @@ class _FakeSharePort implements SharePort {
   bool fail = false;
 
   @override
+  Future<void> shareFiles({required List<String> absolutePaths}) async {
+    shared.addAll(absolutePaths);
+  }
+
+  @override
   Future<void> shareFile({required String absolutePath}) async {
     if (fail) throw Exception('share sheet unavailable');
     shared.add(absolutePath);

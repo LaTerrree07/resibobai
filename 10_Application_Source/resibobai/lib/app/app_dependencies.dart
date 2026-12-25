@@ -1,5 +1,6 @@
 import '../data/repositories/screenshot_repository.dart';
 import '../data/services/archive_storage_service.dart';
+import '../data/services/batch_actions_service.dart';
 import '../data/services/deletion_service.dart';
 import '../data/services/ocr_queue.dart';
 import '../data/services/share_port.dart';
@@ -18,6 +19,7 @@ class AppDependencies {
     this.ocrQueue,
     this.sharePort,
     this.deletionService,
+    this.batchActions,
   });
 
   final SettingsController settings;
@@ -34,4 +36,7 @@ class AppDependencies {
 
   /// Single-item deletion service. Null in tests that do not exercise deletion.
   final ScreenshotDeletionService? deletionService;
+
+  /// Batch screenshot actions (category, favorite, share, delete).
+  final BatchActionsService? batchActions;
 }

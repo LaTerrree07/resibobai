@@ -675,6 +675,47 @@ class FakeScreenshotRepository extends ChangeNotifier
   }
 
   @override
+  Future<int> setFavoriteMany(
+    List<int> ids,
+    bool favorite, {
+    required DateTime updatedAt,
+  }) async {
+    int count = 0;
+    for (final int id in ids.toSet()) {
+      final int i = _index(id);
+      if (i < 0 || _rows[i].lifecycleStatus != LifecycleStatus.ready) continue;
+      _rows[i] = _rows[i].copyWith(
+        isFavorite: favorite,
+        updatedAt: updatedAt.toUtc(),
+      );
+      count++;
+    }
+    if (count > 0) notifyListeners();
+    return count;
+  }
+
+  @override
+  Future<int> updateCategoryMany(
+    List<int> ids,
+    int categoryId, {
+    required DateTime updatedAt,
+  }) async {
+    int count = 0;
+    for (final int id in ids.toSet()) {
+      final int i = _index(id);
+      if (i < 0 || _rows[i].lifecycleStatus != LifecycleStatus.ready) continue;
+      _rows[i] = _rows[i].copyWith(
+        categoryId: categoryId,
+        categorySource: CategorySource.manual,
+        updatedAt: updatedAt.toUtc(),
+      );
+      count++;
+    }
+    if (count > 0) notifyListeners();
+    return count;
+  }
+
+  @override
   Future<void> updatePersonalNote(
     int id,
     String note, {

@@ -110,6 +110,42 @@ abstract final class AppStrings {
   static const String deleteTagTitle = 'Delete this tag?';
   static const String searchTagsHint = 'Search tags';
   static const String close = 'Close';
+  static const String selectScreenshots = 'Select';
+  static const String selectAllLoaded = 'Select all loaded';
+  static const String clearSelection = 'Clear selection';
+  static const String exitSelection = 'Exit selection mode';
+  static const String selectionCleared = 'Selection cleared.';
+  static const String selectionLimit =
+      'You can select up to 50 screenshots at once.';
+  static const String shareLimit =
+      'You can share up to 10 screenshots at once.';
+  static const String batchShareMissing =
+      'Some selected images are unavailable. Nothing was shared.';
+  static const String batchShareFailed = 'Could not open the share sheet.';
+  static const String deleteSelectedTitle = 'Delete selected screenshots?';
+  static const String batchCategoryUpdated = 'Category updated.';
+  static const String batchFavoriteUpdated = 'Favorites updated.';
+  static const String batchFailed = 'Some screenshots could not be updated.';
+  static const String batchDeleteDone = 'Deletion finished.';
+  static const String batchNoFilesShared = 'Nothing was shared.';
+
+  static String selectedCount(int count) => '$count selected';
+
+  static String deleteSelectedMessage(int count) => count == 1
+      ? 'This removes the app-managed image, its recognized text and related '
+            'archive details for 1 screenshot. The original image in your '
+            'gallery is not changed. Deletion cannot be undone.'
+      : 'This removes the app-managed images, their recognized text and '
+            'related archive details for $count screenshots. The original '
+            'images in your gallery are not changed. Deletion cannot be undone.';
+
+  static String batchResult(int succeeded, int failed) => failed == 0
+      ? '$succeeded done.'
+      : '$succeeded done, $failed failed.';
+
+  static String batchDeletedCount(int count) => count == 1
+      ? '1 screenshot deleted.'
+      : '$count screenshots deleted.';
 
   static String deleteTagMessage(int count) => count == 1
       ? 'This tag is linked to 1 screenshot. The link is removed; the '

@@ -133,6 +133,7 @@ class _AppShellState extends State<AppShell> {
             storage: widget.dependencies.storage,
             onImport: _openImport,
             onOpenDetails: (s) => _openDetails(s.id),
+            batchActions: widget.dependencies.batchActions,
           ),
           SearchScreen(
             viewModel: _searchViewModel,

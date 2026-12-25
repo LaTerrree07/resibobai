@@ -246,6 +246,20 @@ class _DelayedSearchRepository implements ScreenshotRepository {
   }) =>
       _inner.setFavorite(id, favorite, updatedAt: updatedAt);
   @override
+  Future<int> setFavoriteMany(
+    List<int> ids,
+    bool favorite, {
+    required DateTime updatedAt,
+  }) =>
+      _inner.setFavoriteMany(ids, favorite, updatedAt: updatedAt);
+  @override
+  Future<int> updateCategoryMany(
+    List<int> ids,
+    int categoryId, {
+    required DateTime updatedAt,
+  }) =>
+      _inner.updateCategoryMany(ids, categoryId, updatedAt: updatedAt);
+  @override
   Future<void> updatePersonalNote(
     int id,
     String note, {

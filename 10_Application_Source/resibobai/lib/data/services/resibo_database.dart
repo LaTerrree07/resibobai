@@ -1236,6 +1236,57 @@ class ResiboDatabase extends ChangeNotifier
   }
 
   @override
+  Future<int> setFavoriteMany(
+    List<int> ids,
+    bool favorite, {
+    required DateTime updatedAt,
+  }) async {
+    if (ids.isEmpty) return 0;
+    final int ms = updatedAt.toUtc().millisecondsSinceEpoch;
+    final String placeholders = List<String>.filled(ids.length, '?').join(',');
+    final int count = await _db.transaction<int>((txn) async {
+      return txn.rawUpdate(
+        'UPDATE $_screenshots SET is_favorite = ?, updated_at = ? '
+        'WHERE lifecycle_status = ? AND id IN ($placeholders)',
+        <Object?>[
+          favorite ? 1 : 0,
+          ms,
+          LifecycleStatus.ready.dbValue,
+          ...ids,
+        ],
+      );
+    });
+    if (count > 0) notifyListeners();
+    return count;
+  }
+
+  @override
+  Future<int> updateCategoryMany(
+    List<int> ids,
+    int categoryId, {
+    required DateTime updatedAt,
+  }) async {
+    if (ids.isEmpty) return 0;
+    final int ms = updatedAt.toUtc().millisecondsSinceEpoch;
+    final String placeholders = List<String>.filled(ids.length, '?').join(',');
+    final int count = await _db.transaction<int>((txn) async {
+      return txn.rawUpdate(
+        'UPDATE $_screenshots SET category_id = ?, category_source = ?, '
+        'updated_at = ? WHERE lifecycle_status = ? AND id IN ($placeholders)',
+        <Object?>[
+          categoryId,
+          CategorySource.manual.dbValue,
+          ms,
+          LifecycleStatus.ready.dbValue,
+          ...ids,
+        ],
+      );
+    });
+    if (count > 0) notifyListeners();
+    return count;
+  }
+
+  @override
   Future<void> updatePersonalNote(
     int id,
     String note, {

@@ -8,26 +8,264 @@ import '../../data/models/app_enums.dart';
 import '../../data/models/screenshot.dart';
 import '../../data/models/settings_models.dart';
 import '../../data/services/archive_storage_service.dart';
+import '../../data/services/batch_actions_service.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../core/widgets/tag_filter_chip.dart';
 import '../home/home_screen.dart' show ScreenshotTile;
 
-/// Library: real ready records, category filter chips (including Others),
-/// date sorting, grid/list toggle, paging and missing-image fallback.
-class LibraryScreen extends StatelessWidget {
+/// Library: real ready records, category/favorite/tag filters, date sorting,
+/// grid/list toggle, paging, multi-select with safe batch actions and
+/// missing-image fallback.
+class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
     super.key,
     required this.viewModel,
     required this.storage,
     required this.onImport,
     required this.onOpenDetails,
+    this.batchActions,
   });
 
   final LibraryViewModel viewModel;
   final ArchiveStorageService storage;
   final VoidCallback onImport;
   final ValueChanged<Screenshot> onOpenDetails;
+  final BatchActionsService? batchActions;
+
+  @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  bool _busy = false;
+
+  LibraryViewModel get viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.addListener(_onViewModelChanged);
+  }
+
+  @override
+  void dispose() {
+    viewModel.removeListener(_onViewModelChanged);
+    super.dispose();
+  }
+
+  void _onViewModelChanged() {
+    if (!mounted) return;
+    if (viewModel.consumeSelectionClearedNotice()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _snack(AppStrings.selectionCleared);
+      });
+    }
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _enterSelection(Screenshot item) {
+    if (!viewModel.enterSelection(item.id)) {
+      _snack(AppStrings.selectionLimit);
+    }
+  }
+
+  void _toggleSelection(Screenshot item) {
+    if (!viewModel.toggleSelection(item.id)) {
+      _snack(AppStrings.selectionLimit);
+    }
+  }
+
+  void _selectAllLoaded() {
+    final int before = viewModel.selectedCount;
+    viewModel.selectAllLoaded();
+    if (before < LibraryViewModel.maxSelection &&
+        viewModel.selectedCount >= LibraryViewModel.maxSelection) {
+      _snack(AppStrings.selectionLimit);
+    }
+  }
+
+  Future<void> _toggleFavorite(BuildContext context, Screenshot item) async {
+    final bool next = !item.isFavorite;
+    final bool ok = await viewModel.setFavorite(item, next);
+    _snack(
+      !ok
+          ? AppStrings.favoriteUpdateFailed
+          : next
+          ? AppStrings.addedToFavorites
+          : AppStrings.removedFromFavorites,
+    );
+  }
+
+  Future<int?> _pickCategory() async {
+    final List<Category> categories = viewModel.categories;
+    return showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                AppStrings.changeCategory,
+                style: Theme.of(sheetContext).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: <Widget>[
+                    for (final Category category in categories)
+                      ListTile(
+                        minTileHeight: 48,
+                        leading: const Icon(Icons.folder_rounded),
+                        title: Text(category.name),
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(category.id),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _batchCategory() async {
+    final BatchActionsService? service = widget.batchActions;
+    if (service == null || _busy || viewModel.selectedCount == 0) return;
+    final List<int> ids = viewModel.selectedIds;
+    final int? categoryId = await _pickCategory();
+    if (categoryId == null || !mounted) return;
+    setState(() => _busy = true);
+    final BatchActionResult result = await service.setCategory(ids, categoryId);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _snack(
+      result.allSucceeded
+          ? AppStrings.batchCategoryUpdated
+          : AppStrings.batchResult(result.succeeded, result.failed),
+    );
+    if (result.allSucceeded) {
+      viewModel.exitSelection();
+    } else {
+      viewModel.setSelectedIds(result.failedIds);
+    }
+  }
+
+  Future<void> _batchFavorite(bool favorite) async {
+    final BatchActionsService? service = widget.batchActions;
+    if (service == null || _busy || viewModel.selectedCount == 0) return;
+    final List<int> ids = viewModel.selectedIds;
+    setState(() => _busy = true);
+    final BatchActionResult result = await service.setFavorite(ids, favorite);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _snack(
+      result.allSucceeded
+          ? AppStrings.batchFavoriteUpdated
+          : AppStrings.batchResult(result.succeeded, result.failed),
+    );
+    if (result.allSucceeded) {
+      viewModel.exitSelection();
+    } else {
+      viewModel.setSelectedIds(result.failedIds);
+    }
+  }
+
+  Future<void> _batchShare() async {
+    final BatchActionsService? service = widget.batchActions;
+    if (service == null || _busy || viewModel.selectedCount == 0) return;
+    final List<int> ids = viewModel.selectedIds;
+    if (ids.length > BatchActionsService.maxShareImages) {
+      _snack(AppStrings.shareLimit);
+      return;
+    }
+    setState(() => _busy = true);
+    final BatchShareResult result = await service.share(ids);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (result.shared) {
+      viewModel.exitSelection();
+      return;
+    }
+    if (result.missingIds.isNotEmpty) {
+      _snack(AppStrings.batchShareMissing);
+      viewModel.setSelectedIds(result.missingIds);
+    } else {
+      _snack(AppStrings.batchShareFailed);
+    }
+  }
+
+  Future<void> _batchDelete() async {
+    final BatchActionsService? service = widget.batchActions;
+    if (service == null || _busy || viewModel.selectedCount == 0) return;
+    final List<int> ids = viewModel.selectedIds;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text(AppStrings.deleteSelectedTitle),
+        content: Text(AppStrings.deleteSelectedMessage(ids.length)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(AppStrings.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(AppStrings.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    final BatchActionResult result = await service.delete(ids);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _snack(
+      result.allSucceeded
+          ? AppStrings.batchDeletedCount(result.succeeded)
+          : AppStrings.batchResult(result.succeeded, result.failed),
+    );
+    if (result.allSucceeded) {
+      viewModel.exitSelection();
+      return;
+    }
+    final List<int> readyFailed = <int>[];
+    for (final int id in result.failedIds) {
+      try {
+        final Screenshot? row = await viewModel.repository.getById(id);
+        if (row != null && row.lifecycleStatus == LifecycleStatus.ready) {
+          readyFailed.add(id);
+        }
+      } catch (_) {
+        // Leave failed items recoverable; do not reselect unclear rows.
+      }
+    }
+    viewModel.setSelectedIds(readyFailed);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,86 +273,186 @@ class LibraryScreen extends StatelessWidget {
     final double horizontal = AppSpacing.pageHorizontal(
       MediaQuery.sizeOf(context).width,
     );
-    return SafeArea(
-      bottom: false,
-      child: ListenableBuilder(
-        listenable: viewModel,
-        builder: (context, _) {
-          return Column(
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        final bool selection = viewModel.selectionMode;
+        final bool canAct = !_busy && viewModel.selectedCount > 0;
+        return PopScope(
+          canPop: !selection,
+          onPopInvokedWithResult: (bool didPop, Object? result) {
+            if (!didPop && viewModel.selectionMode) {
+              viewModel.exitSelection();
+            }
+          },
+          child: SafeArea(
+            bottom: false,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppPagePadding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontal,
-                  AppSpacing.lg,
-                  horizontal,
-                  AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              AppStrings.libraryTitle,
-                              style: Theme.of(context).textTheme.headlineLarge,
-                            ),
+              if (selection)
+                AppPagePadding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontal,
+                    AppSpacing.md,
+                    horizontal,
+                    AppSpacing.sm,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          IconButton(
+                            tooltip: AppStrings.exitSelection,
+                            onPressed: _busy
+                                ? null
+                                : viewModel.exitSelection,
+                            icon: const Icon(Icons.close),
                           ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            '${viewModel.selectedCategoryId == null ? viewModel.allTotal : viewModel.total} screenshots',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: brand.textSecondary),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                AppStrings.selectedCount(
+                                  viewModel.selectedCount,
+                                ),
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                    PopupMenuButton<LibrarySortOrder>(
-                      tooltip: AppStrings.sortBy,
-                      icon: const Icon(Icons.sort),
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      initialValue: viewModel.sortOrder,
-                      onSelected: viewModel.setSortOrder,
-                      itemBuilder: (context) =>
-                          <PopupMenuEntry<LibrarySortOrder>>[
-                            CheckedPopupMenuItem<LibrarySortOrder>(
-                              value: LibrarySortOrder.newestFirst,
-                              checked:
-                                  viewModel.sortOrder ==
-                                  LibrarySortOrder.newestFirst,
-                              child: const Text(AppStrings.sortNewest),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: <Widget>[
+                            TextButton(
+                              onPressed: _busy ? null : _selectAllLoaded,
+                              child: const Text(AppStrings.selectAllLoaded),
                             ),
-                            CheckedPopupMenuItem<LibrarySortOrder>(
-                              value: LibrarySortOrder.oldestFirst,
-                              checked:
-                                  viewModel.sortOrder ==
-                                  LibrarySortOrder.oldestFirst,
-                              child: const Text(AppStrings.sortOldest),
+                            TextButton(
+                              onPressed: canAct
+                                  ? viewModel.clearSelection
+                                  : null,
+                              child: const Text(AppStrings.clearSelection),
+                            ),
+                            IconButton(
+                              tooltip: AppStrings.changeCategory,
+                              onPressed: canAct ? _batchCategory : null,
+                              icon: const Icon(Icons.folder_outlined),
+                            ),
+                            IconButton(
+                              tooltip: AppStrings.addToFavorites,
+                              onPressed: canAct
+                                  ? () => _batchFavorite(true)
+                                  : null,
+                              icon: const Icon(Icons.star_border_rounded),
+                            ),
+                            IconButton(
+                              tooltip: AppStrings.removeFromFavorites,
+                              onPressed: canAct
+                                  ? () => _batchFavorite(false)
+                                  : null,
+                              icon: const Icon(Icons.star_rounded),
+                            ),
+                            IconButton(
+                              tooltip: AppStrings.share,
+                              onPressed: canAct ? _batchShare : null,
+                              icon: const Icon(Icons.share_outlined),
+                            ),
+                            IconButton(
+                              tooltip: AppStrings.delete,
+                              onPressed: canAct ? _batchDelete : null,
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: canAct
+                                    ? Theme.of(context).colorScheme.error
+                                    : null,
+                              ),
                             ),
                           ],
-                    ),
-                    IconButton(
-                      tooltip: viewModel.viewMode == LibraryViewMode.grid
-                          ? AppStrings.listView
-                          : AppStrings.gridView,
-                      onPressed: viewModel.toggleViewMode,
-                      icon: Icon(
-                        viewModel.viewMode == LibraryViewMode.grid
-                            ? Icons.view_list_outlined
-                            : Icons.grid_view_outlined,
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: AppStrings.importScreenshots,
-                      onPressed: onImport,
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
-                    ),
-                  ],
+                    ],
+                  ),
+                )
+              else
+                AppPagePadding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontal,
+                    AppSpacing.lg,
+                    horizontal,
+                    AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                AppStrings.libraryTitle,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineLarge,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              '${viewModel.selectedCategoryId == null && !viewModel.favoritesOnly && viewModel.selectedTagId == null ? viewModel.allTotal : viewModel.total} screenshots',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: brand.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      PopupMenuButton<LibrarySortOrder>(
+                        tooltip: AppStrings.sortBy,
+                        icon: const Icon(Icons.sort),
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        initialValue: viewModel.sortOrder,
+                        onSelected: viewModel.setSortOrder,
+                        itemBuilder: (context) =>
+                            <PopupMenuEntry<LibrarySortOrder>>[
+                              CheckedPopupMenuItem<LibrarySortOrder>(
+                                value: LibrarySortOrder.newestFirst,
+                                checked:
+                                    viewModel.sortOrder ==
+                                    LibrarySortOrder.newestFirst,
+                                child: const Text(AppStrings.sortNewest),
+                              ),
+                              CheckedPopupMenuItem<LibrarySortOrder>(
+                                value: LibrarySortOrder.oldestFirst,
+                                checked:
+                                    viewModel.sortOrder ==
+                                    LibrarySortOrder.oldestFirst,
+                                child: const Text(AppStrings.sortOldest),
+                              ),
+                            ],
+                      ),
+                      IconButton(
+                        tooltip: viewModel.viewMode == LibraryViewMode.grid
+                            ? AppStrings.listView
+                            : AppStrings.gridView,
+                        onPressed: viewModel.toggleViewMode,
+                        icon: Icon(
+                          viewModel.viewMode == LibraryViewMode.grid
+                              ? Icons.view_list_outlined
+                              : Icons.grid_view_outlined,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: AppStrings.importScreenshots,
+                        onPressed: widget.onImport,
+                        icon: const Icon(Icons.add_photo_alternate_outlined),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(
@@ -166,29 +504,13 @@ class LibraryScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Expanded(child: _content(context)),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _toggleFavorite(BuildContext context, Screenshot item) async {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final bool next = !item.isFavorite;
-    final bool ok = await viewModel.setFavorite(item, next);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          !ok
-              ? AppStrings.favoriteUpdateFailed
-              : next
-              ? AppStrings.addedToFavorites
-              : AppStrings.removedFromFavorites,
-        ),
-      ),
+                const SizedBox(height: AppSpacing.sm),
+                Expanded(child: _content(context)),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -221,12 +543,15 @@ class LibraryScreen extends StatelessWidget {
           ),
         );
       }
-      if (viewModel.selectedCategoryId != null) {
+      if (viewModel.selectedCategoryId != null || viewModel.selectedTagId != null) {
         return AppEmptyState(
           icon: Icons.filter_alt_off_outlined,
           title: AppStrings.emptyCategory,
           action: TextButton(
-            onPressed: () => viewModel.selectCategory(null),
+            onPressed: () {
+              viewModel.selectCategory(null);
+              viewModel.selectTag(null);
+            },
             child: const Text(AppStrings.allCategories),
           ),
         );
@@ -238,7 +563,7 @@ class LibraryScreen extends StatelessWidget {
         action: AppPrimaryButton(
           label: AppStrings.importScreenshots,
           icon: Icons.add_photo_alternate_outlined,
-          onPressed: onImport,
+          onPressed: widget.onImport,
         ),
       );
     }
@@ -256,6 +581,7 @@ class LibraryScreen extends StatelessWidget {
         );
         final double tileWidth =
             (available - AppSpacing.cardGap * (columns - 1)) / columns;
+        final bool selection = viewModel.selectionMode;
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             horizontal,
@@ -277,10 +603,15 @@ class LibraryScreen extends StatelessWidget {
                           child: ScreenshotTile(
                             key: ValueKey<int>(item.id),
                             screenshot: item,
-                            absolutePath: storage.absolutePathFor(
+                            absolutePath: widget.storage.absolutePathFor(
                               item.imagePath,
                             ),
-                            onTap: () => onOpenDetails(item),
+                            selectionMode: selection,
+                            selected: viewModel.isSelected(item.id),
+                            onTap: selection
+                                ? () => _toggleSelection(item)
+                                : () => widget.onOpenDetails(item),
+                            onLongPress: () => _enterSelection(item),
                           ),
                         ),
                       )
@@ -297,11 +628,19 @@ class LibraryScreen extends StatelessWidget {
                           child: _ListTile(
                             key: ValueKey<int>(item.id),
                             screenshot: item,
-                            absolutePath: storage.absolutePathFor(
+                            absolutePath: widget.storage.absolutePathFor(
                               item.imagePath,
                             ),
-                            onTap: () => onOpenDetails(item),
-                            onToggleFavorite: () => _toggleFavorite(context, item),
+                            selectionMode: selection,
+                            selected: viewModel.isSelected(item.id),
+                            onTap: selection
+                                ? () => _toggleSelection(item)
+                                : () => widget.onOpenDetails(item),
+                            onLongPress: () => _enterSelection(item),
+                            onToggleFavorite: () => _toggleFavorite(
+                              context,
+                              item,
+                            ),
                           ),
                         ),
                       )
@@ -329,25 +668,49 @@ class _ListTile extends StatelessWidget {
     required this.absolutePath,
     required this.onTap,
     required this.onToggleFavorite,
+    this.onLongPress,
+    this.selected = false,
+    this.selectionMode = false,
   });
 
   final Screenshot screenshot;
   final String absolutePath;
   final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
+  final VoidCallback? onLongPress;
+  final bool selected;
+  final bool selectionMode;
 
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Card(
       clipBehavior: Clip.antiAlias,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: AppRadius.radiusMd,
+              side: BorderSide(color: scheme.primary, width: 2),
+            )
+          : null,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (selectionMode)
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.xs),
+                  child: Icon(
+                    selected
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    color: selected ? scheme.primary : scheme.outline,
+                  ),
+                ),
               ScreenshotThumbnail(
                 absolutePath: absolutePath,
                 width: 80,
@@ -379,17 +742,18 @@ class _ListTile extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: screenshot.isFavorite
-                    ? AppStrings.removeFromFavorites
-                    : AppStrings.addToFavorites,
-                onPressed: onToggleFavorite,
-                icon: Icon(
-                  screenshot.isFavorite
-                      ? Icons.star_rounded
-                      : Icons.star_border_rounded,
+              if (!selectionMode)
+                IconButton(
+                  tooltip: screenshot.isFavorite
+                      ? AppStrings.removeFromFavorites
+                      : AppStrings.addToFavorites,
+                  onPressed: onToggleFavorite,
+                  icon: Icon(
+                    screenshot.isFavorite
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

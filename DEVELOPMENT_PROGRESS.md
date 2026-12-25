@@ -218,3 +218,9 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Added Tag/TagCount models, tag CRUD/attach/detach/counts, 30-char limit and 20-tag per screenshot cap, tag EXISTS search and filter (category/favorite/query AND combined, no duplicate rows), "Tag" snippet label, Details wrapping tag chips + Add tags sheet (search, create, attach/detach), Library/Search Tag filter chip, Settings > Manage tags.
 - Checks: `flutter analyze` clean; `flutter test` 157 passed (7 new in `test/m16b_test.dart`); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M16B_TEST_REPORT.md`.
+
+## 2026-12-25 — M17 multi-select and safe batch actions
+
+- No schema change (v6 stays). Added batch repository methods setFavoriteMany/updateCategoryMany (single transaction, ready rows only), SharePort.shareFiles, BatchActionsService (category/favorite, share with 10-image cap and preflight file check, serial delete with per-item counts), LibraryViewModel selection state (50-item limit, select all loaded, clear/exit, filter/sort reset notice), Library contextual action bar with back-button exit via PopScope, tile selection overlays, confirmed batch delete with exact count, limit and partial-result messages.
+- Checks: `flutter analyze` clean; `flutter test` 163 passed (6 new in `test/m17_test.dart`); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M17_TEST_REPORT.md`.

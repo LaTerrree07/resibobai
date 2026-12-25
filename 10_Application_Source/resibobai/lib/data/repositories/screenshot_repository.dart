@@ -159,6 +159,22 @@ abstract interface class ScreenshotRepository implements Listenable {
     required DateTime updatedAt,
   });
 
+  /// Sets the favorite flag for many ready records in one transaction.
+  /// Returns the number of updated rows.
+  Future<int> setFavoriteMany(
+    List<int> ids,
+    bool favorite, {
+    required DateTime updatedAt,
+  });
+
+  /// Sets a manual category for many ready records in one transaction.
+  /// Returns the number of updated rows.
+  Future<int> updateCategoryMany(
+    List<int> ids,
+    int categoryId, {
+    required DateTime updatedAt,
+  });
+
   /// Sets or clears the personal note on a ready record. Empty text clears it.
   /// Note and normalized search field are written in one statement.
   Future<void> updatePersonalNote(

@@ -32,6 +32,9 @@ class LibraryViewModel extends ChangeNotifier {
   int? _selectedTagId;
   List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
+  bool _selectionMode = false;
+  final Set<int> _selectedIds = <int>{};
+  bool _selectionClearedNotice = false;
   bool _loading = true;
   bool _loadingMore = false;
   String? _error;
@@ -55,6 +58,85 @@ class LibraryViewModel extends ChangeNotifier {
   List<Tag> get tags => _tags;
   bool get favoritesOnly => _favoritesOnly;
   bool get loading => _loading;
+  bool get selectionMode => _selectionMode;
+  int get selectedCount => _selectedIds.length;
+  bool isSelected(int id) => _selectedIds.contains(id);
+  List<int> get selectedIds => _selectedIds.toList(growable: false);
+
+  static const int maxSelection = 50;
+
+  bool enterSelection(int id) {
+    if (_selectedIds.length >= maxSelection && !_selectedIds.contains(id)) {
+      return false;
+    }
+    _selectionMode = true;
+    _selectedIds.add(id);
+    notifyListeners();
+    return true;
+  }
+
+  /// Toggles one record. Returns false when the 50-item limit would be
+  /// exceeded (the selection is unchanged).
+  bool toggleSelection(int id) {
+    if (_selectedIds.contains(id)) {
+      _selectedIds.remove(id);
+      notifyListeners();
+      return true;
+    }
+    if (_selectedIds.length >= maxSelection) return false;
+    _selectionMode = true;
+    _selectedIds.add(id);
+    notifyListeners();
+    return true;
+  }
+
+  /// Adds all currently loaded items up to the selection limit. Returns the
+  /// number of items added.
+  int selectAllLoaded() {
+    int added = 0;
+    for (final Screenshot item in _items) {
+      if (_selectedIds.length >= maxSelection) break;
+      if (_selectedIds.add(item.id)) added++;
+    }
+    if (added > 0) _selectionMode = true;
+    notifyListeners();
+    return added;
+  }
+
+  void clearSelection() {
+    _selectedIds.clear();
+    notifyListeners();
+  }
+
+  void exitSelection() {
+    _selectionMode = false;
+    _selectedIds.clear();
+    notifyListeners();
+  }
+
+  /// Keeps selection mode for the given IDs (for example failed items after a
+  /// partial batch operation). Exits when the list is empty.
+  void setSelectedIds(List<int> ids) {
+    _selectedIds
+      ..clear()
+      ..addAll(ids.take(maxSelection));
+    _selectionMode = _selectedIds.isNotEmpty;
+    notifyListeners();
+  }
+
+  bool consumeSelectionClearedNotice() {
+    final bool value = _selectionClearedNotice;
+    _selectionClearedNotice = false;
+    return value;
+  }
+
+  void _clearSelectionForFilterChange() {
+    if (_selectionMode && _selectedIds.isNotEmpty) {
+      _selectionClearedNotice = true;
+    }
+    _selectionMode = false;
+    _selectedIds.clear();
+  }
   bool get loadingMore => _loadingMore;
   String? get error => _error;
   bool get hasMore => _items.length < _total;
@@ -70,6 +152,9 @@ class LibraryViewModel extends ChangeNotifier {
     // Sorting is server-side; reload when sort order changes. View mode is a
     // pure presentation change and only needs a rebuild.
     if (_sortOrderAtLoad != settings.librarySortOrder) {
+      if (_selectionMode && _selectedIds.isNotEmpty) {
+        _clearSelectionForFilterChange();
+      }
       unawaited(refresh());
     } else {
       notifyListeners();
@@ -161,18 +246,21 @@ class LibraryViewModel extends ChangeNotifier {
 
   Future<void> selectCategory(int? categoryId) async {
     if (_selectedCategoryId == categoryId) return;
+    _clearSelectionForFilterChange();
     _selectedCategoryId = categoryId;
     await refresh();
   }
 
   Future<void> selectFavoritesOnly(bool value) async {
     if (_favoritesOnly == value) return;
+    _clearSelectionForFilterChange();
     _favoritesOnly = value;
     await refresh();
   }
 
   Future<void> selectTag(int? tagId) async {
     if (_selectedTagId == tagId) return;
+    _clearSelectionForFilterChange();
     _selectedTagId = tagId;
     await refresh();
   }
