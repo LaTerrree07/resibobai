@@ -313,7 +313,7 @@ class _CategoryShortcuts extends StatelessWidget {
     Category.foodDrinksId => Icons.restaurant_rounded,
     Category.socialMediaId => Icons.public_rounded,
     Category.inspirationId => Icons.lightbulb_rounded,
-    _ => Icons.folder_outlined,
+    _ => Icons.folder_rounded,
   };
 
   void _showAllCategories(BuildContext context) {
@@ -337,7 +337,7 @@ class _CategoryShortcuts extends StatelessWidget {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: AppSpacing.md),
-              ...Category.seeds.map((Category category) {
+              ...viewModel.categories.map((Category category) {
                 final int count = viewModel.countForCategory(category.id);
                 return Semantics(
                   button: true,
@@ -369,7 +369,7 @@ class _CategoryShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
-    final List<Category> shortcuts = Category.seeds
+    final List<Category> shortcuts = viewModel.categories
         .where((Category c) => c.id != Category.othersId)
         .take(6)
         .toList(growable: false);

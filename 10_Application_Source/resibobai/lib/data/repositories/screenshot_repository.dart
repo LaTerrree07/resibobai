@@ -9,6 +9,21 @@ import '../models/settings_models.dart';
 abstract interface class ScreenshotRepository implements Listenable {
   Future<List<Category>> categories();
 
+  /// Creates a custom category. Throws on blank, invalid or duplicate
+  /// normalized names (including built-in names). Custom IDs start at 100.
+  Future<Category> createCategory(String name);
+
+  /// Renames a custom category by stable ID. Built-in categories are protected.
+  Future<void> renameCategory(int id, String name);
+
+  /// Deletes a custom category in one transaction. All screenshots in it
+  /// (any lifecycle state) move to Others with a manual source; screenshots
+  /// are never deleted. Returns the number of moved screenshots.
+  Future<int> deleteCategory(int id);
+
+  /// Counts screenshots in a category across all lifecycle states.
+  Future<int> countForCategory(int categoryId);
+
   Future<Screenshot?> getById(int id);
 
   /// Inserts an `importing` row in a transaction and returns its id.

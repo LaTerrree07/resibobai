@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' hide Category;
 
 import '../data/models/app_enums.dart';
 import '../data/models/screenshot.dart';
+import '../data/models/settings_models.dart';
 import '../data/repositories/screenshot_repository.dart';
 
 /// Home state: real archive/OCR counts, recent ready records and category
@@ -21,6 +22,7 @@ class HomeViewModel extends ChangeNotifier {
   OcrStatusCounts _counts = OcrStatusCounts.empty;
   List<Screenshot> _recent = const <Screenshot>[];
   List<CategoryCount> _categoryCounts = const <CategoryCount>[];
+  List<Category> _categories = Category.seeds;
   int _favoritesCount = 0;
   bool _loading = true;
   bool _disposed = false;
@@ -28,6 +30,7 @@ class HomeViewModel extends ChangeNotifier {
   OcrStatusCounts get counts => _counts;
   List<Screenshot> get recent => _recent;
   List<CategoryCount> get categoryCounts => _categoryCounts;
+  List<Category> get categories => _categories;
   int get favoritesCount => _favoritesCount;
   bool get loading => _loading;
 
@@ -52,6 +55,7 @@ class HomeViewModel extends ChangeNotifier {
       );
       final List<CategoryCount> categoryCounts =
           await repository.categoryCounts();
+      final List<Category> categories = await repository.categories();
       final int favoritesCount = await repository.countReady(
         favoritesOnly: true,
       );
@@ -59,6 +63,7 @@ class HomeViewModel extends ChangeNotifier {
       _counts = counts;
       _recent = recent;
       _categoryCounts = categoryCounts;
+      _categories = categories;
       _favoritesCount = favoritesCount;
       _loading = false;
       notifyListeners();

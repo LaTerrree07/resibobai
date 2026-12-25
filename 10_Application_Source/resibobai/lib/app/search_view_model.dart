@@ -184,6 +184,10 @@ class SearchViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final List<Category> categories = await repository.categories();
+      if (_selectedCategoryId != null &&
+          !categories.any((Category c) => c.id == _selectedCategoryId)) {
+        _selectedCategoryId = null;
+      }
       final LibrarySortOrder sort = settings.librarySortOrder;
       final List<Screenshot> rows = queryMode
           ? await repository.searchReady(

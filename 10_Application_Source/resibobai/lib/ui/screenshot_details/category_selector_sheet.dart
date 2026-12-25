@@ -6,6 +6,7 @@ import '../../core/theme/app_dimens.dart';
 import '../../data/models/settings_models.dart';
 import '../../data/repositories/screenshot_repository.dart';
 import '../core/widgets/app_widgets.dart';
+import '../settings/category_name_dialog.dart';
 
 /// Single-select category sheet. Saves an explicit choice as a manual
 /// category so later OCR retries never overwrite it.
@@ -27,8 +28,54 @@ class CategorySelectorSheet extends StatefulWidget {
 
 class _CategorySelectorSheetState extends State<CategorySelectorSheet> {
   late int _selected = widget.currentCategoryId;
+  List<Category> _categories = Category.seeds;
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final List<Category> list = await widget.repository.categories();
+      if (!mounted) return;
+      setState(() {
+        _categories = list;
+        if (!list.any((c) => c.id == _selected)) {
+          _selected = Category.othersId;
+        }
+      });
+    } catch (_) {
+      // Keep the built-in seeds as a safe fallback.
+    }
+  }
+
+  Future<void> _createCategory() async {
+    if (_saving) return;
+    int? createdId;
+    final bool? created = await showDialog<bool>(
+      context: context,
+      builder: (_) => CategoryNameDialog(
+        title: AppStrings.newCategory,
+        confirmLabel: AppStrings.create,
+        onSave: (String name) async {
+          final Category category = await widget.repository.createCategory(
+            name,
+          );
+          createdId = category.id;
+        },
+      ),
+    );
+    if (created == true && mounted) {
+      await _loadCategories();
+      if (createdId != null && mounted) {
+        setState(() => _selected = createdId!);
+      }
+    }
+  }
 
   Future<void> _save() async {
     if (_saving) return;
@@ -81,7 +128,9 @@ class _CategorySelectorSheetState extends State<CategorySelectorSheet> {
                 child: Card(
                   clipBehavior: Clip.antiAlias,
                   child: Column(
-                    children: Category.seeds.map((Category category) {
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ..._categories.map((Category category) {
                       final bool selected = category.id == _selected;
                       final VoidCallback? onTap = _saving
                           ? null
@@ -111,11 +160,20 @@ class _CategorySelectorSheetState extends State<CategorySelectorSheet> {
                               onTap: onTap,
                             ),
                           ),
-                          if (category.id != Category.seeds.last.id)
+                          if (category.id != _categories.last.id)
                             Divider(color: brand.divider, height: 1),
                         ],
                       );
-                    }).toList(),
+                    }),
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: TextButton.icon(
+                          onPressed: _saving ? null : _createCategory,
+                          icon: const Icon(Icons.create_new_folder_outlined, size: 20),
+                          label: const Text(AppStrings.newCategory),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

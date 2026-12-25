@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/utils/category_rules.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../models/app_enums.dart';
 import '../models/screenshot.dart';
@@ -283,15 +284,21 @@ class ResiboDatabase extends ChangeNotifier
       isFavorite: ((row['is_favorite'] as int?) ?? 0) == 1,
       personalNote: (row['personal_note'] as String?) ?? '',
       searchNote: (row['search_note'] as String?) ?? '',
+      categoryLabel: row['category_name'] as String?,
     );
   }
+
+  static const String _categoryNameExpr =
+      '(SELECT name FROM $_categories WHERE $_categories.id = '
+      '$_screenshots.category_id)';
 
   static const String _summaryColumns =
       'id, image_path, original_filename, category_id, category_source, '
       "'' AS ocr_text, '' AS search_text, search_filename, "
       'display_name, search_display_name, is_favorite, ocr_status, '
       'ocr_error_code, ocr_attempts, imported_at, updated_at, '
-      'file_size_bytes, lifecycle_status';
+      'file_size_bytes, lifecycle_status, '
+      '$_categoryNameExpr AS category_name';
 
   // ---------------------------------------------------------------------------
   // Categories
@@ -301,7 +308,9 @@ class ResiboDatabase extends ChangeNotifier
   Future<List<Category>> categories() async {
     final List<Map<String, Object?>> rows = await _db.query(
       _categories,
-      orderBy: 'sort_order ASC, id ASC',
+      orderBy:
+          'CASE WHEN id = ${Category.othersId} THEN 1 ELSE 0 END, '
+          'sort_order ASC, id ASC',
     );
     return rows
         .map(
@@ -313,6 +322,141 @@ class ResiboDatabase extends ChangeNotifier
           ),
         )
         .toList(growable: false);
+  }
+
+  static const int customCategoryFirstId = 100;
+
+  String _validatedNameKey(String name) {
+    final String trimmed = name.trim();
+    final String? error = validateCategoryName(trimmed);
+    if (error != null) {
+      throw StateError('Invalid category name');
+    }
+    return nameKeyFor(trimmed);
+  }
+
+  @override
+  Future<Category> createCategory(String name) async {
+    final String trimmed = name.trim();
+    final String key = _validatedNameKey(trimmed);
+    final Category created = await _db.transaction<Category>((txn) async {
+      final List<Map<String, Object?>> clash = await txn.query(
+        _categories,
+        columns: <String>['id'],
+        where: 'name_key = ?',
+        whereArgs: <Object?>[key],
+        limit: 1,
+      );
+      if (clash.isNotEmpty) {
+        throw StateError('Duplicate category name');
+      }
+      final List<Map<String, Object?>> maxRows = await txn.rawQuery(
+        'SELECT COALESCE(MAX(id), 0) AS max_id, '
+        'COALESCE(MAX(sort_order), 0) AS max_order FROM $_categories',
+      );
+      final int maxId = (maxRows.first['max_id'] as int?) ?? 0;
+      final int sortOrder = ((maxRows.first['max_order'] as int?) ?? 0) + 1;
+      final int id = maxId < customCategoryFirstId
+          ? customCategoryFirstId
+          : maxId + 1;
+      await txn.insert(_categories, <String, Object?>{
+        'id': id,
+        'name': trimmed,
+        'name_key': key,
+        'is_builtin': 0,
+        'sort_order': sortOrder,
+      });
+      return Category(
+        id: id,
+        name: trimmed,
+        sortOrder: sortOrder,
+        isBuiltIn: false,
+      );
+    });
+    notifyListeners();
+    return created;
+  }
+
+  @override
+  Future<void> renameCategory(int id, String name) async {
+    final String trimmed = name.trim();
+    final String key = _validatedNameKey(trimmed);
+    await _db.transaction<void>((txn) async {
+      final List<Map<String, Object?>> rows = await txn.query(
+        _categories,
+        columns: <String>['id', 'is_builtin'],
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Unknown category');
+      if (((rows.first['is_builtin'] as int?) ?? 1) == 1) {
+        throw StateError('Built-in categories cannot be renamed');
+      }
+      final List<Map<String, Object?>> clash = await txn.query(
+        _categories,
+        columns: <String>['id'],
+        where: 'name_key = ? AND id != ?',
+        whereArgs: <Object?>[key, id],
+        limit: 1,
+      );
+      if (clash.isNotEmpty) throw StateError('Duplicate category name');
+      await txn.update(
+        _categories,
+        <String, Object?>{'name': trimmed, 'name_key': key},
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+    });
+    notifyListeners();
+  }
+
+  @override
+  Future<int> deleteCategory(int id) async {
+    if (id <= Category.inspirationId) {
+      throw StateError('Built-in categories cannot be deleted');
+    }
+    final int moved = await _db.transaction<int>((txn) async {
+      final List<Map<String, Object?>> rows = await txn.query(
+        _categories,
+        columns: <String>['id', 'is_builtin'],
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Unknown category');
+      if (((rows.first['is_builtin'] as int?) ?? 1) == 1) {
+        throw StateError('Built-in categories cannot be deleted');
+      }
+      final int ms = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final int affected = await txn.rawUpdate(
+        'UPDATE $_screenshots SET category_id = ?, category_source = ?, '
+        'updated_at = ? WHERE category_id = ?',
+        <Object?>[
+          Category.othersId,
+          CategorySource.manual.dbValue,
+          ms,
+          id,
+        ],
+      );
+      await txn.delete(
+        _categories,
+        where: 'id = ? AND is_builtin = 0',
+        whereArgs: <Object?>[id],
+      );
+      return affected;
+    });
+    notifyListeners();
+    return moved;
+  }
+
+  @override
+  Future<int> countForCategory(int categoryId) async {
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT COUNT(*) AS c FROM $_screenshots WHERE category_id = ?',
+      <Object?>[categoryId],
+    );
+    return (rows.first['c'] as int?) ?? 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -407,11 +551,12 @@ class ResiboDatabase extends ChangeNotifier
 
   @override
   Future<Screenshot?> getById(int id) async {
-    final List<Map<String, Object?>> rows = await _db.query(
-      _screenshots,
-      where: 'id = ?',
-      whereArgs: <Object?>[id],
-      limit: 1,
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT s.*, '
+      '(SELECT name FROM $_categories WHERE $_categories.id = '
+      's.category_id) AS category_name '
+      'FROM $_screenshots s WHERE s.id = ? LIMIT 1',
+      <Object?>[id],
     );
     if (rows.isEmpty) return null;
     return _mapRow(rows.first);
@@ -475,14 +620,19 @@ class ResiboDatabase extends ChangeNotifier
         categoryId == null ? '' : 'AND category_id = ? ';
     final String favoriteClause = favoritesOnly ? 'AND is_favorite = 1 ' : '';
     final List<Map<String, Object?>> rows = await _db.rawQuery(
-      'SELECT * FROM $_screenshots '
-      'WHERE lifecycle_status = ? '
-      '$categoryClause'
-      '$favoriteClause'
-      'AND (instr(search_text, ?) > 0 OR instr(search_filename, ?) > 0 '
-      'OR instr(search_display_name, ?) > 0 '
-      'OR instr(search_note, ?) > 0) '
-      'ORDER BY ${_orderBy(sort)} LIMIT ? OFFSET ?',
+      'SELECT s.*, '
+      '(SELECT name FROM $_categories WHERE $_categories.id = '
+      's.category_id) AS category_name '
+      'FROM $_screenshots s '
+      'WHERE s.lifecycle_status = ? '
+      '${categoryClause.replaceAll('category_id', 's.category_id')}'
+      '${favoriteClause.replaceAll('is_favorite', 's.is_favorite')}'
+      'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
+      'OR instr(s.search_display_name, ?) > 0 '
+      'OR instr(s.search_note, ?) > 0) '
+      'ORDER BY s.imported_at ${sort == LibrarySortOrder.newestFirst ? 'DESC' : 'ASC'}, '
+      's.id ${sort == LibrarySortOrder.newestFirst ? 'DESC' : 'ASC'} '
+      'LIMIT ? OFFSET ?',
       <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,

@@ -57,6 +57,36 @@ abstract final class AppStrings {
       'Only your personal note is removed. The screenshot, recognized text '
       'and category stay unchanged.';
   static const String noteMatch = 'Personal note';
+  static const String manageCategories = 'Manage categories';
+  static const String newCategory = 'New category';
+  static const String categoryNameLabel = 'Category name';
+  static const String create = 'Create';
+  static const String rename = 'Rename';
+  static const String renameCategory = 'Rename category';
+  static const String deleteCategory = 'Delete category';
+  static const String categoryNameDuplicate =
+      'A category with this name already exists.';
+  static const String categorySaved = 'Category saved.';
+  static const String categoryCreated = 'Category created.';
+  static const String categorySaveFailed =
+      'Could not save the category. Try again.';
+  static const String categoryDeleted = 'Category deleted.';
+  static const String categoryDeleteFailed =
+      'Could not delete this category. Try again.';
+  static const String builtIn = 'Built-in';
+  static const String custom = 'Custom';
+  static const String deleteCategoryTitle = 'Delete this category?';
+  static const String deleteCategoryHint =
+      'Its screenshots move to Others. Screenshots, notes, tags and favorites '
+      'are kept.';
+
+  static String deleteCategoryMessage(int count) => count == 1
+      ? '1 screenshot will move to Others. The screenshot, note, tags and '
+            'favorite state are kept.'
+      : '$count screenshots will move to Others. The screenshots, notes, tags '
+            'and favorite states are kept.';
+
+  static const String unnamedCategoryError = 'Category name is invalid.';
 
   // Import.
   static const String importSuccess = 'Screenshots imported successfully.';

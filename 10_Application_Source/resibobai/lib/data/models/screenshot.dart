@@ -24,6 +24,7 @@ class Screenshot {
     this.isFavorite = false,
     this.personalNote = '',
     this.searchNote = '',
+    this.categoryLabel,
   });
 
   static const Object _unset = Object();
@@ -73,7 +74,11 @@ class Screenshot {
     return (name != null && name.isNotEmpty) ? name : originalFilename;
   }
 
-  String get categoryName => Category.nameForId(categoryId);
+  /// Resolved category display name from the database, when available. Falls
+  /// back to the built-in seed name so custom categories show their real label.
+  final String? categoryLabel;
+
+  String get categoryName => categoryLabel ?? Category.nameForId(categoryId);
 
   Screenshot copyWith({
     int? id,
@@ -97,6 +102,7 @@ class Screenshot {
     bool? isFavorite,
     String? personalNote,
     String? searchNote,
+    String? categoryLabel,
   }) {
     return Screenshot(
       id: id ?? this.id,
@@ -123,6 +129,7 @@ class Screenshot {
       isFavorite: isFavorite ?? this.isFavorite,
       personalNote: personalNote ?? this.personalNote,
       searchNote: searchNote ?? this.searchNote,
+      categoryLabel: categoryLabel ?? this.categoryLabel,
     );
   }
 }

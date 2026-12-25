@@ -82,6 +82,10 @@ class LibraryViewModel extends ChangeNotifier {
     }
     try {
       final List<Category> categories = await repository.categories();
+      if (_selectedCategoryId != null &&
+          !categories.any((Category c) => c.id == _selectedCategoryId)) {
+        _selectedCategoryId = null;
+      }
       final int limit = keepLoaded
           ? (_items.isEmpty ? pageSize : _items.length)
           : pageSize;

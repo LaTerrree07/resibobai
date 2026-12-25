@@ -204,3 +204,10 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Added `Screenshot.personalNote`/`searchNote`, `updatePersonalNote`, note search in OR match with "Personal note" snippet label, 2000-char limit with outer-trim rule preserving line breaks, Details Personal note section with Add/Edit dialog, counter, Cancel, Save note and confirmed Remove note.
 - Checks: `flutter analyze` clean; `flutter test` 142 passed (4 new in `test/m15b_test.dart`); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M15B_TEST_REPORT.md`.
+
+## 2026-12-25 — M16-A custom category management
+
+- No schema change needed (v5 categories table already has name_key unique index, is_builtin and sort_order); custom IDs start at 100, Others stays last.
+- Added repository createCategory/renameCategory/deleteCategory/countForCategory with duplicate normalization checks, built-in protection and transactional move-to-Others deletion (screenshots and metadata kept). Added category-name rules, SQL category_name resolution on screenshots, Home loading DB categories, picker New category action, Settings > Manage categories screen, and self-healing deleted category filters in Library/Search.
+- Checks: `flutter analyze` clean; `flutter test` 150 passed (8 new in `test/m16a_test.dart`); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M16A_TEST_REPORT.md`.

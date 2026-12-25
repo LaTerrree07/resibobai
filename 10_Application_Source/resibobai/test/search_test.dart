@@ -94,6 +94,16 @@ class _DelayedSearchRepository implements ScreenshotRepository {
   @override
   Future<List<Category>> categories() => _inner.categories();
   @override
+  Future<Category> createCategory(String name) => _inner.createCategory(name);
+  @override
+  Future<void> renameCategory(int id, String name) =>
+      _inner.renameCategory(id, name);
+  @override
+  Future<int> deleteCategory(int id) => _inner.deleteCategory(id);
+  @override
+  Future<int> countForCategory(int categoryId) =>
+      _inner.countForCategory(categoryId);
+  @override
   Future<Screenshot?> getById(int id) => _inner.getById(id);
   @override
   Future<int> createImporting({

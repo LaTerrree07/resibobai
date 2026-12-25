@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' hide Category;
+import 'package:resibobai/core/utils/category_rules.dart';
 import 'package:resibobai/core/utils/text_normalizer.dart';
 import 'package:resibobai/data/models/app_enums.dart';
 import 'package:resibobai/data/models/screenshot.dart';
@@ -21,8 +22,31 @@ class FakeScreenshotRepository extends ChangeNotifier
 
   final List<Screenshot> _rows = <Screenshot>[];
   int _nextId = 1;
+  final List<Category> _categories = List<Category>.of(Category.seeds);
 
   List<Screenshot> get rows => List<Screenshot>.unmodifiable(_rows);
+
+  String? _categoryName(int id) {
+    for (final Category c in _categories) {
+      if (c.id == id) return c.name;
+    }
+    return null;
+  }
+
+  Screenshot _labeled(Screenshot s) =>
+      s.copyWith(categoryLabel: _categoryName(s.categoryId));
+
+  List<Category> _orderedCategories() {
+    final List<Category> sorted = List<Category>.of(_categories)
+      ..sort((a, b) {
+        final int aOther = a.id == Category.othersId ? 1 : 0;
+        final int bOther = b.id == Category.othersId ? 1 : 0;
+        if (aOther != bOther) return aOther - bOther;
+        final int order = a.sortOrder.compareTo(b.sortOrder);
+        return order != 0 ? order : a.id.compareTo(b.id);
+      });
+    return sorted;
+  }
 
   void addForTest(Screenshot screenshot) {
     final int existing = _index(screenshot.id);
@@ -38,12 +62,91 @@ class FakeScreenshotRepository extends ChangeNotifier
   int _index(int id) => _rows.indexWhere((s) => s.id == id);
 
   @override
-  Future<List<Category>> categories() async => Category.seeds;
+  Future<List<Category>> categories() async => _orderedCategories();
+
+  @override
+  Future<Category> createCategory(String name) async {
+    final String trimmed = name.trim();
+    final String? error = validateCategoryName(trimmed);
+    if (error != null) throw StateError('Invalid category name');
+    final String key = nameKeyFor(trimmed);
+    if (_categories.any((c) => nameKeyFor(c.name) == key)) {
+      throw StateError('Duplicate category name');
+    }
+    int maxId = 0;
+    int maxOrder = 0;
+    for (final Category c in _categories) {
+      if (c.id > maxId) maxId = c.id;
+      if (c.sortOrder > maxOrder) maxOrder = c.sortOrder;
+    }
+    final int id = maxId < 100 ? 100 : maxId + 1;
+    final Category created = Category(
+      id: id,
+      name: trimmed,
+      sortOrder: maxOrder + 1,
+      isBuiltIn: false,
+    );
+    _categories.add(created);
+    notifyListeners();
+    return created;
+  }
+
+  @override
+  Future<void> renameCategory(int id, String name) async {
+    final int i = _categories.indexWhere((c) => c.id == id);
+    if (i < 0) throw StateError('Unknown category');
+    if (_categories[i].isBuiltIn) {
+      throw StateError('Built-in categories cannot be renamed');
+    }
+    final String trimmed = name.trim();
+    final String? error = validateCategoryName(trimmed);
+    if (error != null) throw StateError('Invalid category name');
+    final String key = nameKeyFor(trimmed);
+    if (_categories.any((c) => c.id != id && nameKeyFor(c.name) == key)) {
+      throw StateError('Duplicate category name');
+    }
+    final Category old = _categories[i];
+    _categories[i] = Category(
+      id: old.id,
+      name: trimmed,
+      sortOrder: old.sortOrder,
+      isBuiltIn: false,
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<int> deleteCategory(int id) async {
+    final Category? category = _categories
+        .where((c) => c.id == id)
+        .firstOrNull;
+    if (category == null) throw StateError('Unknown category');
+    if (category.isBuiltIn) {
+      throw StateError('Built-in categories cannot be deleted');
+    }
+    int moved = 0;
+    for (int i = 0; i < _rows.length; i++) {
+      if (_rows[i].categoryId == id) {
+        _rows[i] = _rows[i].copyWith(
+          categoryId: Category.othersId,
+          categorySource: CategorySource.manual,
+        );
+        moved++;
+      }
+    }
+    _categories.removeWhere((c) => c.id == id);
+    notifyListeners();
+    return moved;
+  }
+
+  @override
+  Future<int> countForCategory(int categoryId) async =>
+      _rows.where((s) => s.categoryId == categoryId).length;
 
   @override
   Future<Screenshot?> getById(int id) async {
     final int i = _index(id);
-    return i < 0 ? null : _rows[i];
+    return i < 0 ? null : _labeled(_rows[i]);
   }
 
   @override
@@ -129,7 +232,7 @@ class FakeScreenshotRepository extends ChangeNotifier
               (!favoritesOnly || s.isFavorite),
         )
         .map(
-          (s) => s.copyWith(ocrText: '', searchText: ''),
+          (s) => _labeled(s.copyWith(ocrText: '', searchText: '')),
         )
         .toList();
     list.sort((a, b) => _compare(a, b, sort));
@@ -168,6 +271,7 @@ class FakeScreenshotRepository extends ChangeNotifier
                   s.searchDisplayName.contains(normalizedQuery) ||
                   s.searchNote.contains(normalizedQuery)),
         )
+        .map(_labeled)
         .toList();
     list.sort((a, b) => _compare(a, b, sort));
     if (offset >= list.length) return const <Screenshot>[];
