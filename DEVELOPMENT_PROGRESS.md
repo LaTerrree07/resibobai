@@ -342,3 +342,10 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Checks: `flutter analyze` clean (Flutter 3.47.7); `flutter test` 232 passed; `flutter build apk --debug` exit 0 (213,322,813 bytes; `10_Application_Source/resibobai/build/app/outputs/flutter-apk/app-debug.apk`). Native Android SQLite upgrade, UI, TalkBack, OCR on device and performance NOT PERFORMED (PENDING DEVICE QA).
 - Final report with milestones, commits, tests, schema, migrations, APK path, device checks and limitations: `07_Testing_and_QA/TEST_REPORTS/M23H_TEST_REPORT.md`.
 - Next: owner installs the debug APK over existing data and completes `FINAL_DEVICE_QA_CHECKLIST.md` on the physical phone. M23 is provisional, not device-verified.
+
+## 2026-12-26 — M24-A comprehensive UI/UX audit
+
+- Audited every screen, shared component, dialog, bottom sheet and navigation flow at commit `85a4168` without code changes. Added host-only synthetic preview generator (`tool/preview/m24_preview_test.dart`, outside `test/`) and captured light/dark "before" previews in `07_Testing_and_QA/TEST_REPORTS/M24_PREVIEWS/before/` with synthetic archive data. Previews are host-rendered, not device verification.
+- Findings: pill-heavy Home shortcuts and crowded archive summary; unequal grid tile heights and metadata-heavy screenshot cards; three-row Library toolbar with filter state only as a dot; folder cards with two noisy count lines and a stacked New folder row; Search filter on its own empty row and unseparated metadata; Details metadata card mixing three edit actions with values; heavy bordered cards everywhere; icon size drift; fixed animations ignoring reduced motion; repeated destructive dialog styling; raw literals beside `AppStrings`; inconsistent sheet headers.
+- Checks: `flutter analyze` clean; `flutter test` 232 passed; `flutter build apk --debug` exit 0. Device/visual checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M24_UI_UX_AUDIT.md`.
