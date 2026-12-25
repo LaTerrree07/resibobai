@@ -45,8 +45,12 @@ class TonalChoiceTile extends StatelessWidget {
     final AppBrandColors brand = AppBrandColors.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final Color foreground = selected
-        ? scheme.onSecondaryContainer
+        ? scheme.onPrimaryContainer
         : brand.textPrimary;
+    final Duration motion = AppMotion.resolve(
+      context,
+      const Duration(milliseconds: 180),
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -59,7 +63,7 @@ class TonalChoiceTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.sm),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: motion,
             curve: Curves.easeOut,
             constraints: const BoxConstraints(
               minHeight: AppSizes.minTouchTarget,
@@ -69,7 +73,7 @@ class TonalChoiceTile extends StatelessWidget {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: selected ? scheme.secondaryContainer : Colors.transparent,
+              color: selected ? scheme.primaryContainer : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Row(
@@ -77,14 +81,14 @@ class TonalChoiceTile extends StatelessWidget {
                 if (icon != null) ...<Widget>[
                   Icon(
                     icon,
-                    size: 20,
+                    size: AppSizes.iconAction,
                     color: selected ? foreground : brand.textSecondary,
                   ),
                   const SizedBox(width: AppSpacing.md),
                 ],
                 Expanded(
                   child: AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 180),
+                    duration: motion,
                     curve: Curves.easeOut,
                     style:
                         (Theme.of(context).textTheme.titleMedium ??
@@ -128,12 +132,15 @@ class TonalSegmentedControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Duration motion = AppMotion.resolve(
+      context,
+      const Duration(milliseconds: 180),
+    );
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: brand.divider),
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -156,7 +163,7 @@ class TonalSegmentedControl<T> extends StatelessWidget {
                   if (!isSelected) onChanged(segment.value);
                 },
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: motion,
                   curve: Curves.easeOut,
                   constraints: const BoxConstraints(
                     minHeight: AppSizes.minTouchTarget,
@@ -168,9 +175,9 @@ class TonalSegmentedControl<T> extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? scheme.secondaryContainer
+                        ? scheme.primaryContainer
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -178,9 +185,9 @@ class TonalSegmentedControl<T> extends StatelessWidget {
                       if (segment.icon != null) ...<Widget>[
                         Icon(
                           segment.icon,
-                          size: 18,
+                          size: AppSizes.iconCompact,
                           color: isSelected
-                              ? scheme.onSecondaryContainer
+                              ? scheme.onPrimaryContainer
                               : brand.textSecondary,
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -190,7 +197,7 @@ class TonalSegmentedControl<T> extends StatelessWidget {
                         style: Theme.of(context).textTheme.labelLarge
                             ?.copyWith(
                               color: isSelected
-                                  ? scheme.onSecondaryContainer
+                                  ? scheme.onPrimaryContainer
                                   : brand.textSecondary,
                               fontWeight: isSelected
                                   ? FontWeight.w700

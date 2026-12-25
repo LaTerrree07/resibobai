@@ -349,3 +349,9 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Findings: pill-heavy Home shortcuts and crowded archive summary; unequal grid tile heights and metadata-heavy screenshot cards; three-row Library toolbar with filter state only as a dot; folder cards with two noisy count lines and a stacked New folder row; Search filter on its own empty row and unseparated metadata; Details metadata card mixing three edit actions with values; heavy bordered cards everywhere; icon size drift; fixed animations ignoring reduced motion; repeated destructive dialog styling; raw literals beside `AppStrings`; inconsistent sheet headers.
 - Checks: `flutter analyze` clean; `flutter test` 232 passed; `flutter build apk --debug` exit 0. Device/visual checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M24_UI_UX_AUDIT.md`.
+
+## 2026-12-26 — M24-B design system refinement (Signature UI v3)
+
+- Evolved Signature UI v2 into Signature UI v3 without changing branding, Manrope typography or approved color tokens. Added reduced-motion-aware `AppMotion.resolve` (uses `MediaQuery.disableAnimationsOf`), consistent icon and thumbnail size tokens, shared `AppSheetHeader`, `AppDangerButton` and `showAppConfirmDialog`, and refined cards, chips, navigation bar, dialogs, bottom sheets, menus and snackbars. Tonal controls now animate with reduced-motion support and use `primaryContainer`/`onPrimaryContainer`. Shared filter sheet header and pill states use the shared header and calmer transparent unselected pills. Host preview harness now precaches available file images.
+- Documentation: `03_UI_UX_Design/SIGNATURE_UI_V3.md`.
+- Checks: `flutter analyze` clean; `flutter test` 232 passed; `flutter build apk --debug` exit 0 (213,325,295 bytes). Device/visual checks NOT PERFORMED (PENDING DEVICE QA).

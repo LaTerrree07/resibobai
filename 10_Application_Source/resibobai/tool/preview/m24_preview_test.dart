@@ -193,7 +193,7 @@ Future<FakeScreenshotRepository> _seedRepo() async {
   repo.addForTest(
     _shot(
       id: 3,
-      filename: 'missing_sample.png',
+      filename: 'images/missing_sample.png',
       title: 'Electric bill notice',
       categoryId: Category.receiptsId,
       ocrText: 'Billing statement\nDue date: December 28',
@@ -203,7 +203,7 @@ Future<FakeScreenshotRepository> _seedRepo() async {
   repo.addForTest(
     _shot(
       id: 4,
-      filename: 'missing_notes.png',
+      filename: 'images/missing_notes.png',
       title: 'Class schedule',
       categoryId: Category.workStudyId,
       ocrText: 'MWF 9:00 AM\nRoom 204\nFinal project due Friday',
@@ -211,6 +211,23 @@ Future<FakeScreenshotRepository> _seedRepo() async {
     ),
   );
   return repo;
+}
+
+Future<void> _warmImages(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    for (final Element e in find.byType(Image).evaluate()) {
+      final Image w = e.widget as Image;
+      ImageProvider provider = w.image;
+      if (provider is ResizeImage) provider = provider.imageProvider;
+      if (provider is FileImage && !provider.file.existsSync()) continue;
+      try {
+        await precacheImage(provider, e).timeout(const Duration(seconds: 2));
+      } catch (_) {
+        // Ignore images that cannot be decoded in the test environment.
+      }
+    }
+  });
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pumpApp(
@@ -229,6 +246,7 @@ Future<void> _pumpApp(
     () => Future<void>.delayed(const Duration(milliseconds: 400)),
   );
   await tester.pumpAndSettle();
+  await _warmImages(tester);
 }
 
 String _previewRoot() {
@@ -305,6 +323,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 400)),
     );
     await tester.pumpAndSettle();
+    await _warmImages(tester);
     await _capture(tester, 'details_light');
   });
 

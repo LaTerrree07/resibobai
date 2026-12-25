@@ -6,6 +6,7 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../data/models/folder_models.dart';
 import '../../../data/models/import_date_filter.dart';
 import '../../../data/models/settings_models.dart';
+import 'app_widgets.dart';
 
 /// Filter state shared by the Library and Search filter sheets.
 class FilterValues {
@@ -184,30 +185,12 @@ class _FilterSheetState extends State<_FilterSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.sm,
-                AppSpacing.xs,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        AppStrings.filterTitle,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    key: const ValueKey<String>('filter-reset'),
-                    onPressed: _reset,
-                    child: const Text(AppStrings.reset),
-                  ),
-                ],
+            AppSheetHeader(
+              title: AppStrings.filterTitle,
+              action: TextButton(
+                key: const ValueKey<String>('filter-reset'),
+                onPressed: _reset,
+                child: const Text(AppStrings.reset),
               ),
             ),
             Flexible(
@@ -431,6 +414,10 @@ class _TonalChoicePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Duration motion = AppMotion.resolve(
+      context,
+      const Duration(milliseconds: 180),
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -440,10 +427,10 @@ class _TonalChoicePill extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: motion,
             curve: Curves.easeOut,
             constraints: const BoxConstraints(
               minHeight: AppSizes.minTouchTarget,
@@ -454,19 +441,22 @@ class _TonalChoicePill extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: selected
-                  ? scheme.secondaryContainer
-                  : scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+                  ? scheme.primaryContainer
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              border: Border.all(
+                color: selected ? Colors.transparent : brand.divider,
+              ),
             ),
             child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 180),
+              duration: motion,
               curve: Curves.easeOut,
               style:
                   (Theme.of(context).textTheme.labelLarge ?? const TextStyle())
                       .copyWith(
                         color: selected
-                            ? scheme.onSecondaryContainer
-                            : brand.textSecondary,
+                            ? scheme.onPrimaryContainer
+                            : brand.textPrimary,
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,

@@ -5,7 +5,8 @@ import 'app_dimens.dart';
 import 'app_typography.dart';
 
 /// Builds the approved Material 3 themes for light and dark brightness using
-/// the Signature UI v2 surfaces, borders, buttons, chips and grouped controls.
+/// Signature UI v3: restrained surfaces, tonal selected states, compact
+/// controls and consistent shapes. Color tokens stay unchanged.
 abstract final class AppTheme {
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
@@ -64,7 +65,10 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusMd,
-          side: BorderSide(color: brand.divider, width: AppSizes.borderWidth),
+          side: BorderSide(
+            color: brand.divider.withValues(alpha: 0.75),
+            width: AppSizes.borderWidth,
+          ),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -172,14 +176,14 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: Colors.transparent,
         selectedColor: scheme.primaryContainer,
         disabledColor: scheme.surfaceContainerHigh,
         checkmarkColor: scheme.onPrimaryContainer,
-        labelStyle: textTheme.labelMedium?.copyWith(color: brand.textPrimary),
-        secondaryLabelStyle: textTheme.labelMedium?.copyWith(
+        labelStyle: textTheme.labelLarge?.copyWith(color: brand.textPrimary),
+        secondaryLabelStyle: textTheme.labelLarge?.copyWith(
           color: scheme.onPrimaryContainer,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
@@ -187,10 +191,10 @@ abstract final class AppTheme {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: brand.controlOutline),
+          side: BorderSide(color: brand.divider),
         ),
-        side: BorderSide(color: brand.controlOutline),
-        showCheckmark: true,
+        side: BorderSide(color: brand.divider),
+        showCheckmark: false,
         elevation: 0,
         pressElevation: 0,
       ),
@@ -198,8 +202,11 @@ abstract final class AppTheme {
         backgroundColor: scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primaryContainer,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
         elevation: 0,
-        height: 72,
+        height: 68,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final bool selected = states.contains(WidgetState.selected);
@@ -212,6 +219,7 @@ abstract final class AppTheme {
           final bool selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium?.copyWith(
             color: selected ? scheme.onPrimaryContainer : brand.textSecondary,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           );
         }),
       ),
@@ -222,16 +230,29 @@ abstract final class AppTheme {
         ),
         actionTextColor: scheme.inversePrimary,
         behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusSm),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xxl,
+          vertical: AppSpacing.xxl,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusLg,
-          side: BorderSide(color: brand.divider, width: AppSizes.borderWidth),
+          side: BorderSide(
+            color: brand.divider.withValues(alpha: 0.75),
+            width: AppSizes.borderWidth,
+          ),
         ),
-        titleTextStyle: textTheme.headlineSmall,
+        titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyMedium,
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -239,6 +260,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         modalBackgroundColor: scheme.surfaceContainerLow,
         dragHandleColor: brand.controlOutline,
+        dragHandleSize: const Size(36, 4),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.lg),
@@ -248,12 +270,15 @@ abstract final class AppTheme {
       popupMenuTheme: PopupMenuThemeData(
         color: scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
-        elevation: 2,
+        elevation: 3,
         textStyle: textTheme.bodyMedium,
         iconColor: brand.textPrimary,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusMd,
-          side: BorderSide(color: brand.divider, width: AppSizes.borderWidth),
+          side: BorderSide(
+            color: brand.divider.withValues(alpha: 0.75),
+            width: AppSizes.borderWidth,
+          ),
         ),
       ),
       listTileTheme: ListTileThemeData(

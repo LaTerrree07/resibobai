@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_dimens.dart';
 
 /// Primary action button with a 52 dp minimum height, 48 dp touch target and
@@ -100,6 +101,111 @@ class AppSecondaryButton extends StatelessWidget {
   }
 }
 
+/// Destructive filled action (delete, remove) with the approved error colors
+/// and a 48 dp minimum height.
+class AppDangerButton extends StatelessWidget {
+  const AppDangerButton({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: scheme.error,
+        foregroundColor: scheme.onError,
+      ),
+      onPressed: onPressed,
+      child: Text(label),
+    );
+  }
+}
+
+/// One shared confirmation dialog for destructive and important actions.
+Future<bool> showAppConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  String cancelLabel = AppStrings.cancel,
+  bool destructive = false,
+}) async {
+  final bool? confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(cancelLabel),
+        ),
+        if (destructive)
+          AppDangerButton(
+            label: confirmLabel,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          )
+        else
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(confirmLabel),
+          ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
+/// Shared bottom-sheet header: optional leading action (such as Reset) and an
+/// optional close icon. Sheets either use the close icon or a bottom Cancel
+/// action, never both.
+class AppSheetHeader extends StatelessWidget {
+  const AppSheetHeader({
+    super.key,
+    required this.title,
+    this.action,
+    this.onClose,
+  });
+
+  final String title;
+  final Widget? action;
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        onClose == null ? AppSpacing.lg : AppSpacing.sm,
+        AppSpacing.xs,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
+            ),
+          ),
+          if (action != null) ...<Widget>[
+            const SizedBox(width: AppSpacing.sm),
+            action!,
+          ],
+          if (onClose != null)
+            IconButton(
+              tooltip: AppStrings.close,
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Section heading used between content groups.
 class AppSectionHeading extends StatelessWidget {
   const AppSectionHeading({super.key, required this.title, this.trailing});
@@ -158,12 +264,12 @@ class AppEmptyState extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(AppSpacing.xl),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   icon,
-                  size: 30,
+                  size: 28,
                   color: scheme.onPrimaryContainer,
                 ),
               ),

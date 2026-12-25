@@ -57,8 +57,8 @@ class AppSearchField extends StatelessWidget {
         hintText: hintText,
         hintStyle: text.bodyLarge?.copyWith(color: brand.textSecondary),
         prefixIcon: Icon(
-          Icons.search,
-          size: AppSizes.icon,
+          Icons.search_rounded,
+          size: 22,
           color: brand.textSecondary,
         ),
         suffixIcon: controller != null && controller!.text.isNotEmpty

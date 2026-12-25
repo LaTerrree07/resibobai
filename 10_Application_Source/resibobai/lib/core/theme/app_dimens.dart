@@ -58,12 +58,30 @@ abstract final class AppSizes {
   static const double maxContentWidth = 720;
   static const double thumbnailMin = 96;
   static const double gridExtent = 176;
+
+  /// Consistent icon sizes for the Signature UI v3 scale.
+  static const double iconSmall = 16;
+  static const double iconCompact = 18;
+  static const double iconAction = 20;
+  static const double iconTrailing = 20;
+
+  /// Shared tile/thumbnail sizes.
+  static const double folderTile = 44;
+  static const double listThumbnail = 72;
+  static const double searchThumbnail = 64;
 }
 
 abstract final class AppMotion {
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration standard = Duration(milliseconds: 200);
   static const Duration slow = Duration(milliseconds: 250);
+
+  /// Returns [Duration.zero] when the platform asks for reduced motion. Use
+  /// this for every decorative transition so reduced-motion users get instant
+  /// state changes.
+  static Duration resolve(BuildContext context, Duration duration) {
+    return MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+  }
 }
 
 abstract final class AppLayout {
