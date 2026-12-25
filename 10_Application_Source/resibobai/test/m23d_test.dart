@@ -89,6 +89,9 @@ void main() {
 
       await vm.applyFilters(
         categoryId: Category.receiptsId,
+        folderId: null,
+        unfiledOnly: false,
+        includeSubfolders: false,
         favoritesOnly: true,
         dateFilter: const ImportDateFilter.today(),
       );
@@ -107,6 +110,9 @@ void main() {
       // Invalid custom date ranges leave filters unchanged.
       await vm.applyFilters(
         categoryId: null,
+        folderId: null,
+        unfiledOnly: false,
+        includeSubfolders: false,
         favoritesOnly: false,
         dateFilter: ImportDateFilter.custom(
           start: DateTime(2026, 5, 2),
@@ -223,6 +229,8 @@ void main() {
         await tester.tap(
           find.byKey(const ValueKey<String>('library-filter-button')),
         );
+        await _settle(tester);
+        await tester.ensureVisible(find.text(AppStrings.dateFilterToday));
         await _settle(tester);
         await tester.tap(find.text(AppStrings.dateFilterToday));
         await _settle(tester);

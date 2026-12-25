@@ -11,7 +11,6 @@ import 'package:resibobai/data/models/folder_models.dart';
 import 'package:resibobai/data/models/screenshot.dart';
 import 'package:resibobai/data/models/settings_models.dart';
 import 'package:resibobai/data/services/resibo_database.dart';
-import 'package:resibobai/ui/core/widgets/tonal_controls.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -491,11 +490,13 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'keep this');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
+      await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(FilterChip, AppStrings.allFolders),
+        find.byKey(ValueKey<String>('filter-folder-${work.id}')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TonalChoiceTile, 'Work'));
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.searchResultCount(1)), findsOneWidget);
       expect(find.text('receipt_one.png'), findsOneWidget);

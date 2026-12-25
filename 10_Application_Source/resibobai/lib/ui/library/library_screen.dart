@@ -6,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../data/models/app_enums.dart';
+import '../../data/models/folder_models.dart';
 import '../../data/models/screenshot.dart';
 import '../../data/models/settings_models.dart';
 import '../../data/services/archive_storage_service.dart';
@@ -13,8 +14,8 @@ import '../../data/services/batch_actions_service.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../core/widgets/folder_picker_sheet.dart';
+import '../core/widgets/filter_sheet.dart';
 import '../core/widgets/tonal_controls.dart';
-import 'library_filter_sheet.dart';
 import '../home/home_screen.dart' show ScreenshotTile;
 import 'folders_view.dart';
 
@@ -329,16 +330,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _openFilters() async {
-    final LibraryFilterValues? result = await showLibraryFilterSheet(
+    List<Folder> folders;
+    try {
+      folders = await viewModel.repository.allFolders();
+    } catch (_) {
+      folders = const <Folder>[];
+    }
+    if (!mounted) return;
+    final FilterValues? result = await showFilterSheet(
       context,
       categories: viewModel.categories,
-      categoryId: viewModel.selectedCategoryId,
-      favoritesOnly: viewModel.favoritesOnly,
-      dateFilter: viewModel.dateFilter,
+      folders: folders,
+      initial: FilterValues(
+        categoryId: viewModel.selectedCategoryId,
+        folderId: viewModel.folderFilterId,
+        unfiledOnly: viewModel.unfiledOnly,
+        includeSubfolders: viewModel.includeDescendantFolders,
+        favoritesOnly: viewModel.favoritesOnly,
+        dateFilter: viewModel.dateFilter,
+      ),
     );
     if (result == null || !mounted) return;
     await viewModel.applyFilters(
       categoryId: result.categoryId,
+      folderId: result.folderId,
+      unfiledOnly: result.unfiledOnly,
+      includeSubfolders: result.includeSubfolders,
       favoritesOnly: result.favoritesOnly,
       dateFilter: result.dateFilter,
     );

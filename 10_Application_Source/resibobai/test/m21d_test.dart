@@ -22,8 +22,6 @@ import 'package:resibobai/data/services/image_validator.dart';
 import 'package:resibobai/data/services/import_service.dart';
 import 'package:resibobai/ui/core/widgets/folder_picker_sheet.dart';
 
-import 'package:resibobai/ui/core/widgets/tonal_controls.dart';
-
 import 'support/fake_repository.dart';
 import 'support/test_app.dart';
 
@@ -536,35 +534,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.searchResultCount(3)), findsOneWidget);
 
-      // Folder scope sheet lists paths and filters to the chosen folder.
+      // Shared filter sheet lists folder paths and filters to a folder.
+      await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.filterTitle), findsOneWidget);
+      expect(find.text('Work > Receipts'), findsWidgets);
       await tester.tap(
-        find.widgetWithText(FilterChip, AppStrings.allFolders),
+        find.byKey(ValueKey<String>('filter-folder-${work.id}')),
       );
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.folderScopeTitle), findsOneWidget);
-      expect(
-        find.widgetWithText(TonalChoiceTile, 'Work > Receipts'),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(TonalChoiceTile, 'Work'));
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
-      expect(
-        find.widgetWithText(FilterChip, AppStrings.folderScopeChip('Work')),
-        findsOneWidget,
-      );
       expect(find.text(AppStrings.searchResultCount(1)), findsOneWidget);
       expect(find.text('work_alpha.png'), findsOneWidget);
       expect(find.text('nested_beta.png'), findsNothing);
       expect(find.text('archive_gamma.png'), findsNothing);
 
       // Include subfolders widens the same folder scope.
+      await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
+      await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(FilterChip, AppStrings.includeSubfolders),
+        find.byKey(const ValueKey<String>('filter-include-subfolders')),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.searchResultCount(2)), findsOneWidget);
       expect(find.text('nested_beta.png'), findsOneWidget);
-      expect(find.text('Work > Receipts'), findsOneWidget);
+      expect(find.text('Work > Receipts'), findsWidgets);
       expect(find.text('archive_gamma.png'), findsNothing);
     });
   });

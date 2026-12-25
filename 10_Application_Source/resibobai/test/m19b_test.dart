@@ -359,28 +359,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2 results'), findsOneWidget);
 
-      final Finder chip = find.byType(FilterChip).first;
-      await tester.ensureVisible(find.text(AppStrings.dateFilter).first);
-      await tester.pumpAndSettle();
-      // Open the Date filter bottom sheet.
-      await tester.tap(find.text(AppStrings.dateFilter).first);
+      // Open the shared filter sheet from Search and choose Today.
+      await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.dateFilterAllTime), findsOneWidget);
       expect(find.text(AppStrings.dateFilterLast7Days), findsOneWidget);
       expect(find.text(AppStrings.dateFilterCustom), findsOneWidget);
-      await tester.tap(find.text(AppStrings.dateFilterToday));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey<String>('filter-date-today')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-date-today')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text('1 result'), findsOneWidget);
       expect(find.text('today.png'), findsOneWidget);
-      expect(chip, isNotNull);
 
-      // Clear filters removes the date filter and restores both results.
-      await tester.ensureVisible(find.text(AppStrings.clearFilters));
+      // Reset in the sheet restores both results after Apply.
+      await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.clearFilters));
+      await tester.tap(find.byKey(const ValueKey<String>('filter-reset')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text('2 results'), findsOneWidget);
-      expect(find.text(AppStrings.clearFilters), findsNothing);
     });
   });
 }

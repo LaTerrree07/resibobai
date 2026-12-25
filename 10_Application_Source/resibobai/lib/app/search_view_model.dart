@@ -44,6 +44,7 @@ class SearchViewModel extends ChangeNotifier {
   String _query = '';
   int? _selectedCategoryId;
   int? _folderFilterId;
+  bool _unfiledOnly = false;
   bool _includeDescendantFolders = false;
   List<Folder> _folders = const <Folder>[];
   bool _favoritesOnly = false;
@@ -70,11 +71,13 @@ class SearchViewModel extends ChangeNotifier {
       _favoritesOnly ||
       _selectedCategoryId != null ||
       _folderFilterId != null ||
+      _unfiledOnly ||
       _dateFilter.isActive;
   ImportDateFilter get dateFilter => _dateFilter;
 
   /// Folder scope filter. Default null searches all folders.
   int? get folderFilterId => _folderFilterId;
+  bool get unfiledOnly => _unfiledOnly;
   bool get includeDescendantFolders =>
       _folderFilterId != null && _includeDescendantFolders;
   List<Folder> get folders => _folders;
@@ -246,9 +249,42 @@ class SearchViewModel extends ChangeNotifier {
   /// Selects a folder scope. Null searches all folders. Choosing all folders
   /// turns off the include-subfolders option.
   Future<void> selectFolder(int? folderId) async {
-    if (_folderFilterId == folderId) return;
+    if (_folderFilterId == folderId && !_unfiledOnly) return;
     _folderFilterId = folderId;
+    _unfiledOnly = false;
     if (folderId == null) _includeDescendantFolders = false;
+    notifyListeners();
+    await _afterFilterChange();
+  }
+
+  /// Applies all filters from the shared filter sheet in one refresh. Invalid
+  /// custom date ranges leave every filter unchanged.
+  Future<void> applyFilters({
+    required int? categoryId,
+    required int? folderId,
+    required bool unfiledOnly,
+    required bool includeSubfolders,
+    required bool favoritesOnly,
+    required ImportDateFilter dateFilter,
+  }) async {
+    if (!dateFilter.isValid) return;
+    final bool nextUnfiled = unfiledOnly && folderId == null;
+    final int? nextFolder = nextUnfiled ? null : folderId;
+    final bool nextInclude = nextFolder != null && includeSubfolders;
+    if (_selectedCategoryId == categoryId &&
+        _folderFilterId == nextFolder &&
+        _unfiledOnly == nextUnfiled &&
+        _includeDescendantFolders == nextInclude &&
+        _favoritesOnly == favoritesOnly &&
+        _dateFilter == dateFilter) {
+      return;
+    }
+    _selectedCategoryId = categoryId;
+    _folderFilterId = nextFolder;
+    _unfiledOnly = nextUnfiled;
+    _includeDescendantFolders = nextInclude;
+    _favoritesOnly = favoritesOnly;
+    _dateFilter = dateFilter;
     notifyListeners();
     await _afterFilterChange();
   }
@@ -283,12 +319,14 @@ class SearchViewModel extends ChangeNotifier {
     if (!(_favoritesOnly ||
         _selectedCategoryId != null ||
         _folderFilterId != null ||
+        _unfiledOnly ||
         _dateFilter.isActive)) {
       return;
     }
     _selectedCategoryId = null;
     _favoritesOnly = false;
     _folderFilterId = null;
+    _unfiledOnly = false;
     _includeDescendantFolders = false;
     _dateFilter = const ImportDateFilter.allTime();
     notifyListeners();
@@ -340,6 +378,11 @@ class SearchViewModel extends ChangeNotifier {
       _folderFilterId = null;
     }
     if (_folderFilterId == null) _includeDescendantFolders = false;
+  }
+
+  static List<Screenshot> _uniqueById(List<Screenshot> rows) {
+    final Set<int> seen = <int>{};
+    return rows.where((Screenshot s) => seen.add(s.id)).toList(growable: false);
   }
 
   Future<void> _refreshPendingOnly() async {
@@ -396,6 +439,7 @@ class SearchViewModel extends ChangeNotifier {
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
+              unfiledOnly: _unfiledOnly,
               includeDescendantFolders: descendants,
               sort: sort,
               limit: pageSize,
@@ -407,6 +451,7 @@ class SearchViewModel extends ChangeNotifier {
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
+              unfiledOnly: _unfiledOnly,
               includeDescendantFolders: descendants,
               sort: sort,
               limit: pageSize,
@@ -420,6 +465,7 @@ class SearchViewModel extends ChangeNotifier {
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
+              unfiledOnly: _unfiledOnly,
               includeDescendantFolders: descendants,
             )
           : await repository.countReady(
@@ -428,11 +474,12 @@ class SearchViewModel extends ChangeNotifier {
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
+              unfiledOnly: _unfiledOnly,
               includeDescendantFolders: descendants,
             );
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed || generation != _generation) return;
-      _results = rows;
+      _results = _uniqueById(rows);
       _total = total;
       _pendingOcr = counts.waiting;
       _loading = false;
@@ -465,6 +512,7 @@ class SearchViewModel extends ChangeNotifier {
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
+              unfiledOnly: _unfiledOnly,
               includeDescendantFolders: descendants,
               sort: settings.librarySortOrder,
               limit: pageSize,
@@ -476,13 +524,18 @@ class SearchViewModel extends ChangeNotifier {
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
+              unfiledOnly: _unfiledOnly,
               includeDescendantFolders: descendants,
               sort: settings.librarySortOrder,
               limit: pageSize,
               offset: _results.length,
             );
       if (_disposed || generation != _generation) return;
-      _results = <Screenshot>[..._results, ...next];
+      final Set<int> existing = _results.map((Screenshot s) => s.id).toSet();
+      _results = <Screenshot>[
+        ..._results,
+        ...next.where((Screenshot s) => existing.add(s.id)),
+      ];
       _loadingMore = false;
       notifyListeners();
     } catch (_) {

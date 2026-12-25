@@ -164,6 +164,8 @@ abstract final class AppStrings {
   static const String category = 'Category';
   static const String importedDate = 'Imported date';
   static const String favoritesOnly = 'Favorites only';
+  static const String filterScopeHint =
+      'Filters apply to both Library and Search. Include subfolders needs a specific folder.';
   static const String folders = 'Folders';
   static const String folder = 'Folder';
   static const String unfiled = 'Unfiled';

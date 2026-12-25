@@ -673,16 +673,18 @@ void main() {
       expect(find.text('meme.png'), findsNothing);
 
       // Category filter includes Others and can hide results.
-      final Finder othersChip = find.widgetWithText(FilterChip, 'Others');
-      await tester.ensureVisible(othersChip);
+      await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
       await tester.pumpAndSettle();
-      await tester.tap(othersChip);
+      await tester.tap(find.byKey(const ValueKey<String>('filter-category-6')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.noResultsHeadline), findsOneWidget);
-      final Finder allChip = find.widgetWithText(FilterChip, 'All');
-      await tester.ensureVisible(allChip);
+      await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
       await tester.pumpAndSettle();
-      await tester.tap(allChip);
+      await tester.tap(find.byKey(const ValueKey<String>('filter-category-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text('receipt.png'), findsOneWidget);
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' hide Category;
 
 import '../data/models/app_enums.dart';
+import '../data/models/folder_models.dart';
 import '../data/models/import_date_filter.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
@@ -32,6 +33,9 @@ class LibraryViewModel extends ChangeNotifier {
   int _allTotal = 0;
   int _total = 0;
   int? _selectedCategoryId;
+  int? _folderFilterId;
+  bool _unfiledOnly = false;
+  bool _includeDescendantFolders = false;
   LibrarySection _section = LibrarySection.screenshots;
   bool _favoritesOnly = false;
   ImportDateFilter _dateFilter = const ImportDateFilter.allTime();
@@ -57,6 +61,10 @@ class LibraryViewModel extends ChangeNotifier {
     return 0;
   }
   int? get selectedCategoryId => _selectedCategoryId;
+  int? get folderFilterId => _folderFilterId;
+  bool get unfiledOnly => _unfiledOnly;
+  bool get includeDescendantFolders =>
+      _folderFilterId != null && _includeDescendantFolders;
   LibrarySection get section => _section;
   bool get favoritesOnly => _favoritesOnly;
 
@@ -78,7 +86,11 @@ class LibraryViewModel extends ChangeNotifier {
 
   /// True when any filter narrows the ready list.
   bool get hasActiveFilters =>
-      _favoritesOnly || _selectedCategoryId != null || _dateFilter.isActive;
+      _favoritesOnly ||
+      _selectedCategoryId != null ||
+      _folderFilterId != null ||
+      _unfiledOnly ||
+      _dateFilter.isActive;
   bool get loading => _loading;
   bool get selectionMode => _selectionMode;
   int get selectedCount => _selectedIds.length;
@@ -197,6 +209,13 @@ class LibraryViewModel extends ChangeNotifier {
           !_categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
       }
+      if (_folderFilterId != null) {
+        final List<Folder> folders = await repository.allFolders();
+        if (!folders.any((Folder f) => f.id == _folderFilterId)) {
+          _folderFilterId = null;
+          _includeDescendantFolders = false;
+        }
+      }
       final int limit = keepLoaded
           ? (_items.isEmpty ? pageSize : _items.length)
           : pageSize;
@@ -206,6 +225,9 @@ class LibraryViewModel extends ChangeNotifier {
         favoritesOnly: _favoritesOnly,
         importedFromMs: bounds.fromMs,
         importedToMs: bounds.toMs,
+        folderId: _folderFilterId,
+        unfiledOnly: _unfiledOnly,
+        includeDescendantFolders: includeDescendantFolders,
         sort: settings.librarySortOrder,
         limit: limit < pageSize ? pageSize : limit,
         offset: 0,
@@ -215,6 +237,9 @@ class LibraryViewModel extends ChangeNotifier {
         favoritesOnly: _favoritesOnly,
         importedFromMs: bounds.fromMs,
         importedToMs: bounds.toMs,
+        folderId: _folderFilterId,
+        unfiledOnly: _unfiledOnly,
+        includeDescendantFolders: includeDescendantFolders,
       );
       final int allTotal = await repository.countReady();
       final List<CategoryCount> categoryCounts =
@@ -248,6 +273,9 @@ class LibraryViewModel extends ChangeNotifier {
         favoritesOnly: _favoritesOnly,
         importedFromMs: bounds.fromMs,
         importedToMs: bounds.toMs,
+        folderId: _folderFilterId,
+        unfiledOnly: _unfiledOnly,
+        includeDescendantFolders: includeDescendantFolders,
         sort: settings.librarySortOrder,
         limit: pageSize,
         offset: _items.length,
@@ -277,21 +305,33 @@ class LibraryViewModel extends ChangeNotifier {
     await refresh();
   }
 
-  /// Applies category, favorites and date filters in one refresh. Invalid
-  /// custom date ranges are ignored and leave every filter unchanged.
+  /// Applies category, folder scope, favorites and date filters in one
+  /// refresh. Invalid custom date ranges leave every filter unchanged.
   Future<void> applyFilters({
     required int? categoryId,
+    required int? folderId,
+    required bool unfiledOnly,
+    required bool includeSubfolders,
     required bool favoritesOnly,
     required ImportDateFilter dateFilter,
   }) async {
     if (!dateFilter.isValid) return;
+    final bool nextUnfiled = unfiledOnly && folderId == null;
+    final int? nextFolder = nextUnfiled ? null : folderId;
+    final bool nextInclude = nextFolder != null && includeSubfolders;
     if (_selectedCategoryId == categoryId &&
+        _folderFilterId == nextFolder &&
+        _unfiledOnly == nextUnfiled &&
+        _includeDescendantFolders == nextInclude &&
         _favoritesOnly == favoritesOnly &&
         _dateFilter == dateFilter) {
       return;
     }
     _clearSelectionForFilterChange();
     _selectedCategoryId = categoryId;
+    _folderFilterId = nextFolder;
+    _unfiledOnly = nextUnfiled;
+    _includeDescendantFolders = nextInclude;
     _favoritesOnly = favoritesOnly;
     _dateFilter = dateFilter;
     await refresh();
@@ -312,11 +352,14 @@ class LibraryViewModel extends ChangeNotifier {
     await selectDateFilter(const ImportDateFilter.allTime());
   }
 
-  /// Resets category, favorites and date filters at once.
+  /// Resets category, folder scope, favorites and date filters at once.
   Future<void> clearAllFilters() async {
     if (!hasActiveFilters) return;
     _clearSelectionForFilterChange();
     _selectedCategoryId = null;
+    _folderFilterId = null;
+    _unfiledOnly = false;
+    _includeDescendantFolders = false;
     _favoritesOnly = false;
     _dateFilter = const ImportDateFilter.allTime();
     await refresh();
