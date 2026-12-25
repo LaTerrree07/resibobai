@@ -365,3 +365,12 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Details: kept section order and tested actions; image preview now carries one 48 dp View full image overlay chip with the same key and viewer behavior; metadata card uses compact label/value rows with inline text actions and no nested dividers; note edit uses a compact text action; delete uses the shared confirm dialog.
 - Fixes during milestone: kept the tested OCR status position, exact archive summary text, full-width image hit area and 2x-text folder header stacking.
 - Checks: `flutter analyze` clean; `flutter test` 232 passed; `flutter build apk --debug` exit 0 (213,331,321 bytes). Device/visual checks NOT PERFORMED (PENDING DEVICE QA).
+
+## 2026-12-26 — M24-D supporting component refinement
+
+- Unified bottom-sheet headers with `AppSheetHeader`: All categories, Change category (Library) and Category selector use a title with close icon; Folder picker uses the same header; the filter sheet keeps its title with Reset and bottom Cancel/Apply.
+- Replaced repeated inline destructive buttons with the shared `showAppConfirmDialog` and `AppDangerButton` for batch delete, folder delete, screenshot delete and note removal; button order and error styling are now consistent.
+- Settings: theme choices no longer sit inside a nested card; they use the same tonal single-choice rows directly on the page surface with 4 dp spacing, and section gaps are tightened to 20 dp. Kept Light/Dark/System, archive info, search history, privacy and About.
+- Onboarding: page dots use the resolved motion duration and a softer inactive color; illustration tile uses the shared 24 dp radius. Import progress and success icon tiles now match the 64 dp / 16 dp radius empty-state language.
+- Category selector rows use uniform 4 dp spacing and keep 48 dp tonal targets, no checkmarks and 8 built-in categories.
+- Checks: `flutter analyze` clean; `flutter test` 232 passed; `flutter build apk --debug` exit 0 (213,329,658 bytes). Device/visual checks NOT PERFORMED (PENDING DEVICE QA).

@@ -196,31 +196,16 @@ class _FoldersViewState extends State<FoldersView> {
       final String? parentName = path.length >= 2
           ? path[path.length - 2].name
           : null;
-      final bool? confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text(AppStrings.folderDeleteTitle),
-          content: Text(
+      final bool confirmed = await showAppConfirmDialog(
+        context,
+        title: AppStrings.folderDeleteTitle,
+        message:
             '${folder.name}\n\n'
             '${AppStrings.folderDeleteMessage(screenshots: counts.directScreenshots, subfolders: counts.directSubfolders, parentName: parentName)}',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(AppStrings.cancel),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
-              ),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(AppStrings.delete),
-            ),
-          ],
-        ),
+        confirmLabel: AppStrings.delete,
+        destructive: true,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
       setState(() => _busy = true);
       try {
         await viewModel.repository.deleteFolder(folder.id);

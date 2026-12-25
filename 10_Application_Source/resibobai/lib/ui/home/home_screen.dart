@@ -326,11 +326,11 @@ class _CategoryShortcuts extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(
-                AppStrings.allCategoriesTitle,
-                style: Theme.of(context).textTheme.headlineSmall,
+              AppSheetHeader(
+                title: AppStrings.allCategoriesTitle,
+                onClose: () => Navigator.of(sheetContext).pop(),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.sm),
               ...viewModel.categories.map((Category category) {
                 final int count = viewModel.countForCategory(category.id);
                 return Semantics(

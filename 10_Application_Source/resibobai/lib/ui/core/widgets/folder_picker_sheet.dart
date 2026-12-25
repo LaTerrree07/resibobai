@@ -178,7 +178,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             AppSpacing.lg,
-            AppSpacing.sm,
+            0,
             AppSpacing.lg,
             MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
           ),
@@ -186,20 +186,9 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: AppStrings.close,
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
+              AppSheetHeader(
+                title: widget.title,
+                onClose: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: AppSpacing.xs),
               Card(

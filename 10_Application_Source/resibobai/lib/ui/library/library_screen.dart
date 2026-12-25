@@ -134,11 +134,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(
-                AppStrings.changeCategory,
-                style: Theme.of(sheetContext).textTheme.headlineSmall,
+              AppSheetHeader(
+                title: AppStrings.changeCategory,
+                onClose: () => Navigator.of(sheetContext).pop(),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.sm),
               Card(
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -280,28 +280,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final BatchActionsService? service = widget.batchActions;
     if (service == null || _busy || viewModel.selectedCount == 0) return;
     final List<int> ids = viewModel.selectedIds;
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AppStrings.deleteSelectedTitle),
-        content: Text(AppStrings.deleteSelectedMessage(ids.length)),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(AppStrings.delete),
-          ),
-        ],
-      ),
+    final bool confirmed = await showAppConfirmDialog(
+      context,
+      title: AppStrings.deleteSelectedTitle,
+      message: AppStrings.deleteSelectedMessage(ids.length),
+      confirmLabel: AppStrings.delete,
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _busy = true);
     final BatchActionResult result = await service.delete(ids);
     if (!mounted) return;

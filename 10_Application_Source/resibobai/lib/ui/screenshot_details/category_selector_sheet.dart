@@ -66,68 +66,65 @@ class _CategorySelectorSheetState extends State<CategorySelectorSheet> {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              AppStrings.changeCategory,
-              style: Theme.of(context).textTheme.headlineSmall,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppSheetHeader(
+            title: AppStrings.changeCategory,
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
+                children: <Widget>[
+                  for (final Category category in _categories)
+                    TonalChoiceTile(
+                      key: ValueKey<String>('category-option-${category.id}'),
+                      label: category.name,
+                      selected: category.id == _selected,
+                      onTap: _saving
+                          ? null
+                          : () => setState(() => _selected = category.id),
+                    ),
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xs),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        for (final Category category in _categories)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: TonalChoiceTile(
-                              key: ValueKey<String>(
-                                'category-option-${category.id}',
-                              ),
-                              label: category.name,
-                              selected: category.id == _selected,
-                              onTap: _saving
-                                  ? null
-                                  : () => setState(() => _selected = category.id),
-                            ),
-                          ),
-                      ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.xl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_error != null) ...[
+                  Text(
+                    _error!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.error,
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                AppPrimaryButton(
+                  label: AppStrings.saveCategory,
+                  busy: _saving,
+                  onPressed: _save,
                 ),
-              ),
+              ],
             ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                _error!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.error,
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            AppPrimaryButton(
-              label: AppStrings.saveCategory,
-              busy: _saving,
-              onPressed: _save,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

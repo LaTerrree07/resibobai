@@ -116,41 +116,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const AppSectionHeading(title: AppStrings.theme),
-                    const SizedBox(height: AppSpacing.md),
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xs),
-                        child: Column(
-                          children: <Widget>[
-                            _ThemeOption(
-                              label: AppStrings.themeLight,
-                              icon: Icons.light_mode_outlined,
-                              selected:
-                                  _settings.themeMode == ThemeMode.light,
-                              onTap: () => _setTheme(ThemeMode.light),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            _ThemeOption(
-                              label: AppStrings.themeDark,
-                              icon: Icons.dark_mode_outlined,
-                              selected:
-                                  _settings.themeMode == ThemeMode.dark,
-                              onTap: () => _setTheme(ThemeMode.dark),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            _ThemeOption(
-                              label: AppStrings.themeSystem,
-                              icon: Icons.brightness_auto_outlined,
-                              selected:
-                                  _settings.themeMode == ThemeMode.system,
-                              onTap: () => _setTheme(ThemeMode.system),
-                            ),
-                          ],
+                    const SizedBox(height: AppSpacing.sm),
+                    Column(
+                      spacing: AppSpacing.xs,
+                      children: <Widget>[
+                        _ThemeOption(
+                          label: AppStrings.themeLight,
+                          icon: Icons.light_mode_outlined,
+                          selected: _settings.themeMode == ThemeMode.light,
+                          onTap: () => _setTheme(ThemeMode.light),
                         ),
-                      ),
+                        _ThemeOption(
+                          label: AppStrings.themeDark,
+                          icon: Icons.dark_mode_outlined,
+                          selected: _settings.themeMode == ThemeMode.dark,
+                          onTap: () => _setTheme(ThemeMode.dark),
+                        ),
+                        _ThemeOption(
+                          label: AppStrings.themeSystem,
+                          icon: Icons.brightness_auto_outlined,
+                          selected: _settings.themeMode == ThemeMode.system,
+                          onTap: () => _setTheme(ThemeMode.system),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     const AppSectionHeading(title: AppStrings.archiveSection),
                     const SizedBox(height: AppSpacing.md),
                     _InfoCard(
@@ -172,7 +162,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     const AppSectionHeading(title: AppStrings.searchSection),
                     const SizedBox(height: AppSpacing.md),
                     Card(
@@ -189,7 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onChanged: _setSearchHistoryEnabled,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     const AppSectionHeading(
                       title: AppStrings.storagePrivacy,
                     ),
@@ -291,7 +281,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     const AppSectionHeading(title: AppStrings.aboutApp),
                     const SizedBox(height: AppSpacing.md),
                     const _InfoCard(

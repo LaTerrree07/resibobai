@@ -890,24 +890,13 @@ class _NoteDialogState extends State<_NoteDialog> {
   }
 
   Future<void> _remove() async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AppStrings.removeNoteTitle),
-        content: const Text(AppStrings.removeNoteMessage),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(AppStrings.removeNote),
-          ),
-        ],
-      ),
+    final bool confirmed = await showAppConfirmDialog(
+      context,
+      title: AppStrings.removeNoteTitle,
+      message: AppStrings.removeNoteMessage,
+      confirmLabel: AppStrings.removeNote,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;

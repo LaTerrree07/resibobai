@@ -84,22 +84,22 @@ class _ImportProgressScreenState extends State<ImportProgressScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 88,
-                height: 88,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 alignment: Alignment.center,
                 child: Image.asset(
                   'assets/brand/smart-scan-primary.png',
-                  width: 56,
-                  height: 56,
+                  width: 40,
+                  height: 40,
                   semanticLabel: '${AppStrings.appName} logo',
                   filterQuality: FilterQuality.medium,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.xl),
               const SizedBox(
                 width: 24,
                 height: 24,
@@ -183,7 +183,7 @@ class _ImportProgressScreenState extends State<ImportProgressScreen> {
             height: 64,
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(AppSpacing.xl),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             alignment: Alignment.center,
             child: Icon(

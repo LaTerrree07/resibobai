@@ -127,7 +127,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         children: List<Widget>.generate(_pages.length, (int i) {
                           final bool active = i == _index;
                           return AnimatedContainer(
-                            duration: AppMotion.fast,
+                            duration: AppMotion.resolve(
+                              context,
+                              AppMotion.fast,
+                            ),
                             curve: Curves.easeOut,
                             margin: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.xs,
@@ -137,7 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             decoration: BoxDecoration(
                               color: active
                                   ? Theme.of(context).colorScheme.primary
-                                  : brand.controlOutline,
+                                  : brand.divider,
                               borderRadius: BorderRadius.circular(4),
                             ),
                           );
@@ -189,7 +192,7 @@ class _PageBody extends StatelessWidget {
                 height: 168,
                 decoration: BoxDecoration(
                   color: brand.intelligenceContainer,
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
