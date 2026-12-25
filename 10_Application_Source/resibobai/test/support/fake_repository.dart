@@ -25,8 +25,13 @@ class FakeScreenshotRepository extends ChangeNotifier
   List<Screenshot> get rows => List<Screenshot>.unmodifiable(_rows);
 
   void addForTest(Screenshot screenshot) {
-    _rows.add(screenshot);
-    if (screenshot.id >= _nextId) _nextId = screenshot.id + 1;
+    final int existing = _index(screenshot.id);
+    if (existing >= 0) {
+      _rows[existing] = screenshot;
+    } else {
+      _rows.add(screenshot);
+      if (screenshot.id >= _nextId) _nextId = screenshot.id + 1;
+    }
     notifyListeners();
   }
 

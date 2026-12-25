@@ -244,7 +244,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
         const SizedBox(height: AppSpacing.xl),
         const AppSectionHeading(title: AppStrings.recognizedText),
         const SizedBox(height: AppSpacing.md),
-        _OcrSection(row: row),
+        _OcrSection(
+          row: row,
+          onRetry: widget.dependencies.ocrQueue == null
+              ? null
+              : () => widget.dependencies.ocrQueue!.retry(row.id),
+        ),
         const SizedBox(height: AppSpacing.xxl),
       ],
     );
@@ -287,9 +292,10 @@ class _MissingImageBox extends StatelessWidget {
 }
 
 class _OcrSection extends StatelessWidget {
-  const _OcrSection({required this.row});
+  const _OcrSection({required this.row, this.onRetry});
 
   final Screenshot row;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -335,6 +341,14 @@ class _OcrSection extends StatelessWidget {
               message: AppStrings.ocrError,
               color: brand.error,
             ),
+            if (onRetry != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppSecondaryButton(
+                label: AppStrings.retryOcr,
+                icon: Icons.refresh,
+                onPressed: onRetry,
+              ),
+            ],
             if (row.ocrText.trim().isNotEmpty) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(

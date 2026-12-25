@@ -101,6 +101,27 @@ abstract final class AppStrings {
   static const String skip = 'Skip';
   static const String getStarted = 'Get started';
 
+  // Archive actions and settings details.
+  static const String archiveActions = 'Archive actions';
+  static const String copyFailed = 'Could not copy text.';
+  static const String shareFailed = 'Could not open the share sheet.';
+  static const String deleteDialogMessage =
+      'This removes the app-managed image, its recognized text and related '
+      'archive details. The original image in your gallery is not changed. '
+      'Deletion cannot be undone.';
+  static const String deleteSuccess = 'Screenshot deleted.';
+  static const String deleteFailed =
+      'Could not delete this screenshot. Try again.';
+  static const String archiveStorageUsed = 'Archive storage used';
+  static const String savedScreenshots = 'Saved screenshots';
+  static const String storageUnavailable =
+      'Storage information is not available right now.';
+  static const String aboutApp = 'About ResiboBai';
+  static const String licensesTitle = 'Open source licenses';
+
+  static String searchResultCount(int count) =>
+      count == 1 ? '1 result' : '$count results';
+
   // Preferences keys.
   static const String keyThemeMode = 'theme_mode';
   static const String keyOnboardingCompleted = 'onboarding_completed';

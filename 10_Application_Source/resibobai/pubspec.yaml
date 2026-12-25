@@ -33,3 +33,4 @@ flutter:
   assets:
     - assets/licenses/Manrope-OFL.txt
     - assets/brand/smart-scan-primary.png
+    - assets/keywords/KEYWORD_DICTIONARY.json

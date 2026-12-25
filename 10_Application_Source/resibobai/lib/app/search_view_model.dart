@@ -1,0 +1,219 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' hide Category;
+
+import '../core/utils/text_normalizer.dart';
+import '../data/models/app_enums.dart';
+import '../data/models/screenshot.dart';
+import '../data/models/settings_models.dart';
+import '../data/repositories/screenshot_repository.dart';
+import 'settings_controller.dart';
+
+/// Search state: debounced literal search on normalized OCR text and filename,
+/// category filter, persisted sort order, 30-record pages and stale-result
+/// protection through a generation token. The query is kept while the tab
+/// stays alive in the app shell.
+class SearchViewModel extends ChangeNotifier {
+  SearchViewModel({
+    required this.repository,
+    required this.settings,
+    this.debounce = const Duration(milliseconds: 300),
+  }) {
+    repository.addListener(_onRepositoryChanged);
+    settings.addListener(_onSettingsChanged);
+    unawaited(_refreshPendingOnly());
+  }
+
+  final ScreenshotRepository repository;
+  final SettingsController settings;
+  final Duration debounce;
+
+  static const int pageSize = 30;
+
+  String _query = '';
+  int? _selectedCategoryId;
+  List<Category> _categories = Category.seeds;
+  List<Screenshot> _results = const <Screenshot>[];
+  int _total = 0;
+  int _pendingOcr = 0;
+  bool _loading = false;
+  bool _loadingMore = false;
+  String? _error;
+  bool _disposed = false;
+  int _generation = 0;
+  Timer? _timer;
+  LibrarySortOrder? _sortOrderAtLoad;
+
+  String get query => _query;
+  String get normalizedQuery => normalizeText(_query);
+  bool get hasQuery => normalizedQuery.isNotEmpty;
+  int? get selectedCategoryId => _selectedCategoryId;
+  List<Category> get categories => _categories;
+  List<Screenshot> get results => _results;
+  int get total => _total;
+  int get pendingOcr => _pendingOcr;
+  bool get loading => _loading;
+  bool get loadingMore => _loadingMore;
+  String? get error => _error;
+  bool get hasMore => _results.length < _total;
+  LibrarySortOrder get sortOrder => settings.librarySortOrder;
+
+  void _onRepositoryChanged() {
+    if (_disposed) return;
+    if (!hasQuery) {
+      unawaited(_refreshPendingOnly());
+      return;
+    }
+    _scheduleSearch(immediate: true);
+  }
+
+  void _onSettingsChanged() {
+    if (_disposed) return;
+    if (_sortOrderAtLoad != settings.librarySortOrder && hasQuery) {
+      _scheduleSearch(immediate: true);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Updates the query text and debounces the search.
+  void setQuery(String raw) {
+    if (_query == raw) return;
+    _query = raw;
+    notifyListeners();
+    if (normalizedQuery.isEmpty) {
+      _timer?.cancel();
+      _generation++;
+      _results = const <Screenshot>[];
+      _total = 0;
+      _error = null;
+      _loading = false;
+      _loadingMore = false;
+      notifyListeners();
+      return;
+    }
+    _scheduleSearch(immediate: false);
+  }
+
+  void clearQuery() => setQuery('');
+
+  Future<void> selectCategory(int? categoryId) async {
+    if (_selectedCategoryId == categoryId) return;
+    _selectedCategoryId = categoryId;
+    notifyListeners();
+    if (hasQuery) {
+      _scheduleSearch(immediate: true);
+    } else {
+      unawaited(_refreshPendingOnly());
+    }
+  }
+
+  Future<void> setSortOrder(LibrarySortOrder order) async {
+    if (settings.librarySortOrder == order) return;
+    await settings.setLibrarySortOrder(order);
+  }
+
+  /// Retries the current query after an error.
+  void retry() {
+    if (hasQuery) _scheduleSearch(immediate: true);
+  }
+
+  void _scheduleSearch({required bool immediate}) {
+    _timer?.cancel();
+    if (immediate || debounce == Duration.zero) {
+      unawaited(_search());
+      return;
+    }
+    _timer = Timer(debounce, () {
+      if (!_disposed) unawaited(_search());
+    });
+  }
+
+  Future<void> _refreshPendingOnly() async {
+    try {
+      final List<Category> categories = await repository.categories();
+      final OcrStatusCounts counts = await repository.ocrStatusCounts();
+      if (_disposed) return;
+      _categories = categories;
+      _pendingOcr = counts.waiting;
+      notifyListeners();
+    } catch (_) {
+      // Non-blocking: empty-query guidance stays usable.
+    }
+  }
+
+  Future<void> _search() async {
+    final String normalized = normalizedQuery;
+    if (normalized.isEmpty) return;
+    final int generation = ++_generation;
+    _loading = true;
+    _error = null;
+    _loadingMore = false;
+    notifyListeners();
+    try {
+      final List<Category> categories = await repository.categories();
+      final LibrarySortOrder sort = settings.librarySortOrder;
+      final List<Screenshot> rows = await repository.searchReady(
+        normalizedQuery: normalized,
+        categoryId: _selectedCategoryId,
+        sort: sort,
+        limit: pageSize,
+        offset: 0,
+      );
+      final int total = await repository.countSearchReady(
+        normalizedQuery: normalized,
+        categoryId: _selectedCategoryId,
+      );
+      final OcrStatusCounts counts = await repository.ocrStatusCounts();
+      if (_disposed || generation != _generation) return;
+      _categories = categories;
+      _results = rows;
+      _total = total;
+      _pendingOcr = counts.waiting;
+      _loading = false;
+      _error = null;
+      _sortOrderAtLoad = sort;
+      notifyListeners();
+    } catch (_) {
+      if (_disposed || generation != _generation) return;
+      _loading = false;
+      _error = 'Something went wrong.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (_loading || _loadingMore || !hasMore || !hasQuery) return;
+    final String normalized = normalizedQuery;
+    if (normalized.isEmpty) return;
+    final int generation = _generation;
+    _loadingMore = true;
+    notifyListeners();
+    try {
+      final List<Screenshot> next = await repository.searchReady(
+        normalizedQuery: normalized,
+        categoryId: _selectedCategoryId,
+        sort: settings.librarySortOrder,
+        limit: pageSize,
+        offset: _results.length,
+      );
+      if (_disposed || generation != _generation) return;
+      _results = <Screenshot>[..._results, ...next];
+      _loadingMore = false;
+      notifyListeners();
+    } catch (_) {
+      if (_disposed) return;
+      _loadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    repository.removeListener(_onRepositoryChanged);
+    settings.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+}

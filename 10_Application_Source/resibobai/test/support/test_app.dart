@@ -10,6 +10,7 @@ import 'package:resibobai/data/repositories/screenshot_repository.dart';
 import 'package:resibobai/data/repositories/settings_repository.dart';
 import 'package:resibobai/data/services/archive_storage_service.dart';
 import 'package:resibobai/data/services/import_service.dart';
+import 'package:resibobai/data/services/ocr_queue.dart';
 
 import 'fake_repository.dart';
 
@@ -50,6 +51,7 @@ Future<AppDependencies> buildTestDependencies({
   ArchiveStorageService? storage,
   ImagePickerPort? picker,
   ImportController? importController,
+  OcrQueue? ocrQueue,
 }) async {
   final Map<String, String> values = <String, String>{
     AppStrings.keyOnboardingCompleted: onboardingCompleted ? 'true' : 'false',
@@ -85,5 +87,6 @@ Future<AppDependencies> buildTestDependencies({
     screenshots: repository,
     storage: storageService,
     importController: controller,
+    ocrQueue: ocrQueue,
   );
 }

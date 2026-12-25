@@ -10,9 +10,9 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M04 | analyze/test/debug APK pass (host only; DB integration pending device) | Not performed | See M04 entry | Device DB tests pending |
 | M05 | analyze/test/debug APK pass (host only) | Not performed | See M05 entry | Device picker/storage checks pending |
 | M06 | analyze/test/debug APK pass (host only) | Not performed | See M06 entry | Device thumbnail/viewer checks pending |
-| M07 | Not started | Not performed | None | — |
-| M08 | Not started | Not performed | None | — |
-| M09 | Not started | Not performed | None | — |
+| M07 | analyze/test/debug APK pass (host only; real ML Kit pending device) | Not performed | See M07–M09 entry | Device airplane-mode OCR pending |
+| M08 | analyze/test/debug APK pass (host only) | Not performed | See M07–M09 entry | Real OCR-linked categories pending device |
+| M09 | analyze/test/debug APK pass (host only; real SQLite search pending device) | Not performed | See M07–M09 entry | 1k/5k device benchmarks pending |
 | M10 | Not started | Not performed | None | — |
 | M11 | Not started | Not performed | None | — |
 
@@ -119,3 +119,13 @@ Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Ass
 - Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (60 tests); `flutter build apk --debug` exit 0.
 - Device checks (real thumbnails, zoom/pan, large-library scrolling, screen reader/large font): NOT PERFORMED (no device).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M06_TEST_REPORT.md`.
+
+## 2026-12-25 — M07 offline OCR, M08 smart categorization, M09 content search
+
+- M07: added `OcrEngine`/`MlKitOcrEngine` (bundled ML Kit Latin, recognizer closed on dispose) and sequential `OcrQueue` (DB pending rows as durable queue, one job at a time while app active, interrupted `processing` reset on start, fixed sanitized error codes, previous text and manual category preserved on failure, explicit retry, no auto-retry, late results guarded by conditional DB updates). Wired queue in `main.dart` and passed through `AppDependencies`; failed details state shows "Retry text recognition".
+- Verified bundled dependency: plugin Gradle uses `com.google.mlkit:text-recognition:16.0.1`; debug merged manifest includes ML Kit registrars and library `INTERNET`/`ACCESS_NETWORK_STATE` permissions; app manifest keeps `allowBackup=false`, backup rules and data extraction rules.
+- M08: added `CategoryRuleSet` reading the approved dictionary (copied unchanged to `assets/keywords/KEYWORD_DICTIONARY.json`); Unicode-aware whole word/phrase matching, each rule once, minimum score 4, minimum lead 2, Others fallback, manual category preserved. Unit tests include all 60 fixture reference labels.
+- M09: added `SearchViewModel` (300 ms debounce, generation token, category filter including Others, persisted sort, 30-record pages, pending OCR count, retained query) and full `SearchScreen` (field with clear, chips, actual count, pending note, empty/no-results/error states, load more, result cards with actual snippets), plus `search_snippet.dart` mapping highlights to true original matches in cyan `#9EF1EF` with `#19182B` text and unhighlighted fallback.
+- Host checks: `flutter analyze` exit 0 ("No issues found!"); `flutter test` exit 0 (92 tests); `flutter build apk --debug` exit 0.
+- Device checks (fresh-install airplane mode OCR, real recognition, real SQLite search, 1k/5k benchmarks, keyboard/scroll): NOT PERFORMED (no device).
+- Reports: `07_Testing_and_QA/TEST_REPORTS/M07_TEST_REPORT.md`, `M08_TEST_REPORT.md`, `M09_TEST_REPORT.md`.

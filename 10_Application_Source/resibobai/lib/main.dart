@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
@@ -7,8 +10,11 @@ import 'app/app_dependencies.dart';
 import 'app/import_controller.dart';
 import 'app/settings_controller.dart';
 import 'data/services/archive_storage_service.dart';
+import 'data/services/categorizer.dart';
 import 'data/services/image_picker_service.dart';
 import 'data/services/import_service.dart';
+import 'data/services/ocr_engine.dart';
+import 'data/services/ocr_queue.dart';
 import 'data/services/resibo_database.dart';
 import 'data/services/startup_reconciler.dart';
 
@@ -45,6 +51,19 @@ Future<void> main() async {
   final SettingsController settings = SettingsController(database);
   await settings.load();
 
+  // Bundled approved keyword dictionary for automatic categorization.
+  final String dictionary = await rootBundle.loadString(
+    'assets/keywords/KEYWORD_DICTIONARY.json',
+  );
+  final CategoryRuleSet rules = CategoryRuleSet.fromJsonString(dictionary);
+
+  final OcrQueue ocrQueue = OcrQueue(
+    repository: database,
+    storage: storage,
+    engine: MlKitOcrEngine(),
+    rules: rules,
+  );
+
   runApp(
     ResiboBaiApp(
       dependencies: AppDependencies(
@@ -53,7 +72,10 @@ Future<void> main() async {
         storage: storage,
         importController: importController,
         startupReport: startupReport,
+        ocrQueue: ocrQueue,
       ),
     ),
   );
+  // Reset interrupted OCR rows and drain pending work while the app is active.
+  unawaited(ocrQueue.start());
 }

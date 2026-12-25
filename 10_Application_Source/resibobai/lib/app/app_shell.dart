@@ -9,6 +9,7 @@ import '../ui/settings/settings_screen.dart';
 import 'app_dependencies.dart';
 import 'home_view_model.dart';
 import 'library_view_model.dart';
+import 'search_view_model.dart';
 
 /// Primary shell with Home, Library and Search tabs. Each tab keeps its own
 /// state in an [IndexedStack] so scroll position and filters survive normal
@@ -26,12 +27,17 @@ class _AppShellState extends State<AppShell> {
   int _index = 0;
   late final HomeViewModel _homeViewModel;
   late final LibraryViewModel _libraryViewModel;
+  late final SearchViewModel _searchViewModel;
 
   @override
   void initState() {
     super.initState();
     _homeViewModel = HomeViewModel(widget.dependencies.screenshots);
     _libraryViewModel = LibraryViewModel(
+      repository: widget.dependencies.screenshots,
+      settings: widget.dependencies.settings,
+    );
+    _searchViewModel = SearchViewModel(
       repository: widget.dependencies.screenshots,
       settings: widget.dependencies.settings,
     );
@@ -45,6 +51,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     _homeViewModel.dispose();
     _libraryViewModel.dispose();
+    _searchViewModel.dispose();
     super.dispose();
   }
 
@@ -109,7 +116,11 @@ class _AppShellState extends State<AppShell> {
             onImport: _openImport,
             onOpenDetails: (s) => _openDetails(s.id),
           ),
-          const SearchScreen(),
+          SearchScreen(
+            viewModel: _searchViewModel,
+            storage: widget.dependencies.storage,
+            onOpenDetails: (s) => _openDetails(s.id),
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
