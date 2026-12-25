@@ -56,6 +56,7 @@ class _DelayedSearchRepository implements ScreenshotRepository {
   Future<List<Screenshot>> searchReady({
     required String normalizedQuery,
     int? categoryId,
+    bool favoritesOnly = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -66,6 +67,7 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     return _inner.searchReady(
       normalizedQuery: normalizedQuery,
       categoryId: categoryId,
+      favoritesOnly: favoritesOnly,
       sort: sort,
       limit: limit,
       offset: offset,
@@ -76,10 +78,12 @@ class _DelayedSearchRepository implements ScreenshotRepository {
   Future<int> countSearchReady({
     required String normalizedQuery,
     int? categoryId,
+    bool favoritesOnly = false,
   }) async {
     return _inner.countSearchReady(
       normalizedQuery: normalizedQuery,
       categoryId: categoryId,
+      favoritesOnly: favoritesOnly,
     );
   }
 
@@ -115,18 +119,23 @@ class _DelayedSearchRepository implements ScreenshotRepository {
   @override
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
+    bool favoritesOnly = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
   }) => _inner.readyScreenshots(
     categoryId: categoryId,
+    favoritesOnly: favoritesOnly,
     sort: sort,
     limit: limit,
     offset: offset,
   );
   @override
-  Future<int> countReady({int? categoryId}) =>
-      _inner.countReady(categoryId: categoryId);
+  Future<int> countReady({int? categoryId, bool favoritesOnly = false}) =>
+      _inner.countReady(
+        categoryId: categoryId,
+        favoritesOnly: favoritesOnly,
+      );
   @override
   Future<OcrStatusCounts> ocrStatusCounts() => _inner.ocrStatusCounts();
   @override
@@ -189,6 +198,13 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     String? displayName, {
     required DateTime updatedAt,
   }) => _inner.updateDisplayName(id, displayName, updatedAt: updatedAt);
+  @override
+  Future<void> setFavorite(
+    int id,
+    bool favorite, {
+    required DateTime updatedAt,
+  }) =>
+      _inner.setFavorite(id, favorite, updatedAt: updatedAt);
   @override
   Future<bool> markDeleting(int id, DateTime updatedAt) =>
       _inner.markDeleting(id, updatedAt);

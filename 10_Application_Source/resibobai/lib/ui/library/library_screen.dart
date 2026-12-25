@@ -125,6 +125,18 @@ class LibraryScreen extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
                       child: FilterChip(
+                        avatar: viewModel.favoritesOnly
+                            ? null
+                            : const Icon(Icons.star_border_rounded, size: 18),
+                        label: const Text(AppStrings.favorites),
+                        selected: viewModel.favoritesOnly,
+                        onSelected: (bool value) =>
+                            viewModel.selectFavoritesOnly(value),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      child: FilterChip(
                         label: const Text(AppStrings.allCategories),
                         selected: viewModel.selectedCategoryId == null,
                         onSelected: (_) => viewModel.selectCategory(null),
@@ -154,6 +166,23 @@ class LibraryScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _toggleFavorite(BuildContext context, Screenshot item) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final bool next = !item.isFavorite;
+    final bool ok = await viewModel.setFavorite(item, next);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          !ok
+              ? AppStrings.favoriteUpdateFailed
+              : next
+              ? AppStrings.addedToFavorites
+              : AppStrings.removedFromFavorites,
+        ),
+      ),
+    );
+  }
+
   Widget _content(BuildContext context) {
     if (viewModel.loading) {
       return const Center(
@@ -172,6 +201,17 @@ class LibraryScreen extends StatelessWidget {
       );
     }
     if (viewModel.items.isEmpty) {
+      if (viewModel.favoritesOnly) {
+        return AppEmptyState(
+          icon: Icons.star_border_rounded,
+          title: AppStrings.emptyFavorites,
+          message: AppStrings.emptyFavoritesHint,
+          action: TextButton(
+            onPressed: () => viewModel.selectFavoritesOnly(false),
+            child: const Text(AppStrings.allCategories),
+          ),
+        );
+      }
       if (viewModel.selectedCategoryId != null) {
         return AppEmptyState(
           icon: Icons.filter_alt_off_outlined,
@@ -252,6 +292,7 @@ class LibraryScreen extends StatelessWidget {
                               item.imagePath,
                             ),
                             onTap: () => onOpenDetails(item),
+                            onToggleFavorite: () => _toggleFavorite(context, item),
                           ),
                         ),
                       )
@@ -278,11 +319,13 @@ class _ListTile extends StatelessWidget {
     required this.screenshot,
     required this.absolutePath,
     required this.onTap,
+    required this.onToggleFavorite,
   });
 
   final Screenshot screenshot;
   final String absolutePath;
   final VoidCallback onTap;
+  final VoidCallback onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -325,6 +368,17 @@ class _ListTile extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     OcrStatusLabel(status: screenshot.ocrStatus),
                   ],
+                ),
+              ),
+              IconButton(
+                tooltip: screenshot.isFavorite
+                    ? AppStrings.removeFromFavorites
+                    : AppStrings.addToFavorites,
+                onPressed: onToggleFavorite,
+                icon: Icon(
+                  screenshot.isFavorite
+                      ? Icons.star_rounded
+                      : Icons.star_border_rounded,
                 ),
               ),
             ],

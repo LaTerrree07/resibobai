@@ -99,9 +99,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _copyText(Screenshot row) async {
@@ -167,6 +167,23 @@ class _DetailsScreenState extends State<DetailsScreen> {
       messenger.showSnackBar(
         const SnackBar(content: Text(AppStrings.deleteFailed)),
       );
+    }
+  }
+
+  Future<void> _toggleFavorite(Screenshot row) async {
+    final bool next = !row.isFavorite;
+    try {
+      await widget.dependencies.screenshots.setFavorite(
+        row.id,
+        next,
+        updatedAt: DateTime.now().toUtc(),
+      );
+      _showSnack(
+        next ? AppStrings.addedToFavorites : AppStrings.removedFromFavorites,
+      );
+      await _reload();
+    } catch (_) {
+      _showSnack(AppStrings.favoriteUpdateFailed);
     }
   }
 
@@ -336,6 +353,20 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 row.displayTitle,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
+            ),
+            IconButton(
+              tooltip: row.isFavorite
+                  ? AppStrings.removeFromFavorites
+                  : AppStrings.addToFavorites,
+              icon: Icon(
+                row.isFavorite
+                    ? Icons.star_rounded
+                    : Icons.star_border_rounded,
+                color: row.isFavorite
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+              ),
+              onPressed: () => _toggleFavorite(row),
             ),
             IconButton(
               tooltip: AppStrings.renameScreenshot,

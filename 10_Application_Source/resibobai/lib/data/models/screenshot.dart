@@ -21,6 +21,7 @@ class Screenshot {
     required this.searchFilename,
     this.displayName,
     this.searchDisplayName = '',
+    this.isFavorite = false,
   });
 
   static const Object _unset = Object();
@@ -55,6 +56,9 @@ class Screenshot {
   /// Normalized display name used for search; empty when no custom name.
   final String searchDisplayName;
 
+  /// User favorite flag. Independent of category and OCR status.
+  final bool isFavorite;
+
   /// Visible name on cards and Details.
   String get displayTitle {
     final String? name = displayName;
@@ -82,6 +86,7 @@ class Screenshot {
     String? searchFilename,
     Object? displayName = _unset,
     String? searchDisplayName,
+    bool? isFavorite,
   }) {
     return Screenshot(
       id: id ?? this.id,
@@ -105,6 +110,7 @@ class Screenshot {
           ? this.displayName
           : displayName as String?,
       searchDisplayName: searchDisplayName ?? this.searchDisplayName,
+      isFavorite: isFavorite ?? this.isFavorite,
     );
   }
 }

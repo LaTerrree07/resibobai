@@ -21,12 +21,14 @@ class HomeViewModel extends ChangeNotifier {
   OcrStatusCounts _counts = OcrStatusCounts.empty;
   List<Screenshot> _recent = const <Screenshot>[];
   List<CategoryCount> _categoryCounts = const <CategoryCount>[];
+  int _favoritesCount = 0;
   bool _loading = true;
   bool _disposed = false;
 
   OcrStatusCounts get counts => _counts;
   List<Screenshot> get recent => _recent;
   List<CategoryCount> get categoryCounts => _categoryCounts;
+  int get favoritesCount => _favoritesCount;
   bool get loading => _loading;
 
   int countForCategory(int categoryId) {
@@ -50,10 +52,14 @@ class HomeViewModel extends ChangeNotifier {
       );
       final List<CategoryCount> categoryCounts =
           await repository.categoryCounts();
+      final int favoritesCount = await repository.countReady(
+        favoritesOnly: true,
+      );
       if (_disposed) return;
       _counts = counts;
       _recent = recent;
       _categoryCounts = categoryCounts;
+      _favoritesCount = favoritesCount;
       _loading = false;
       notifyListeners();
     } catch (_) {

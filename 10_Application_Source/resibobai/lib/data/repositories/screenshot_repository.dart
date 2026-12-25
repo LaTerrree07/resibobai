@@ -31,18 +31,20 @@ abstract interface class ScreenshotRepository implements Listenable {
   /// empty; use [getById] or [searchReady] for text.
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
+    bool favoritesOnly = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
   });
 
-  Future<int> countReady({int? categoryId});
+  Future<int> countReady({int? categoryId, bool favoritesOnly = false});
 
   /// Literal substring match on normalized OCR text and normalized filename
   /// separately. Returns full rows for snippet display.
   Future<List<Screenshot>> searchReady({
     required String normalizedQuery,
     int? categoryId,
+    bool favoritesOnly = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -51,6 +53,7 @@ abstract interface class ScreenshotRepository implements Listenable {
   Future<int> countSearchReady({
     required String normalizedQuery,
     int? categoryId,
+    bool favoritesOnly = false,
   });
 
   Future<OcrStatusCounts> ocrStatusCounts();
@@ -97,6 +100,13 @@ abstract interface class ScreenshotRepository implements Listenable {
   Future<void> updateDisplayName(
     int id,
     String? displayName, {
+    required DateTime updatedAt,
+  });
+
+  /// Sets the favorite flag on a ready record. Idempotent for the same value.
+  Future<void> setFavorite(
+    int id,
+    bool favorite, {
     required DateTime updatedAt,
   });
 

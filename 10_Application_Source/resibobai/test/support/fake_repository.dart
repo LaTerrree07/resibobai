@@ -116,6 +116,7 @@ class FakeScreenshotRepository extends ChangeNotifier
   @override
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
+    bool favoritesOnly = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -124,7 +125,8 @@ class FakeScreenshotRepository extends ChangeNotifier
         .where(
           (s) =>
               s.lifecycleStatus == LifecycleStatus.ready &&
-              (categoryId == null || s.categoryId == categoryId),
+              (categoryId == null || s.categoryId == categoryId) &&
+              (!favoritesOnly || s.isFavorite),
         )
         .map(
           (s) => s.copyWith(ocrText: '', searchText: ''),
@@ -136,18 +138,21 @@ class FakeScreenshotRepository extends ChangeNotifier
   }
 
   @override
-  Future<int> countReady({int? categoryId}) async => _rows
-      .where(
-        (s) =>
-            s.lifecycleStatus == LifecycleStatus.ready &&
-            (categoryId == null || s.categoryId == categoryId),
-      )
-      .length;
+  Future<int> countReady({int? categoryId, bool favoritesOnly = false}) async =>
+      _rows
+          .where(
+            (s) =>
+                s.lifecycleStatus == LifecycleStatus.ready &&
+                (categoryId == null || s.categoryId == categoryId) &&
+                (!favoritesOnly || s.isFavorite),
+          )
+          .length;
 
   @override
   Future<List<Screenshot>> searchReady({
     required String normalizedQuery,
     int? categoryId,
+    bool favoritesOnly = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -157,6 +162,7 @@ class FakeScreenshotRepository extends ChangeNotifier
           (s) =>
               s.lifecycleStatus == LifecycleStatus.ready &&
               (categoryId == null || s.categoryId == categoryId) &&
+              (!favoritesOnly || s.isFavorite) &&
               (s.searchText.contains(normalizedQuery) ||
                   s.searchFilename.contains(normalizedQuery) ||
                   s.searchDisplayName.contains(normalizedQuery)),
@@ -171,11 +177,13 @@ class FakeScreenshotRepository extends ChangeNotifier
   Future<int> countSearchReady({
     required String normalizedQuery,
     int? categoryId,
+    bool favoritesOnly = false,
   }) async => _rows
       .where(
         (s) =>
             s.lifecycleStatus == LifecycleStatus.ready &&
             (categoryId == null || s.categoryId == categoryId) &&
+            (!favoritesOnly || s.isFavorite) &&
             (s.searchText.contains(normalizedQuery) ||
                 s.searchFilename.contains(normalizedQuery) ||
                 s.searchDisplayName.contains(normalizedQuery)),
@@ -390,6 +398,23 @@ class FakeScreenshotRepository extends ChangeNotifier
     _rows[i] = s.copyWith(
       displayName: hasName ? trimmed : null,
       searchDisplayName: hasName ? normalizeText(trimmed) : '',
+      updatedAt: updatedAt.toUtc(),
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<void> setFavorite(
+    int id,
+    bool favorite, {
+    required DateTime updatedAt,
+  }) async {
+    final int i = _index(id);
+    if (i < 0) return;
+    final Screenshot s = _rows[i];
+    if (s.lifecycleStatus != LifecycleStatus.ready) return;
+    _rows[i] = s.copyWith(
+      isFavorite: favorite,
       updatedAt: updatedAt.toUtc(),
     );
     notifyListeners();

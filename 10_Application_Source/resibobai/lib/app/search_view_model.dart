@@ -32,6 +32,7 @@ class SearchViewModel extends ChangeNotifier {
 
   String _query = '';
   int? _selectedCategoryId;
+  bool _favoritesOnly = false;
   List<Category> _categories = Category.seeds;
   List<Screenshot> _results = const <Screenshot>[];
   int _total = 0;
@@ -47,6 +48,13 @@ class SearchViewModel extends ChangeNotifier {
   String get query => _query;
   String get normalizedQuery => normalizeText(_query);
   bool get hasQuery => normalizedQuery.isNotEmpty;
+  bool get favoritesOnly => _favoritesOnly;
+
+  /// True when any filter chip is active, even without a query.
+  bool get hasActiveFilters => _favoritesOnly || _selectedCategoryId != null;
+
+  /// True when the screen should show results (query or active filters).
+  bool get showsResults => hasQuery || hasActiveFilters;
   int? get selectedCategoryId => _selectedCategoryId;
   List<Category> get categories => _categories;
   List<Screenshot> get results => _results;
@@ -60,7 +68,7 @@ class SearchViewModel extends ChangeNotifier {
 
   void _onRepositoryChanged() {
     if (_disposed) return;
-    if (!hasQuery) {
+    if (!showsResults) {
       unawaited(_refreshPendingOnly());
       return;
     }
@@ -69,7 +77,7 @@ class SearchViewModel extends ChangeNotifier {
 
   void _onSettingsChanged() {
     if (_disposed) return;
-    if (_sortOrderAtLoad != settings.librarySortOrder && hasQuery) {
+    if (_sortOrderAtLoad != settings.librarySortOrder && showsResults) {
       _scheduleSearch(immediate: true);
     } else {
       notifyListeners();
@@ -89,7 +97,11 @@ class SearchViewModel extends ChangeNotifier {
       _error = null;
       _loading = false;
       _loadingMore = false;
-      notifyListeners();
+      if (hasActiveFilters) {
+        unawaited(_search());
+      } else {
+        notifyListeners();
+      }
       return;
     }
     _scheduleSearch(immediate: false);
@@ -101,9 +113,28 @@ class SearchViewModel extends ChangeNotifier {
     if (_selectedCategoryId == categoryId) return;
     _selectedCategoryId = categoryId;
     notifyListeners();
-    if (hasQuery) {
+    await _afterFilterChange();
+  }
+
+  Future<void> selectFavoritesOnly(bool value) async {
+    if (_favoritesOnly == value) return;
+    _favoritesOnly = value;
+    notifyListeners();
+    await _afterFilterChange();
+  }
+
+  Future<void> _afterFilterChange() async {
+    if (showsResults) {
       _scheduleSearch(immediate: true);
     } else {
+      _timer?.cancel();
+      _generation++;
+      _results = const <Screenshot>[];
+      _total = 0;
+      _error = null;
+      _loading = false;
+      _loadingMore = false;
+      notifyListeners();
       unawaited(_refreshPendingOnly());
     }
   }
@@ -115,7 +146,7 @@ class SearchViewModel extends ChangeNotifier {
 
   /// Retries the current query after an error.
   void retry() {
-    if (hasQuery) _scheduleSearch(immediate: true);
+    if (showsResults) _scheduleSearch(immediate: true);
   }
 
   void _scheduleSearch({required bool immediate}) {
@@ -144,7 +175,8 @@ class SearchViewModel extends ChangeNotifier {
 
   Future<void> _search() async {
     final String normalized = normalizedQuery;
-    if (normalized.isEmpty) return;
+    final bool queryMode = normalized.isNotEmpty;
+    if (!queryMode && !hasActiveFilters) return;
     final int generation = ++_generation;
     _loading = true;
     _error = null;
@@ -153,17 +185,32 @@ class SearchViewModel extends ChangeNotifier {
     try {
       final List<Category> categories = await repository.categories();
       final LibrarySortOrder sort = settings.librarySortOrder;
-      final List<Screenshot> rows = await repository.searchReady(
-        normalizedQuery: normalized,
-        categoryId: _selectedCategoryId,
-        sort: sort,
-        limit: pageSize,
-        offset: 0,
-      );
-      final int total = await repository.countSearchReady(
-        normalizedQuery: normalized,
-        categoryId: _selectedCategoryId,
-      );
+      final List<Screenshot> rows = queryMode
+          ? await repository.searchReady(
+              normalizedQuery: normalized,
+              categoryId: _selectedCategoryId,
+              favoritesOnly: _favoritesOnly,
+              sort: sort,
+              limit: pageSize,
+              offset: 0,
+            )
+          : await repository.readyScreenshots(
+              categoryId: _selectedCategoryId,
+              favoritesOnly: _favoritesOnly,
+              sort: sort,
+              limit: pageSize,
+              offset: 0,
+            );
+      final int total = queryMode
+          ? await repository.countSearchReady(
+              normalizedQuery: normalized,
+              categoryId: _selectedCategoryId,
+              favoritesOnly: _favoritesOnly,
+            )
+          : await repository.countReady(
+              categoryId: _selectedCategoryId,
+              favoritesOnly: _favoritesOnly,
+            );
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed || generation != _generation) return;
       _categories = categories;
@@ -183,20 +230,28 @@ class SearchViewModel extends ChangeNotifier {
   }
 
   Future<void> loadMore() async {
-    if (_loading || _loadingMore || !hasMore || !hasQuery) return;
+    if (_loading || _loadingMore || !hasMore || !showsResults) return;
     final String normalized = normalizedQuery;
-    if (normalized.isEmpty) return;
     final int generation = _generation;
     _loadingMore = true;
     notifyListeners();
     try {
-      final List<Screenshot> next = await repository.searchReady(
-        normalizedQuery: normalized,
-        categoryId: _selectedCategoryId,
-        sort: settings.librarySortOrder,
-        limit: pageSize,
-        offset: _results.length,
-      );
+      final List<Screenshot> next = normalized.isNotEmpty
+          ? await repository.searchReady(
+              normalizedQuery: normalized,
+              categoryId: _selectedCategoryId,
+              favoritesOnly: _favoritesOnly,
+              sort: settings.librarySortOrder,
+              limit: pageSize,
+              offset: _results.length,
+            )
+          : await repository.readyScreenshots(
+              categoryId: _selectedCategoryId,
+              favoritesOnly: _favoritesOnly,
+              sort: settings.librarySortOrder,
+              limit: pageSize,
+              offset: _results.length,
+            );
       if (_disposed || generation != _generation) return;
       _results = <Screenshot>[..._results, ...next];
       _loadingMore = false;

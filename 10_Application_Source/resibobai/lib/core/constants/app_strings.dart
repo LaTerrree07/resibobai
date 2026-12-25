@@ -31,6 +31,17 @@ abstract final class AppStrings {
   static const String allCategories = 'All';
   static const String allCategoriesTitle = 'Categories';
   static const String viewAllCategories = 'View all categories';
+  static const String favorites = 'Favorites';
+  static const String addToFavorites = 'Add to favorites';
+  static const String removeFromFavorites = 'Remove from favorites';
+  static const String addedToFavorites = 'Added to favorites.';
+  static const String removedFromFavorites = 'Removed from favorites.';
+  static const String favoriteUpdateFailed =
+      'Could not update favorites. Try again.';
+  static const String emptyFavorites = 'No favorite screenshots yet.';
+  static const String emptyFavoritesHint =
+      'Open a screenshot and tap the star to add it here.';
+  static const String favoriteIndicator = 'Favorite';
 
   // Import.
   static const String importSuccess = 'Screenshots imported successfully.';

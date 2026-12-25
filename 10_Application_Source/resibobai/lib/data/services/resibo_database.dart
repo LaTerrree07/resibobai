@@ -23,7 +23,7 @@ class ResiboDatabase extends ChangeNotifier
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
   static const String _screenshots = 'screenshots';
   static const String _categories = 'categories';
   static const String _settings = 'app_settings';
@@ -85,6 +85,7 @@ class ResiboDatabase extends ChangeNotifier
         search_filename TEXT NOT NULL DEFAULT '',
         display_name TEXT,
         search_display_name TEXT NOT NULL DEFAULT '',
+        is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1)),
         ocr_status TEXT NOT NULL DEFAULT 'pending'
           CHECK (ocr_status IN ('pending', 'processing', 'recognized', 'no_text', 'failed')),
         ocr_error_code TEXT,
@@ -206,6 +207,12 @@ class ResiboDatabase extends ChangeNotifier
         });
       }
     }
+    if (oldVersion < 4) {
+      await db.execute(
+        'ALTER TABLE $_screenshots ADD COLUMN is_favorite INTEGER NOT NULL '
+        'DEFAULT 0 CHECK (is_favorite IN (0, 1))',
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -263,13 +270,14 @@ class ResiboDatabase extends ChangeNotifier
       searchFilename: (row['search_filename'] as String?) ?? '',
       displayName: row['display_name'] as String?,
       searchDisplayName: (row['search_display_name'] as String?) ?? '',
+      isFavorite: ((row['is_favorite'] as int?) ?? 0) == 1,
     );
   }
 
   static const String _summaryColumns =
       'id, image_path, original_filename, category_id, category_source, '
       "'' AS ocr_text, '' AS search_text, search_filename, "
-      'display_name, search_display_name, ocr_status, '
+      'display_name, search_display_name, is_favorite, ocr_status, '
       'ocr_error_code, ocr_attempts, imported_at, updated_at, '
       'file_size_bytes, lifecycle_status';
 
@@ -317,6 +325,7 @@ class ResiboDatabase extends ChangeNotifier
         'search_filename': normalizeFilename(originalFilename),
         'display_name': null,
         'search_display_name': '',
+        'is_favorite': 0,
         'ocr_status': OcrStatus.pending.dbValue,
         'ocr_error_code': null,
         'ocr_attempts': 0,
@@ -401,6 +410,7 @@ class ResiboDatabase extends ChangeNotifier
   @override
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
+    bool favoritesOnly = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -408,12 +418,14 @@ class ResiboDatabase extends ChangeNotifier
     final List<Map<String, Object?>> rows = await _db.query(
       _screenshots,
       columns: _summaryColumns.split(',').map((s) => s.trim()).toList(),
-      where: categoryId == null
-          ? 'lifecycle_status = ?'
-          : 'lifecycle_status = ? AND category_id = ?',
-      whereArgs: categoryId == null
-          ? <Object?>[LifecycleStatus.ready.dbValue]
-          : <Object?>[LifecycleStatus.ready.dbValue, categoryId],
+      where:
+          'lifecycle_status = ?'
+          '${categoryId == null ? '' : ' AND category_id = ?'}'
+          '${favoritesOnly ? ' AND is_favorite = 1' : ''}',
+      whereArgs: <Object?>[
+        LifecycleStatus.ready.dbValue,
+        ?categoryId,
+      ],
       orderBy: _orderBy(sort),
       limit: limit,
       offset: offset,
@@ -422,12 +434,12 @@ class ResiboDatabase extends ChangeNotifier
   }
 
   @override
-  Future<int> countReady({int? categoryId}) async {
-    final String where = categoryId == null
-        ? 'lifecycle_status = ?'
-        : 'lifecycle_status = ? AND category_id = ?';
+  Future<int> countReady({int? categoryId, bool favoritesOnly = false}) async {
     final List<Map<String, Object?>> rows = await _db.rawQuery(
-      'SELECT COUNT(*) AS c FROM $_screenshots WHERE $where',
+      'SELECT COUNT(*) AS c FROM $_screenshots '
+      'WHERE lifecycle_status = ?'
+      '${categoryId == null ? '' : ' AND category_id = ?'}'
+      '${favoritesOnly ? ' AND is_favorite = 1' : ''}',
       <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
@@ -440,16 +452,19 @@ class ResiboDatabase extends ChangeNotifier
   Future<List<Screenshot>> searchReady({
     required String normalizedQuery,
     int? categoryId,
+    bool favoritesOnly = false,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
   }) async {
     final String categoryClause =
         categoryId == null ? '' : 'AND category_id = ? ';
+    final String favoriteClause = favoritesOnly ? 'AND is_favorite = 1 ' : '';
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT * FROM $_screenshots '
       'WHERE lifecycle_status = ? '
       '$categoryClause'
+      '$favoriteClause'
       'AND (instr(search_text, ?) > 0 OR instr(search_filename, ?) > 0 '
       'OR instr(search_display_name, ?) > 0) '
       'ORDER BY ${_orderBy(sort)} LIMIT ? OFFSET ?',
@@ -470,13 +485,16 @@ class ResiboDatabase extends ChangeNotifier
   Future<int> countSearchReady({
     required String normalizedQuery,
     int? categoryId,
+    bool favoritesOnly = false,
   }) async {
     final String categoryClause =
         categoryId == null ? '' : 'AND category_id = ? ';
+    final String favoriteClause = favoritesOnly ? 'AND is_favorite = 1 ' : '';
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT COUNT(*) AS c FROM $_screenshots '
       'WHERE lifecycle_status = ? '
       '$categoryClause'
+      '$favoriteClause'
       'AND (instr(search_text, ?) > 0 OR instr(search_filename, ?) > 0 '
       'OR instr(search_display_name, ?) > 0)',
       <Object?>[
@@ -768,6 +786,24 @@ class ResiboDatabase extends ChangeNotifier
       whereArgs: <Object?>[id, LifecycleStatus.ready.dbValue],
     );
     notifyListeners();
+  }
+
+  @override
+  Future<void> setFavorite(
+    int id,
+    bool favorite, {
+    required DateTime updatedAt,
+  }) async {
+    final int count = await _db.update(
+      _screenshots,
+      <String, Object?>{
+        'is_favorite': favorite ? 1 : 0,
+        'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+      },
+      where: 'id = ? AND lifecycle_status = ?',
+      whereArgs: <Object?>[id, LifecycleStatus.ready.dbValue],
+    );
+    if (count > 0) notifyListeners();
   }
 
   @override

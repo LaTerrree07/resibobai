@@ -128,6 +128,21 @@ class _SearchScreenState extends State<SearchScreen> {
                         Padding(
                           padding: const EdgeInsets.only(right: AppSpacing.sm),
                           child: FilterChip(
+                            avatar: viewModel.favoritesOnly
+                                ? null
+                                : const Icon(
+                                    Icons.star_border_rounded,
+                                    size: 18,
+                                  ),
+                            label: const Text(AppStrings.favorites),
+                            selected: viewModel.favoritesOnly,
+                            onSelected: (bool value) =>
+                                viewModel.selectFavoritesOnly(value),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          child: FilterChip(
                             label: const Text(AppStrings.allCategories),
                             selected: viewModel.selectedCategoryId == null,
                             onSelected: (_) => viewModel.selectCategory(null),
@@ -150,7 +165,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       ],
                     ),
                   ),
-                  if (viewModel.hasQuery &&
+                  if (viewModel.showsResults &&
                       !viewModel.loading &&
                       viewModel.error == null)
                     Padding(
@@ -200,7 +215,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   List<Widget> _bodySlivers(BuildContext context, double horizontal) {
     final SearchViewModel viewModel = widget.viewModel;
-    if (!viewModel.hasQuery) {
+    if (!viewModel.showsResults) {
       return const <Widget>[
         SliverFillRemaining(
           hasScrollBody: false,
@@ -361,6 +376,26 @@ class _SearchResultCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
+                    if (screenshot.isFavorite)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.star_rounded,
+                              size: 14,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Text(
+                              AppStrings.favoriteIndicator,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: brand.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (snippet.text.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
                       if (snippetLabel != null)

@@ -28,6 +28,7 @@ class LibraryViewModel extends ChangeNotifier {
   int _allTotal = 0;
   int _total = 0;
   int? _selectedCategoryId;
+  bool _favoritesOnly = false;
   bool _loading = true;
   bool _loadingMore = false;
   String? _error;
@@ -47,6 +48,7 @@ class LibraryViewModel extends ChangeNotifier {
     return 0;
   }
   int? get selectedCategoryId => _selectedCategoryId;
+  bool get favoritesOnly => _favoritesOnly;
   bool get loading => _loading;
   bool get loadingMore => _loadingMore;
   String? get error => _error;
@@ -85,12 +87,14 @@ class LibraryViewModel extends ChangeNotifier {
           : pageSize;
       final List<Screenshot> list = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,
+        favoritesOnly: _favoritesOnly,
         sort: settings.librarySortOrder,
         limit: limit < pageSize ? pageSize : limit,
         offset: 0,
       );
       final int count = await repository.countReady(
         categoryId: _selectedCategoryId,
+        favoritesOnly: _favoritesOnly,
       );
       final int allTotal = await repository.countReady();
       final List<CategoryCount> categoryCounts =
@@ -121,6 +125,7 @@ class LibraryViewModel extends ChangeNotifier {
       final int generation = _loadGeneration;
       final List<Screenshot> next = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,
+        favoritesOnly: _favoritesOnly,
         sort: settings.librarySortOrder,
         limit: pageSize,
         offset: _items.length,
@@ -140,6 +145,26 @@ class LibraryViewModel extends ChangeNotifier {
     if (_selectedCategoryId == categoryId) return;
     _selectedCategoryId = categoryId;
     await refresh();
+  }
+
+  Future<void> selectFavoritesOnly(bool value) async {
+    if (_favoritesOnly == value) return;
+    _favoritesOnly = value;
+    await refresh();
+  }
+
+  /// Sets or clears the favorite flag. Returns false on failure.
+  Future<bool> setFavorite(Screenshot item, bool favorite) async {
+    try {
+      await repository.setFavorite(
+        item.id,
+        favorite,
+        updatedAt: DateTime.now().toUtc(),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> setSortOrder(LibrarySortOrder order) async {

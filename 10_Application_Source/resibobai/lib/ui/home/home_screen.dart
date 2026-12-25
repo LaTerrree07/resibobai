@@ -26,6 +26,7 @@ class HomeScreen extends StatelessWidget {
     required this.onImport,
     required this.onOpenLibrary,
     required this.onOpenCategory,
+    required this.onOpenFavorites,
     required this.onOpenDetails,
   });
 
@@ -36,6 +37,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onImport;
   final VoidCallback onOpenLibrary;
   final ValueChanged<int> onOpenCategory;
+  final VoidCallback onOpenFavorites;
   final ValueChanged<Screenshot> onOpenDetails;
 
   @override
@@ -134,6 +136,7 @@ class HomeScreen extends StatelessWidget {
                   _CategoryShortcuts(
                     viewModel: viewModel,
                     onOpenCategory: onOpenCategory,
+                    onOpenFavorites: onOpenFavorites,
                   ),
                   const SizedBox(height: AppSpacing.xxl),
                 ],
@@ -291,10 +294,12 @@ class _CategoryShortcuts extends StatelessWidget {
   const _CategoryShortcuts({
     required this.viewModel,
     required this.onOpenCategory,
+    required this.onOpenFavorites,
   });
 
   final HomeViewModel viewModel;
   final ValueChanged<int> onOpenCategory;
+  final VoidCallback onOpenFavorites;
 
   static IconData _iconFor(int id) => switch (id) {
     Category.chatsId => Icons.chat_bubble_outline,
@@ -372,6 +377,20 @@ class _CategoryShortcuts extends StatelessWidget {
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: <Widget>[
+        Semantics(
+          button: true,
+          label:
+              '${AppStrings.favorites}, ${viewModel.favoritesCount} screenshots',
+          child: ActionChip(
+            avatar: Icon(
+              Icons.star_rounded,
+              size: 18,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            label: Text('${AppStrings.favorites} (${viewModel.favoritesCount})'),
+            onPressed: onOpenFavorites,
+          ),
+        ),
         ...shortcuts.map((Category category) {
           final int count = viewModel.countForCategory(category.id);
           return Semantics(
@@ -432,9 +451,36 @@ class ScreenshotTile extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: 1,
-              child: ScreenshotThumbnail(
-                absolutePath: absolutePath,
-                borderRadius: BorderRadius.zero,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  ScreenshotThumbnail(
+                    absolutePath: absolutePath,
+                    borderRadius: BorderRadius.zero,
+                  ),
+                  if (screenshot.isFavorite)
+                    Positioned(
+                      top: AppSpacing.xs,
+                      right: AppSpacing.xs,
+                      child: Semantics(
+                        label: AppStrings.favoriteIndicator,
+                        child: ExcludeSemantics(
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.star_rounded,
+                              size: 16,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             Padding(

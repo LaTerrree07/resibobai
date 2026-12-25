@@ -74,6 +74,12 @@ class _AppShellState extends State<AppShell> {
     await _libraryViewModel.selectCategory(categoryId);
   }
 
+  Future<void> _openFavorites() async {
+    setState(() => _index = 1);
+    await _libraryViewModel.selectCategory(null);
+    await _libraryViewModel.selectFavoritesOnly(true);
+  }
+
   void _openImport() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -119,6 +125,7 @@ class _AppShellState extends State<AppShell> {
             onImport: _openImport,
             onOpenLibrary: _openLibrary,
             onOpenCategory: _openCategory,
+            onOpenFavorites: _openFavorites,
             onOpenDetails: (s) => _openDetails(s.id),
           ),
           LibraryScreen(
