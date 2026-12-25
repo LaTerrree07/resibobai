@@ -166,3 +166,40 @@ UI visuals, TalkBack and gestures are still unverified on a device.
 - Expected:
 - Actual (include screenshot or screen recording):
 - App version and Android/HyperOS version:
+
+## M24 Premium UI/UX refinement (Signature UI v3) — PENDING DEVICE QA
+1. **Themes**: Light, Dark and System render Signature UI v3 surfaces with
+   approved violet/cyan branding and Manrope. Cards have subtle borders; no
+   clipped text or missing icons.
+2. **Home**: Favorites is a tonal shortcut; six category shortcuts and View all
+   categories are tiles with icon, label and count; tapping each opens
+   Library → Screenshots with the correct filter. Archive summary shows the
+   exact screenshot count and OCR summary.
+3. **Library**: exactly Screenshots and Folders; Filter sits beside the view
+   switch; count, sort (vertical swap icon), grid/list toggle are on one row.
+   Grid tiles have equal heights, single-line titles, category + OCR status and
+   a favorite star overlay. List view keeps 72 dp thumbnails.
+4. **Folders**: breadcrumb and New folder/New subfolder share one row on
+   normal text; at 2x text or narrow width they stack. Recursive count line
+   shows only when the folder has subfolders. All folder actions work.
+5. **Search**: Filter button sits beside the search field; results show an
+   inline star for favorites and dot-separated category · folder · date with
+   the OCR status icon. Shared filter sheet still applies filters.
+6. **Details**: image preview shows a 48 dp View full image overlay chip that
+   opens the viewer; tapping the image still opens the viewer. Metadata card
+   shows Category, Folder (with Move/Remove actions) and Imported date with
+   compact text actions; note edit is a compact action; Copy text and Share
+   remain; Delete uses the shared confirmation dialog.
+7. **Sheets**: All categories, Change category and Category selector have a
+   title and close icon; Folder picker has the same header; Filter sheet has
+   Reset and bottom Cancel/Apply. Tonal choices show selected state without
+   checkmarks and keep 48 dp targets.
+8. **Settings / onboarding / import**: theme rows are not nested in a card;
+   section spacing is even. Onboarding dots and illustration render correctly.
+   Import progress and success icon tiles match the 64 dp empty-state style.
+9. **Accessibility**: TalkBack reads Home shortcut labels (for example
+   "Chats, 0 screenshots"), tonal selected states, filter controls and folder
+   actions. 2x text across all three themes has no overflow; touch targets are
+   at least 48 dp.
+10. **Reduced motion**: with system animations off, tonal selections, filter
+    pills and onboarding dots change without animation.

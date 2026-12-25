@@ -374,3 +374,11 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Onboarding: page dots use the resolved motion duration and a softer inactive color; illustration tile uses the shared 24 dp radius. Import progress and success icon tiles now match the 64 dp / 16 dp radius empty-state language.
 - Category selector rows use uniform 4 dp spacing and keep 48 dp tonal targets, no checkmarks and 8 built-in categories.
 - Checks: `flutter analyze` clean; `flutter test` 232 passed; `flutter build apk --debug` exit 0 (213,329,658 bytes). Device/visual checks NOT PERFORMED (PENDING DEVICE QA).
+
+## 2026-12-26 — M24-E UI/UX regression and final report
+
+- Generated host-rendered synthetic "after" previews for Home, Library, Folders, Search, Details, Filter sheet, Settings and dark Home/Library in `07_Testing_and_QA/TEST_REPORTS/M24_PREVIEWS/after/` (before previews kept in `before/`). Previews are synthetic and not device verification; JPEG fixtures did not decode in the test renderer, so previews show layout/chrome with dark image frames.
+- Added `test/m24_ui_test.dart` (6 tests): Home shortcut semantics and 48 dp target with no chips; Library toolbar 48 dp targets and no chips/checkmarks; bounded thumbnail cache widths; Details overlay chip 48 dp and no legacy tag controls; reduced-motion animation duration zero; core screens at 320 dp and 2x text across Light, Dark and System themes without overflow.
+- Updated `FINAL_DEVICE_QA_CHECKLIST.md` with the M24 device checklist and wrote `07_Testing_and_QA/TEST_REPORTS/M24_TEST_REPORT.md` (audit findings, before/after changes, previews, tests, commits, APK path, limitations, pending device checks).
+- No schema change, no new dependency, no new feature; preserved branding, Manrope, palette, themes, two Library views, eight built-in categories, folders, shared filter sheet and offline behavior.
+- Checks: `flutter analyze` clean; `flutter test` 238 passed; `flutter build apk --debug` exit 0 (213,329,183 bytes). Device/visual checks NOT PERFORMED (PENDING DEVICE QA).

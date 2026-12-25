@@ -405,19 +405,18 @@ class _CategoryShortcuts extends StatelessWidget {
                     ),
                   );
                 }),
-                SizedBox(
-                  width: tileWidth,
-                  child: _ShortcutTile(
-                    label: AppStrings.viewAllCategories,
-                    icon: Icons.apps_rounded,
-                    semanticLabel: AppStrings.viewAllCategories,
-                    quiet: true,
-                    onTap: () => _showAllCategories(context),
-                  ),
-                ),
               ],
             );
           },
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _ShortcutTile(
+          key: const ValueKey<String>('home-view-all-categories'),
+          label: AppStrings.viewAllCategories,
+          icon: Icons.apps_rounded,
+          semanticLabel: AppStrings.viewAllCategories,
+          quiet: true,
+          onTap: () => _showAllCategories(context),
         ),
       ],
     );
@@ -482,7 +481,7 @@ class _ShortcutTile extends StatelessWidget {
           onTap: onTap,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: emphasized ? 56 : 68,
+              minHeight: emphasized ? 56 : (quiet ? 52 : 68),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
