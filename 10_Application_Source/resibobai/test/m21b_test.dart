@@ -391,7 +391,7 @@ void main() {
       final ResiboDatabase db = ResiboDatabase(databasePathOverride: path);
       await db.open();
       addTearDown(db.close);
-      expect(ResiboDatabase.schemaVersion, 11);
+      expect(ResiboDatabase.schemaVersion, 12);
       expect((await db.categories()).length, 8);
       final Folder root = await db.createFolder(name: 'Root');
       final Folder child = await db.createFolder(
@@ -485,7 +485,9 @@ void main() {
       expect(row.isFavorite, isTrue);
       expect(row.personalNote, 'legacy note');
       expect(row.ocrText, 'legacy ocr');
-      expect((await db.tagsForScreenshot(1)).single.name, 'tax');
+      // v12 keeps former tag names as searchable legacy metadata.
+      expect(row.legacyTags, 'tax');
+      expect(row.searchLegacyTags, 'tax');
       final Folder created = await db.createFolder(name: 'Imported');
       await db.moveScreenshotToFolder(1, created.id);
       expect((await db.getById(1))!.folderId, created.id);

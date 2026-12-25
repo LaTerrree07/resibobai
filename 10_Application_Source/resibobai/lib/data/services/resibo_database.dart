@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-import '../../core/utils/category_rules.dart';
 import '../../core/utils/folder_rules.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../models/app_enums.dart';
@@ -10,7 +9,6 @@ import '../models/folder_models.dart';
 import '../models/recent_search.dart';
 import '../models/screenshot.dart';
 import '../models/settings_models.dart';
-import '../models/tag.dart';
 import '../repositories/screenshot_repository.dart';
 import '../repositories/search_history_repository.dart';
 import '../repositories/settings_repository.dart';
@@ -32,7 +30,7 @@ class ResiboDatabase extends ChangeNotifier
   ResiboDatabase({this.databasePathOverride});
 
   static const String databaseName = 'resibobai.db';
-  static const int schemaVersion = 11;
+  static const int schemaVersion = 12;
   static const String _screenshots = 'screenshots';
   static const String _folders = 'folders';
   static const String _categories = 'categories';
@@ -40,7 +38,6 @@ class ResiboDatabase extends ChangeNotifier
   static const String _recentSearches = 'recent_searches';
   static const String _tags = 'tags';
   static const String _screenshotTags = 'screenshot_tags';
-  static const int maxTagsPerScreenshot = 20;
 
   final String? databasePathOverride;
   Database? _database;
@@ -116,6 +113,8 @@ class ResiboDatabase extends ChangeNotifier
         content_sha256 TEXT,
         legacy_category TEXT NOT NULL DEFAULT '',
         search_legacy_category TEXT NOT NULL DEFAULT '',
+        legacy_tags TEXT NOT NULL DEFAULT '',
+        search_legacy_tags TEXT NOT NULL DEFAULT '',
         ocr_status TEXT NOT NULL DEFAULT 'pending'
           CHECK (ocr_status IN ('pending', 'processing', 'recognized', 'no_text', 'failed')),
         ocr_error_code TEXT,
@@ -396,6 +395,45 @@ class ResiboDatabase extends ChangeNotifier
     }
     if (oldVersion < 11) {
       await _migrateRetireCustomCategories(db);
+    }
+    if (oldVersion < 12) {
+      await _migrateRetireCustomTags(db);
+    }
+  }
+
+  /// Schema v12 migration: retires custom tags. Existing tag names and their
+  /// screenshot associations stay untouched in the tags/screenshot_tags tables
+  /// and are copied into searchable legacy metadata columns. Personal notes
+  /// and every screenshot field are preserved.
+  Future<void> _migrateRetireCustomTags(Database db) async {
+    await db.execute(
+      "ALTER TABLE $_screenshots ADD COLUMN legacy_tags TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      "ALTER TABLE $_screenshots ADD COLUMN search_legacy_tags TEXT NOT NULL DEFAULT ''",
+    );
+    final List<Map<String, Object?>> rows = await db.rawQuery(
+      'SELECT st.screenshot_id AS screenshot_id, t.name AS name '
+      'FROM $_screenshotTags st JOIN $_tags t ON t.id = st.tag_id '
+      'ORDER BY st.screenshot_id ASC, t.id ASC',
+    );
+    final Map<int, List<String>> byScreenshot = <int, List<String>>{};
+    for (final Map<String, Object?> row in rows) {
+      final int id = row['screenshot_id'] as int;
+      final String name = ((row['name'] as String?) ?? '').trim();
+      if (name.isEmpty) continue;
+      byScreenshot.putIfAbsent(id, () => <String>[]).add(name);
+    }
+    for (final MapEntry<int, List<String>> entry in byScreenshot.entries) {
+      await db.update(
+        _screenshots,
+        <String, Object?>{
+          'legacy_tags': entry.value.join(', '),
+          'search_legacy_tags': normalizeText(entry.value.join(' ')),
+        },
+        where: 'id = ?',
+        whereArgs: <Object?>[entry.key],
+      );
     }
   }
 
@@ -680,6 +718,8 @@ class ResiboDatabase extends ChangeNotifier
       contentSha256: row['content_sha256'] as String?,
       legacyCategory: (row['legacy_category'] as String?) ?? '',
       searchLegacyCategory: (row['search_legacy_category'] as String?) ?? '',
+      legacyTags: (row['legacy_tags'] as String?) ?? '',
+      searchLegacyTags: (row['search_legacy_tags'] as String?) ?? '',
     );
   }
 
@@ -1219,176 +1259,6 @@ class ResiboDatabase extends ChangeNotifier
   }
 
   // ---------------------------------------------------------------------------
-  // Tags
-  // ---------------------------------------------------------------------------
-
-  static Tag _mapTag(Map<String, Object?> row) =>
-      Tag(id: row['id'] as int, name: row['name'] as String);
-
-  @override
-  Future<List<Tag>> tags() async {
-    final List<Map<String, Object?>> rows = await _db.query(
-      _tags,
-      orderBy: 'name_key ASC, id ASC',
-    );
-    return rows.map(_mapTag).toList(growable: false);
-  }
-
-  @override
-  Future<List<Tag>> tagsForScreenshot(int screenshotId) async {
-    final List<Map<String, Object?>> rows = await _db.rawQuery(
-      'SELECT t.id, t.name FROM $_tags t '
-      'JOIN $_screenshotTags st ON st.tag_id = t.id '
-      'WHERE st.screenshot_id = ? ORDER BY t.name_key ASC, t.id ASC',
-      <Object?>[screenshotId],
-    );
-    return rows.map(_mapTag).toList(growable: false);
-  }
-
-  String _validatedTagKey(String name) {
-    final String trimmed = name.trim();
-    if (validateTagName(trimmed) != null) {
-      throw StateError('Invalid tag name');
-    }
-    return nameKeyFor(trimmed);
-  }
-
-  @override
-  Future<Tag> createTag(String name) async {
-    final String trimmed = name.trim();
-    final String key = _validatedTagKey(trimmed);
-    final Tag created = await _db.transaction<Tag>((txn) async {
-      final List<Map<String, Object?>> clash = await txn.query(
-        _tags,
-        columns: <String>['id'],
-        where: 'name_key = ?',
-        whereArgs: <Object?>[key],
-        limit: 1,
-      );
-      if (clash.isNotEmpty) throw StateError('Duplicate tag name');
-      final List<Map<String, Object?>> maxRows = await txn.rawQuery(
-        'SELECT COALESCE(MAX(id), 0) AS max_id FROM $_tags',
-      );
-      final int id = ((maxRows.first['max_id'] as int?) ?? 0) + 1;
-      await txn.insert(_tags, <String, Object?>{
-        'id': id,
-        'name': trimmed,
-        'name_key': key,
-      });
-      return Tag(id: id, name: trimmed);
-    });
-    notifyListeners();
-    return created;
-  }
-
-  @override
-  Future<void> renameTag(int id, String name) async {
-    final String trimmed = name.trim();
-    final String key = _validatedTagKey(trimmed);
-    await _db.transaction<void>((txn) async {
-      final List<Map<String, Object?>> rows = await txn.query(
-        _tags,
-        columns: <String>['id'],
-        where: 'id = ?',
-        whereArgs: <Object?>[id],
-        limit: 1,
-      );
-      if (rows.isEmpty) throw StateError('Unknown tag');
-      final List<Map<String, Object?>> clash = await txn.query(
-        _tags,
-        columns: <String>['id'],
-        where: 'name_key = ? AND id != ?',
-        whereArgs: <Object?>[key, id],
-        limit: 1,
-      );
-      if (clash.isNotEmpty) throw StateError('Duplicate tag name');
-      await txn.update(
-        _tags,
-        <String, Object?>{'name': trimmed, 'name_key': key},
-        where: 'id = ?',
-        whereArgs: <Object?>[id],
-      );
-    });
-    notifyListeners();
-  }
-
-  @override
-  Future<int> deleteTag(int id) async {
-    final int affected = await _db.transaction<int>((txn) async {
-      final List<Map<String, Object?>> rows = await txn.rawQuery(
-        'SELECT COUNT(*) AS c FROM $_screenshotTags WHERE tag_id = ?',
-        <Object?>[id],
-      );
-      final int count = (rows.first['c'] as int?) ?? 0;
-      await txn.delete(_tags, where: 'id = ?', whereArgs: <Object?>[id]);
-      return count;
-    });
-    notifyListeners();
-    return affected;
-  }
-
-  @override
-  Future<void> attachTag(int screenshotId, int tagId) async {
-    await _db.transaction<void>((txn) async {
-      final List<Map<String, Object?>> shot = await txn.query(
-        _screenshots,
-        columns: <String>['id'],
-        where: 'id = ? AND lifecycle_status = ?',
-        whereArgs: <Object?>[screenshotId, LifecycleStatus.ready.dbValue],
-        limit: 1,
-      );
-      if (shot.isEmpty) throw StateError('Screenshot not available');
-      final List<Map<String, Object?>> existing = await txn.query(
-        _screenshotTags,
-        columns: <String>['tag_id'],
-        where: 'screenshot_id = ? AND tag_id = ?',
-        whereArgs: <Object?>[screenshotId, tagId],
-        limit: 1,
-      );
-      if (existing.isNotEmpty) return;
-      final List<Map<String, Object?>> countRows = await txn.rawQuery(
-        'SELECT COUNT(*) AS c FROM $_screenshotTags WHERE screenshot_id = ?',
-        <Object?>[screenshotId],
-      );
-      if (((countRows.first['c'] as int?) ?? 0) >= maxTagsPerScreenshot) {
-        throw StateError('Tag limit reached');
-      }
-      await txn.insert(_screenshotTags, <String, Object?>{
-        'screenshot_id': screenshotId,
-        'tag_id': tagId,
-      });
-    });
-    notifyListeners();
-  }
-
-  @override
-  Future<void> detachTag(int screenshotId, int tagId) async {
-    await _db.delete(
-      _screenshotTags,
-      where: 'screenshot_id = ? AND tag_id = ?',
-      whereArgs: <Object?>[screenshotId, tagId],
-    );
-    notifyListeners();
-  }
-
-  @override
-  Future<List<TagCount>> tagCounts() async {
-    final List<Map<String, Object?>> rows = await _db.rawQuery(
-      'SELECT t.id, t.name, COUNT(st.screenshot_id) AS c FROM $_tags t '
-      'LEFT JOIN $_screenshotTags st ON st.tag_id = t.id '
-      'GROUP BY t.id, t.name ORDER BY t.name_key ASC, t.id ASC',
-    );
-    return rows
-        .map(
-          (r) => TagCount(
-            tag: Tag(id: r['id'] as int, name: r['name'] as String),
-            count: (r['c'] as num?)?.toInt() ?? 0,
-          ),
-        )
-        .toList(growable: false);
-  }
-
-  // ---------------------------------------------------------------------------
   // Import lifecycle
   // ---------------------------------------------------------------------------
 
@@ -1570,7 +1440,6 @@ class ResiboDatabase extends ChangeNotifier
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
     bool favoritesOnly = false,
-    int? tagId,
     int? importedFromMs,
     int? importedToMs,
     int? folderId,
@@ -1596,14 +1465,12 @@ class ResiboDatabase extends ChangeNotifier
           'lifecycle_status = ?'
           '${categoryId == null ? '' : ' AND category_id = ?'}'
           '${favoritesOnly ? ' AND is_favorite = 1' : ''}'
-          '${tagId == null ? '' : ' AND EXISTS (SELECT 1 FROM $_screenshotTags st WHERE st.screenshot_id = $_screenshots.id AND st.tag_id = ?)'}'
           '${importedFromMs == null ? '' : ' AND imported_at >= ?'}'
           '${importedToMs == null ? '' : ' AND imported_at < ?'}'
           '$folderClause',
       whereArgs: <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
-        ?tagId,
         ?importedFromMs,
         ?importedToMs,
         ...folderArgs,
@@ -1619,7 +1486,6 @@ class ResiboDatabase extends ChangeNotifier
   Future<int> countReady({
     int? categoryId,
     bool favoritesOnly = false,
-    int? tagId,
     int? importedFromMs,
     int? importedToMs,
     int? folderId,
@@ -1640,14 +1506,12 @@ class ResiboDatabase extends ChangeNotifier
       'WHERE lifecycle_status = ?'
       '${categoryId == null ? '' : ' AND category_id = ?'}'
       '${favoritesOnly ? ' AND is_favorite = 1' : ''}'
-      '${tagId == null ? '' : ' AND EXISTS (SELECT 1 FROM $_screenshotTags st WHERE st.screenshot_id = $_screenshots.id AND st.tag_id = ?)'}'
       '${importedFromMs == null ? '' : ' AND imported_at >= ?'}'
       '${importedToMs == null ? '' : ' AND imported_at < ?'}'
       '$folderClause',
       <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
-        ?tagId,
         ?importedFromMs,
         ?importedToMs,
         ...folderArgs,
@@ -1661,7 +1525,6 @@ class ResiboDatabase extends ChangeNotifier
     required String normalizedQuery,
     int? categoryId,
     bool favoritesOnly = false,
-    int? tagId,
     int? importedFromMs,
     int? importedToMs,
     int? folderId,
@@ -1675,10 +1538,6 @@ class ResiboDatabase extends ChangeNotifier
     final String categoryClause =
         categoryId == null ? '' : 'AND s.category_id = ? ';
     final String favoriteClause = favoritesOnly ? 'AND s.is_favorite = 1 ' : '';
-    final String tagFilterClause = tagId == null
-        ? ''
-        : 'AND EXISTS (SELECT 1 FROM $_screenshotTags fst '
-              'WHERE fst.screenshot_id = s.id AND fst.tag_id = ?) ';
     final String dateFilterClause =
         '${importedFromMs == null ? '' : 'AND s.imported_at >= ? '}'
         '${importedToMs == null ? '' : 'AND s.imported_at < ? '}';
@@ -1693,33 +1552,24 @@ class ResiboDatabase extends ChangeNotifier
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT s.*, '
       '(SELECT name FROM $_categories WHERE $_categories.id = '
-      's.category_id) AS category_name, '
-      '(SELECT t.name FROM $_tags t '
-      'JOIN $_screenshotTags mt ON mt.tag_id = t.id '
-      'WHERE mt.screenshot_id = s.id '
-      'AND instr(t.name_key, ?) > 0 ORDER BY t.id LIMIT 1) AS matched_tag '
+      's.category_id) AS category_name '
       'FROM $_screenshots s '
       'WHERE s.lifecycle_status = ? '
       '$categoryClause'
       '$favoriteClause'
-      '$tagFilterClause'
       '$dateFilterClause'
       '$folderClause'
       'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
       'OR instr(s.search_display_name, ?) > 0 '
       'OR instr(s.search_note, ?) > 0 '
       'OR instr(s.search_legacy_category, ?) > 0 '
-      'OR EXISTS (SELECT 1 FROM $_screenshotTags st '
-      'JOIN $_tags t ON t.id = st.tag_id '
-      'WHERE st.screenshot_id = s.id AND instr(t.name_key, ?) > 0)) '
+      'OR instr(s.search_legacy_tags, ?) > 0) '
       'ORDER BY s.imported_at ${sort == LibrarySortOrder.newestFirst ? 'DESC' : 'ASC'}, '
       's.id ${sort == LibrarySortOrder.newestFirst ? 'DESC' : 'ASC'} '
       'LIMIT ? OFFSET ?',
       <Object?>[
-        normalizedQuery,
         LifecycleStatus.ready.dbValue,
         ?categoryId,
-        ?tagId,
         ?importedFromMs,
         ?importedToMs,
         ...folderArgs,
@@ -1733,7 +1583,22 @@ class ResiboDatabase extends ChangeNotifier
         offset,
       ],
     );
-    return rows.map(_mapRow).toList(growable: false);
+    return rows.map((Map<String, Object?> row) {
+      final Screenshot shot = _mapRow(row);
+      final String? matched = _matchedLegacyTag(shot.legacyTags, normalizedQuery);
+      return matched == null ? shot : shot.copyWith(matchedTagName: matched);
+    }).toList(growable: false);
+  }
+
+  static String? _matchedLegacyTag(String legacyTags, String normalizedQuery) {
+    if (normalizedQuery.isEmpty || legacyTags.isEmpty) return null;
+    for (final String part in legacyTags.split(',')) {
+      final String name = part.trim();
+      if (name.isNotEmpty && normalizeText(name).contains(normalizedQuery)) {
+        return name;
+      }
+    }
+    return null;
   }
 
   @override
@@ -1741,7 +1606,6 @@ class ResiboDatabase extends ChangeNotifier
     required String normalizedQuery,
     int? categoryId,
     bool favoritesOnly = false,
-    int? tagId,
     int? importedFromMs,
     int? importedToMs,
     int? folderId,
@@ -1752,10 +1616,6 @@ class ResiboDatabase extends ChangeNotifier
     final String categoryClause =
         categoryId == null ? '' : 'AND s.category_id = ? ';
     final String favoriteClause = favoritesOnly ? 'AND s.is_favorite = 1 ' : '';
-    final String tagFilterClause = tagId == null
-        ? ''
-        : 'AND EXISTS (SELECT 1 FROM $_screenshotTags fst '
-              'WHERE fst.screenshot_id = s.id AND fst.tag_id = ?) ';
     final String dateFilterClause =
         '${importedFromMs == null ? '' : 'AND s.imported_at >= ? '}'
         '${importedToMs == null ? '' : 'AND s.imported_at < ? '}';
@@ -1772,20 +1632,16 @@ class ResiboDatabase extends ChangeNotifier
       'WHERE s.lifecycle_status = ? '
       '$categoryClause'
       '$favoriteClause'
-      '$tagFilterClause'
       '$dateFilterClause'
       '$folderClause'
       'AND (instr(s.search_text, ?) > 0 OR instr(s.search_filename, ?) > 0 '
       'OR instr(s.search_display_name, ?) > 0 '
       'OR instr(s.search_note, ?) > 0 '
       'OR instr(s.search_legacy_category, ?) > 0 '
-      'OR EXISTS (SELECT 1 FROM $_screenshotTags st '
-      'JOIN $_tags t ON t.id = st.tag_id '
-      'WHERE st.screenshot_id = s.id AND instr(t.name_key, ?) > 0))',
+      'OR instr(s.search_legacy_tags, ?) > 0)',
       <Object?>[
         LifecycleStatus.ready.dbValue,
         ?categoryId,
-        ?tagId,
         ?importedFromMs,
         ?importedToMs,
         ...folderArgs,

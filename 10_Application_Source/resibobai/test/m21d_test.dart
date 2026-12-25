@@ -429,12 +429,9 @@ void main() {
       expect(vm.total, 2);
       expect(vm.results.map((Screenshot s) => s.id).toSet(), <int>{1, 2});
 
-      // Combine folder scope with category, favorites and tag filters.
-      final tag = await repo.createTag('Payment');
-      await repo.attachTag(2, tag.id);
+      // Combine folder scope with category and favorites filters.
       await vm.selectCategory(2);
       await vm.selectFavoritesOnly(true);
-      await vm.selectTag(tag.id);
       await _wait();
       expect(vm.results.map((Screenshot s) => s.id), <int>[2]);
       expect(vm.total, 1);

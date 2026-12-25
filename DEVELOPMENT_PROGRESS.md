@@ -295,3 +295,11 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Search includes legacy category metadata (SQL and fake repository) and shows "Previous category" in result snippets.
 - Checks: `flutter analyze` clean; `flutter test` 223 passed (3 real SQLite tests in `test/m23b_test.dart`; obsolete m16a custom-category tests removed; migration expectations updated); `flutter build apk --debug` exit 0 (213,338,920 bytes). Native Android SQLite and UI checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M23B_TEST_REPORT.md`.
+
+## 2026-12-25 — M23-C retire custom tags
+
+- Removed active custom tag features: deleted ManageTagsScreen, tag selector/TagChip, TagFilterChip, tag model and tag-name rules; removed Settings Manage tags entry, Details Tags section, tag chips in Library/Search and tag state from view models; removed all tag repository/DB/fake APIs and the `tagId` query filter. Personal notes, folders, categories, OCR text and image paths untouched.
+- Schema v12: added screenshots.legacy_tags and search_legacy_tags; transactional v12 migration copies former tag names (ordered by tag id) into searchable legacy metadata without changing notes, folders, timestamps or the `tags`/`screenshot_tags` tables/rows. Search SQL and fake repository match legacy tags; result snippets show "Previous tag" with the matched former tag name.
+- Tests: deleted obsolete `test/m16b_test.dart`; added `test/m23c_test.dart` (fresh v12, real SQLite v11→v12 migration preserving tag rows/associations and legacy metadata, view-model legacy tag search with filters); updated m19b/m20/m21b/m21d/m22/m23b/search_test and fake repository for schema v12 and tag API removal.
+- Checks: `flutter analyze` clean; `flutter test` 219 passed; `flutter build apk --debug` exit 0 (213,314,184 bytes). Native Android SQLite and UI checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M23C_TEST_REPORT.md`.

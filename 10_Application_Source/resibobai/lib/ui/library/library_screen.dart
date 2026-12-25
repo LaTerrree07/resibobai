@@ -14,7 +14,6 @@ import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../core/widgets/date_filter_chip.dart';
 import '../core/widgets/folder_picker_sheet.dart';
-import '../core/widgets/tag_filter_chip.dart';
 import '../home/home_screen.dart' show ScreenshotTile;
 import 'folders_view.dart';
 
@@ -582,14 +581,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ),
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
-                      child: TagFilterChip(
-                        tags: viewModel.tags,
-                        selectedTagId: viewModel.selectedTagId,
-                        onSelected: viewModel.selectTag,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.sm),
                       child: DateFilterChip(
                         filter: viewModel.dateFilter,
                         onChanged: viewModel.selectDateFilter,
@@ -673,15 +664,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         );
       }
-      if (viewModel.selectedCategoryId != null || viewModel.selectedTagId != null) {
+      if (viewModel.selectedCategoryId != null) {
         return AppEmptyState(
           icon: Icons.filter_alt_off_outlined,
           title: AppStrings.emptyCategory,
           action: TextButton(
-            onPressed: () {
-              viewModel.selectCategory(null);
-              viewModel.selectTag(null);
-            },
+            onPressed: () => viewModel.selectCategory(null),
             child: const Text(AppStrings.allCategories),
           ),
         );

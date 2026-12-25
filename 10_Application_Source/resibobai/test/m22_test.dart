@@ -10,7 +10,6 @@ import 'package:resibobai/data/models/app_enums.dart';
 import 'package:resibobai/data/models/folder_models.dart';
 import 'package:resibobai/data/models/screenshot.dart';
 import 'package:resibobai/data/models/settings_models.dart';
-import 'package:resibobai/data/models/tag.dart';
 import 'package:resibobai/data/services/resibo_database.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -133,13 +132,10 @@ void main() {
         'kept note',
         updatedAt: DateTime.utc(2026, 6, 1),
       );
-      final Tag tag = await db.createTag('tax');
-      await db.attachTag(1, tag.id);
       final Screenshot updated = (await db.getById(1))!;
       expect(updated.folderId, folder.id);
       expect(updated.isFavorite, isTrue);
       expect(updated.personalNote, 'kept note');
-      expect((await db.tagsForScreenshot(1)).single.name, 'tax');
       expect(updated.categoryId, Category.receiptsId);
 
       // Reopen keeps everything at v10.
@@ -175,7 +171,7 @@ void main() {
       await db.open();
       addTearDown(db.close);
 
-      expect(ResiboDatabase.schemaVersion, 11);
+      expect(ResiboDatabase.schemaVersion, 12);
       final List<Category> categories = await db.categories();
       expect(categories.map((Category c) => c.id).toList(), <int>[
         1, 2, 3, 4, 8, 9, 11, 6,
@@ -281,8 +277,6 @@ void main() {
         manual: true,
         updatedAt: DateTime.utc(2026, 5, 1),
       );
-      final Tag tag = await db.createTag('tax');
-      await db.attachTag(nested, tag.id);
 
       // Direct vs include descendants.
       expect(await db.countReady(folderId: work.id), 1);
@@ -309,16 +303,6 @@ void main() {
         offset: 0,
       );
       expect(scoped.map((Screenshot s) => s.id), <int>[direct]);
-      final List<Screenshot> tagged = await db.searchReady(
-        normalizedQuery: 'payment',
-        folderId: work.id,
-        includeDescendantFolders: true,
-        tagId: tag.id,
-        sort: LibrarySortOrder.newestFirst,
-        limit: 30,
-        offset: 0,
-      );
-      expect(tagged.map((Screenshot s) => s.id), <int>[nested]);
       expect(
         await db.countSearchReady(
           normalizedQuery: 'payment',
@@ -391,7 +375,6 @@ void main() {
       expect(movedNested.folderId, work.id);
       expect(movedNested.categoryId, Category.receiptsId);
       expect(movedNested.categorySource, CategorySource.manual);
-      expect((await db.tagsForScreenshot(nested)).single.id, tag.id);
       expect(movedNested.ocrText, 'Payment receipt beta');
       final FolderDeleteResult removedWork = await db.deleteFolder(work.id);
       expect(removedWork.movedScreenshots, 34);

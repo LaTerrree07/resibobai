@@ -4,7 +4,6 @@ import '../models/app_enums.dart';
 import '../models/folder_models.dart';
 import '../models/screenshot.dart';
 import '../models/settings_models.dart';
-import '../models/tag.dart';
 
 /// Authoritative archive repository. Production implementation is
 /// SQLite-backed; tests inject fakes.
@@ -90,31 +89,8 @@ abstract interface class ScreenshotRepository implements Listenable {
   /// Ready screenshots without a folder.
   Future<int> unfiledCount();
 
-  /// All tags ordered by name.
-  Future<List<Tag>> tags();
-
-  /// Tags attached to one screenshot, ordered by name.
-  Future<List<Tag>> tagsForScreenshot(int screenshotId);
-
-  /// Creates a tag. Throws on invalid or case/whitespace-duplicate names.
-  Future<Tag> createTag(String name);
-
-  /// Renames a tag. Throws on invalid or duplicate names.
-  Future<void> renameTag(int id, String name);
-
-  /// Deletes a tag and its links only. Screenshots are never deleted.
-  /// Returns the number of screenshots the tag was linked to.
-  Future<int> deleteTag(int id);
-
-  /// Attaches a tag to a ready screenshot. Idempotent for an existing link.
-  /// Throws when the screenshot already has 20 tags.
-  Future<void> attachTag(int screenshotId, int tagId);
-
-  /// Removes one tag link from one screenshot. Never deletes the screenshot.
-  Future<void> detachTag(int screenshotId, int tagId);
-
-  /// Tags with how many screenshots are linked to each.
-  Future<List<TagCount>> tagCounts();
+  // Custom tag management and tag filters were retired in schema v12. Former
+  // tag names stay searchable through legacy metadata columns.
 
   Future<Screenshot?> getById(int id);
 
@@ -158,7 +134,6 @@ abstract interface class ScreenshotRepository implements Listenable {
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
     bool favoritesOnly = false,
-    int? tagId,
     int? importedFromMs,
     int? importedToMs,
     int? folderId,
@@ -172,7 +147,6 @@ abstract interface class ScreenshotRepository implements Listenable {
   Future<int> countReady({
     int? categoryId,
     bool favoritesOnly = false,
-    int? tagId,
     int? importedFromMs,
     int? importedToMs,
     int? folderId,
@@ -186,7 +160,6 @@ abstract interface class ScreenshotRepository implements Listenable {
     required String normalizedQuery,
     int? categoryId,
     bool favoritesOnly = false,
-    int? tagId,
     int? importedFromMs,
     int? importedToMs,
     int? folderId,
@@ -201,7 +174,6 @@ abstract interface class ScreenshotRepository implements Listenable {
     required String normalizedQuery,
     int? categoryId,
     bool favoritesOnly = false,
-    int? tagId,
     int? importedFromMs,
     int? importedToMs,
     int? folderId,

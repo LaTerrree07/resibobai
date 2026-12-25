@@ -11,7 +11,6 @@ import '../../core/utils/name_rules.dart';
 import '../../data/models/app_enums.dart';
 import '../../data/models/folder_models.dart';
 import '../../data/models/screenshot.dart';
-import '../../data/models/tag.dart';
 import '../../data/repositories/screenshot_repository.dart';
 import '../../data/services/deletion_service.dart';
 import '../core/widgets/app_widgets.dart';
@@ -19,7 +18,6 @@ import '../core/widgets/folder_picker_sheet.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../image_viewer/image_viewer_screen.dart';
 import 'category_selector_sheet.dart';
-import 'tag_selector_sheet.dart';
 
 /// Screenshot details: image-first preview with a visible "View full image"
 /// affordance, category, import date, OCR status, selectable recognized text,
@@ -40,7 +38,6 @@ class DetailsScreen extends StatefulWidget {
 
 class _DetailsScreenState extends State<DetailsScreen> {
   Screenshot? _row;
-  List<Tag> _tags = const <Tag>[];
   List<Folder> _folderPath = const <Folder>[];
   bool _loading = true;
   bool _fileExists = false;
@@ -63,16 +60,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
       final Screenshot? row = await widget.dependencies.screenshots.getById(
         widget.screenshotId,
       );
-      List<Tag> tags = const <Tag>[];
       List<Folder> folderPath = const <Folder>[];
       if (row != null) {
-        try {
-          tags = await widget.dependencies.screenshots.tagsForScreenshot(
-            widget.screenshotId,
-          );
-        } catch (_) {
-          tags = const <Tag>[];
-        }
         if (row.folderId != null) {
           try {
             folderPath = await widget.dependencies.screenshots.folderPath(
@@ -94,7 +83,6 @@ class _DetailsScreenState extends State<DetailsScreen> {
       if (!mounted) return;
       setState(() {
         _row = row;
-        _tags = tags;
         _folderPath = folderPath;
         _fileExists = exists;
         _loading = false;
@@ -257,28 +245,6 @@ class _DetailsScreenState extends State<DetailsScreen> {
       await _reload();
     } catch (_) {
       _showSnack(AppStrings.favoriteUpdateFailed);
-    }
-  }
-
-  Future<void> _openTagSheet(Screenshot row) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => TagSelectorSheet(
-        screenshotId: row.id,
-        repository: widget.dependencies.screenshots,
-      ),
-    );
-    if (mounted) await _reload();
-  }
-
-  Future<void> _detachTag(Screenshot row, Tag tag) async {
-    try {
-      await widget.dependencies.screenshots.detachTag(row.id, tag.id);
-      await _reload();
-    } catch (_) {
-      _showSnack(AppStrings.tagUpdateFailed);
     }
   }
 
@@ -584,45 +550,6 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       ? Icons.note_add_outlined
                       : Icons.edit_note_outlined,
                   onPressed: () => _editNote(row),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        const AppSectionHeading(title: AppStrings.tags),
-        const SizedBox(height: AppSpacing.md),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.cardPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (_tags.isEmpty)
-                  Text(
-                    AppStrings.noTagsYet,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: brand.textSecondary,
-                    ),
-                  )
-                else
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    children: _tags
-                        .map(
-                          (Tag tag) => TagChip(
-                            name: tag.name,
-                            onDeleted: () => _detachTag(row, tag),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                const SizedBox(height: AppSpacing.md),
-                AppSecondaryButton(
-                  label: AppStrings.addTags,
-                  icon: Icons.sell_outlined,
-                  onPressed: () => _openTagSheet(row),
                 ),
               ],
             ),

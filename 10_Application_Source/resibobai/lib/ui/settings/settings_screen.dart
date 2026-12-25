@@ -8,7 +8,6 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/utils/byte_format.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/resibobai_wordmark.dart';
-import 'manage_tags_screen.dart';
 
 /// Settings: grouped surface sections for Appearance (persisted theme),
 /// Archive (real storage usage and count), Privacy and intelligence (local
@@ -80,14 +79,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SnackBar(content: Text(AppStrings.genericError)),
       );
     }
-  }
-
-  void _openManageTags() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ManageTagsScreen(dependencies: widget.dependencies),
-      ),
-    );
   }
 
   void _openLicenses() {
@@ -179,22 +170,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ],
                       ],
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    const AppSectionHeading(title: AppStrings.allCategoriesTitle),
-                    const SizedBox(height: AppSpacing.md),
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        minTileHeight: AppSizes.minTouchTarget + 8,
-                        leading: Icon(
-                          Icons.sell_outlined,
-                          color: scheme.onSurface,
-                        ),
-                        title: const Text(AppStrings.manageTags),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: _openManageTags,
-                      ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     const AppSectionHeading(title: AppStrings.searchSection),

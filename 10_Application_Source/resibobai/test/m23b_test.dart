@@ -34,7 +34,7 @@ void main() {
       final ResiboDatabase db = ResiboDatabase(databasePathOverride: path);
       await db.open();
       addTearDown(db.close);
-      expect(ResiboDatabase.schemaVersion, 11);
+      expect(ResiboDatabase.schemaVersion, 12);
       final List<Category> categories = await db.categories();
       expect(categories.length, 8);
       expect(categories.last.id, Category.othersId);

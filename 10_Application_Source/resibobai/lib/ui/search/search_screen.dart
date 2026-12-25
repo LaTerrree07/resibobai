@@ -15,7 +15,6 @@ import '../core/widgets/app_search_field.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../core/widgets/date_filter_chip.dart';
-import '../core/widgets/tag_filter_chip.dart';
 
 /// Search: debounced literal matching on recognized text and filename, category
 /// chips (including Others), actual result count, contextual snippets with
@@ -244,14 +243,6 @@ class _SearchScreenState extends State<SearchScreen> {
                                   viewModel.setIncludeDescendants(value),
                             ),
                           ),
-                        Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.sm),
-                          child: TagFilterChip(
-                            tags: viewModel.tags,
-                            selectedTagId: viewModel.selectedTagId,
-                            onSelected: viewModel.selectTag,
-                          ),
-                        ),
                         Padding(
                           padding: const EdgeInsets.only(right: AppSpacing.sm),
                           child: DateFilterChip(
@@ -595,7 +586,7 @@ class _SearchResultCard extends StatelessWidget {
       snippetLabel = AppStrings.noteMatch;
     } else if (tagMatch != null) {
       snippet = buildSearchSnippet(tagMatch, normalizedQuery);
-      snippetLabel = AppStrings.tagMatch;
+      snippetLabel = AppStrings.legacyTagMatch;
     } else if (nameHasMatch) {
       snippet = buildSearchSnippet(
         screenshot.displayName ?? '',

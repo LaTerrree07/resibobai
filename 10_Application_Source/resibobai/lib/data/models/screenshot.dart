@@ -30,6 +30,8 @@ class Screenshot {
     this.contentSha256,
     this.legacyCategory = '',
     this.searchLegacyCategory = '',
+    this.legacyTags = '',
+    this.searchLegacyTags = '',
   });
 
   static const Object _unset = Object();
@@ -103,6 +105,13 @@ class Screenshot {
   /// Normalized former custom category name used only for search.
   final String searchLegacyCategory;
 
+  /// Former custom tag names preserved as legacy metadata after custom tags
+  /// were retired, joined with ", ". Empty when the screenshot had no tags.
+  final String legacyTags;
+
+  /// Normalized former tag names used only for search.
+  final String searchLegacyTags;
+
   Screenshot copyWith({
     int? id,
     String? imagePath,
@@ -131,6 +140,8 @@ class Screenshot {
     Object? contentSha256 = _unset,
     String? legacyCategory,
     String? searchLegacyCategory,
+    String? legacyTags,
+    String? searchLegacyTags,
   }) {
     return Screenshot(
       id: id ?? this.id,
@@ -167,6 +178,8 @@ class Screenshot {
           : contentSha256 as String?,
       legacyCategory: legacyCategory ?? this.legacyCategory,
       searchLegacyCategory: searchLegacyCategory ?? this.searchLegacyCategory,
+      legacyTags: legacyTags ?? this.legacyTags,
+      searchLegacyTags: searchLegacyTags ?? this.searchLegacyTags,
     );
   }
 }

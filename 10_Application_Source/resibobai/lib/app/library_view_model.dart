@@ -6,7 +6,6 @@ import '../data/models/app_enums.dart';
 import '../data/models/import_date_filter.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
-import '../data/models/tag.dart';
 import '../data/repositories/screenshot_repository.dart';
 import 'settings_controller.dart';
 
@@ -30,8 +29,6 @@ class LibraryViewModel extends ChangeNotifier {
   int _allTotal = 0;
   int _total = 0;
   int? _selectedCategoryId;
-  int? _selectedTagId;
-  List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
   ImportDateFilter _dateFilter = const ImportDateFilter.allTime();
   bool _selectionMode = false;
@@ -56,17 +53,12 @@ class LibraryViewModel extends ChangeNotifier {
     return 0;
   }
   int? get selectedCategoryId => _selectedCategoryId;
-  int? get selectedTagId => _selectedTagId;
-  List<Tag> get tags => _tags;
   bool get favoritesOnly => _favoritesOnly;
   ImportDateFilter get dateFilter => _dateFilter;
 
   /// True when any filter narrows the ready list.
   bool get hasActiveFilters =>
-      _favoritesOnly ||
-      _selectedCategoryId != null ||
-      _selectedTagId != null ||
-      _dateFilter.isActive;
+      _favoritesOnly || _selectedCategoryId != null || _dateFilter.isActive;
   bool get loading => _loading;
   bool get selectionMode => _selectionMode;
   int get selectedCount => _selectedIds.length;
@@ -185,11 +177,6 @@ class LibraryViewModel extends ChangeNotifier {
           !_categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
       }
-      final List<Tag> tags = await repository.tags();
-      if (_selectedTagId != null &&
-          !tags.any((Tag t) => t.id == _selectedTagId)) {
-        _selectedTagId = null;
-      }
       final int limit = keepLoaded
           ? (_items.isEmpty ? pageSize : _items.length)
           : pageSize;
@@ -197,7 +184,6 @@ class LibraryViewModel extends ChangeNotifier {
       final List<Screenshot> list = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
-        tagId: _selectedTagId,
         importedFromMs: bounds.fromMs,
         importedToMs: bounds.toMs,
         sort: settings.librarySortOrder,
@@ -207,7 +193,6 @@ class LibraryViewModel extends ChangeNotifier {
       final int count = await repository.countReady(
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
-        tagId: _selectedTagId,
         importedFromMs: bounds.fromMs,
         importedToMs: bounds.toMs,
       );
@@ -215,7 +200,6 @@ class LibraryViewModel extends ChangeNotifier {
       final List<CategoryCount> categoryCounts =
           await repository.categoryCounts();
       if (_disposed || generation != _loadGeneration) return;
-      _tags = tags;
       _categoryCounts = categoryCounts;
       _allTotal = allTotal;
       _items = list;
@@ -242,7 +226,6 @@ class LibraryViewModel extends ChangeNotifier {
       final List<Screenshot> next = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
-        tagId: _selectedTagId,
         importedFromMs: bounds.fromMs,
         importedToMs: bounds.toMs,
         sort: settings.librarySortOrder,
@@ -274,13 +257,6 @@ class LibraryViewModel extends ChangeNotifier {
     await refresh();
   }
 
-  Future<void> selectTag(int? tagId) async {
-    if (_selectedTagId == tagId) return;
-    _clearSelectionForFilterChange();
-    _selectedTagId = tagId;
-    await refresh();
-  }
-
   /// Applies an imported-date filter. Invalid custom ranges are ignored and
   /// the previous filter stays active. Returns true when applied.
   Future<bool> selectDateFilter(ImportDateFilter filter) async {
@@ -296,13 +272,12 @@ class LibraryViewModel extends ChangeNotifier {
     await selectDateFilter(const ImportDateFilter.allTime());
   }
 
-  /// Resets category, favorites, tag and date filters at once.
+  /// Resets category, favorites and date filters at once.
   Future<void> clearAllFilters() async {
     if (!hasActiveFilters) return;
     _clearSelectionForFilterChange();
     _selectedCategoryId = null;
     _favoritesOnly = false;
-    _selectedTagId = null;
     _dateFilter = const ImportDateFilter.allTime();
     await refresh();
   }

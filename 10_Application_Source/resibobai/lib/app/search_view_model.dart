@@ -9,13 +9,12 @@ import '../data/models/import_date_filter.dart';
 import '../data/models/recent_search.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
-import '../data/models/tag.dart';
 import '../data/repositories/screenshot_repository.dart';
 import '../data/repositories/search_history_repository.dart';
 import 'settings_controller.dart';
 
 /// Search state: debounced literal search on normalized OCR text and filename,
-/// category, folder scope (optionally including descendant folders), tag,
+/// category, folder scope (optionally including descendant folders),
 /// favorite and imported-date filters, persisted sort order, 30-record pages
 /// and stale-result protection through a generation token. The query is kept
 /// while the tab stays alive in the app shell.
@@ -44,11 +43,9 @@ class SearchViewModel extends ChangeNotifier {
 
   String _query = '';
   int? _selectedCategoryId;
-  int? _selectedTagId;
   int? _folderFilterId;
   bool _includeDescendantFolders = false;
   List<Folder> _folders = const <Folder>[];
-  List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
   ImportDateFilter _dateFilter = const ImportDateFilter.allTime();
   final List<Category> _categories = Category.seeds;
@@ -72,13 +69,9 @@ class SearchViewModel extends ChangeNotifier {
   bool get hasActiveFilters =>
       _favoritesOnly ||
       _selectedCategoryId != null ||
-      _selectedTagId != null ||
       _folderFilterId != null ||
       _dateFilter.isActive;
   ImportDateFilter get dateFilter => _dateFilter;
-
-  int? get selectedTagId => _selectedTagId;
-  List<Tag> get tags => _tags;
 
   /// Folder scope filter. Default null searches all folders.
   int? get folderFilterId => _folderFilterId;
@@ -250,13 +243,6 @@ class SearchViewModel extends ChangeNotifier {
     await _afterFilterChange();
   }
 
-  Future<void> selectTag(int? tagId) async {
-    if (_selectedTagId == tagId) return;
-    _selectedTagId = tagId;
-    notifyListeners();
-    await _afterFilterChange();
-  }
-
   /// Selects a folder scope. Null searches all folders. Choosing all folders
   /// turns off the include-subfolders option.
   Future<void> selectFolder(int? folderId) async {
@@ -291,19 +277,17 @@ class SearchViewModel extends ChangeNotifier {
     await selectDateFilter(const ImportDateFilter.allTime());
   }
 
-  /// Resets category, favorites, tag, folder and date filters at once. The
-  /// query text stays unchanged.
+  /// Resets category, favorites, folder and date filters at once. The query
+  /// text stays unchanged.
   Future<void> clearAllFilters() async {
     if (!(_favoritesOnly ||
         _selectedCategoryId != null ||
-        _selectedTagId != null ||
         _folderFilterId != null ||
         _dateFilter.isActive)) {
       return;
     }
     _selectedCategoryId = null;
     _favoritesOnly = false;
-    _selectedTagId = null;
     _folderFilterId = null;
     _includeDescendantFolders = false;
     _dateFilter = const ImportDateFilter.allTime();
@@ -360,19 +344,13 @@ class SearchViewModel extends ChangeNotifier {
 
   Future<void> _refreshPendingOnly() async {
     try {
-      final List<Tag> tags = await repository.tags();
       final List<Folder> folders = await repository.allFolders();
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed) return;
-      _tags = tags;
       _applyFolders(folders);
       if (_selectedCategoryId != null &&
           !_categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
-      }
-      if (_selectedTagId != null &&
-          !tags.any((Tag t) => t.id == _selectedTagId)) {
-        _selectedTagId = null;
       }
       _pendingOcr = counts.waiting;
       notifyListeners();
@@ -391,20 +369,14 @@ class SearchViewModel extends ChangeNotifier {
     _loadingMore = false;
     notifyListeners();
     try {
-      final List<Tag> tags = await repository.tags();
       final List<Folder> folders = await repository.allFolders();
       if (_selectedCategoryId != null &&
           !_categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
       }
-      if (_selectedTagId != null &&
-          !tags.any((Tag t) => t.id == _selectedTagId)) {
-        _selectedTagId = null;
-      }
       _applyFolders(folders);
       if (!queryMode && !hasActiveFilters) {
         if (_disposed || generation != _generation) return;
-        _tags = tags;
         _results = const <Screenshot>[];
         _total = 0;
         _loading = false;
@@ -421,7 +393,6 @@ class SearchViewModel extends ChangeNotifier {
               normalizedQuery: normalized,
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
-              tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
@@ -433,7 +404,6 @@ class SearchViewModel extends ChangeNotifier {
           : await repository.readyScreenshots(
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
-              tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
@@ -447,7 +417,6 @@ class SearchViewModel extends ChangeNotifier {
               normalizedQuery: normalized,
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
-              tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
@@ -456,7 +425,6 @@ class SearchViewModel extends ChangeNotifier {
           : await repository.countReady(
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
-              tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
@@ -464,7 +432,6 @@ class SearchViewModel extends ChangeNotifier {
             );
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed || generation != _generation) return;
-      _tags = tags;
       _results = rows;
       _total = total;
       _pendingOcr = counts.waiting;
@@ -495,7 +462,6 @@ class SearchViewModel extends ChangeNotifier {
               normalizedQuery: normalized,
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
-              tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,
@@ -507,7 +473,6 @@ class SearchViewModel extends ChangeNotifier {
           : await repository.readyScreenshots(
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
-              tagId: _selectedTagId,
               importedFromMs: bounds.fromMs,
               importedToMs: bounds.toMs,
               folderId: folderScope,

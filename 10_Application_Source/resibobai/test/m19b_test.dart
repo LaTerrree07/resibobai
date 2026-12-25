@@ -9,7 +9,6 @@ import 'package:resibobai/core/utils/text_normalizer.dart';
 import 'package:resibobai/data/models/app_enums.dart';
 import 'package:resibobai/data/models/import_date_filter.dart';
 import 'package:resibobai/data/models/screenshot.dart';
-import 'package:resibobai/data/models/tag.dart';
 
 import 'support/fake_repository.dart';
 import 'support/test_app.dart';
@@ -241,8 +240,6 @@ void main() {
           ),
         ],
       );
-      final Tag tag = await r.createTag('urgent');
-      await r.attachTag(1, tag.id);
       final LibraryViewModel lvm = LibraryViewModel(
         repository: r,
         settings: s,
@@ -253,7 +250,6 @@ void main() {
       await lvm.selectCategory(2);
       expect(lvm.items.length, 2);
       await lvm.selectFavoritesOnly(true);
-      await lvm.selectTag(tag.id);
       expect(lvm.items.map((Screenshot x) => x.id), <int>[1]);
       expect(lvm.total, 1);
 

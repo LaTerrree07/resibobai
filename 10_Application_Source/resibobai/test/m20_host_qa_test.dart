@@ -7,7 +7,6 @@ import 'package:resibobai/core/utils/text_normalizer.dart';
 import 'package:resibobai/data/models/app_enums.dart';
 import 'package:resibobai/data/models/import_date_filter.dart';
 import 'package:resibobai/data/models/screenshot.dart';
-import 'package:resibobai/data/models/tag.dart';
 import 'package:resibobai/data/services/resibo_database.dart';
 
 import 'support/fake_repository.dart';
@@ -49,7 +48,7 @@ Screenshot _row(
 void main() {
   test('final schema version is v10 and all feature columns exist in the model',
       () {
-    expect(ResiboDatabase.schemaVersion, 11);
+    expect(ResiboDatabase.schemaVersion, 12);
     // Lightweight contract check: schema version constant is the single source
     // used by openDatabase. Native SQLite migration is device-verified.
   });
@@ -96,9 +95,6 @@ void main() {
         ),
       ],
     );
-    final Tag tag = await repo.createTag('Payment Tag');
-    await repo.attachTag(1, tag.id);
-
     final FakeSettingsRepository sRepo = FakeSettingsRepository();
     final SettingsController settings = SettingsController(sRepo);
     await settings.load();
@@ -120,19 +116,13 @@ void main() {
       isTrue,
     );
 
-    // Combine query + category + favorites + tag + Today.
+    // Combine query + category + favorites + Today.
     await vm.selectCategory(2);
     await vm.selectFavoritesOnly(true);
-    await vm.selectTag(tag.id);
     await vm.selectDateFilter(const ImportDateFilter.today());
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(vm.results.map((Screenshot s) => s.id), <int>[1]);
     expect(vm.total, 1);
-
-    // Removing one filter widens the result set again.
-    await vm.selectTag(null);
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    expect(vm.results.map((Screenshot s) => s.id), <int>[1]);
 
     // Clear all filters keeps the query.
     await vm.clearAllFilters();
