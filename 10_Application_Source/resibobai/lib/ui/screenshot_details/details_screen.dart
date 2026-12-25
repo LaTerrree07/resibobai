@@ -191,28 +191,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   Future<void> _confirmDelete(Screenshot row) async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AppStrings.deleteTitle),
-        content: const Text(AppStrings.deleteDialogMessage),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(AppStrings.delete),
-          ),
-        ],
-      ),
+    final bool confirmed = await showAppConfirmDialog(
+      context,
+      title: AppStrings.deleteTitle,
+      message: AppStrings.deleteDialogMessage,
+      confirmLabel: AppStrings.delete,
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final NavigatorState navigator = Navigator.of(context);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final deletionService = widget.dependencies.deletionService;
@@ -361,56 +347,61 @@ class _DetailsScreenState extends State<DetailsScreen> {
       ),
       children: [
         if (absolutePath != null) ...[
-          Semantics(
-            button: true,
-            label: 'Open full image, ${row.displayTitle}',
-            child: GestureDetector(
-              key: const ValueKey<String>('open-image'),
-              onTap: () => _openViewer(row),
-              child: ClipRRect(
-                borderRadius: AppRadius.radiusMd,
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: 160,
-                    maxHeight: 380,
-                  ),
-                  color: brand.brandDeepSpace,
-                  child: Image.file(
-                    File(absolutePath),
-                    fit: BoxFit.contain,
-                    cacheWidth: 900,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      height: 200,
-                      alignment: Alignment.center,
+          GestureDetector(
+            key: const ValueKey<String>('open-image'),
+            onTap: () => _openViewer(row),
+            child: ClipRRect(
+              borderRadius: AppRadius.radiusMd,
+              child: Stack(
+                children: <Widget>[
+                  Semantics(
+                    button: true,
+                    label: 'Open full image, ${row.displayTitle}',
+                    child: Container(
+                      width: double.infinity,
+                      constraints: const BoxConstraints(
+                        minHeight: 160,
+                        maxHeight: 380,
+                      ),
                       color: brand.brandDeepSpace,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.broken_image_outlined,
-                            color: Colors.white,
-                            size: 40,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            AppStrings.imageUnavailable,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: Colors.white),
-                          ),
-                        ],
+                      child: Image.file(
+                        File(absolutePath),
+                        fit: BoxFit.contain,
+                        cacheWidth: 900,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Container(
+                              height: 200,
+                              alignment: Alignment.center,
+                              color: brand.brandDeepSpace,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.broken_image_outlined,
+                                    color: Colors.white,
+                                    size: 40,
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(
+                                    AppStrings.imageUnavailable,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(color: Colors.white),
+                                  ),
+                                ],
+                              ),
+                            ),
                       ),
                     ),
                   ),
-                ),
+                  Positioned(
+                    right: AppSpacing.sm,
+                    bottom: AppSpacing.sm,
+                    child: _ImageActionChip(onTap: () => _openViewer(row)),
+                  ),
+                ],
               ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () => _openViewer(row),
-              icon: const Icon(Icons.zoom_out_map, size: 20),
-              label: const Text(AppStrings.viewFullImage),
             ),
           ),
         ] else
@@ -451,106 +442,81 @@ class _DetailsScreenState extends State<DetailsScreen> {
         const SizedBox(height: AppSpacing.sm),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.cardPadding),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.cardPadding,
+              AppSpacing.sm,
+              AppSpacing.sm,
+              AppSpacing.cardPadding,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  children: <Widget>[
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Category',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: brand.textSecondary),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          row.categoryName,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ],
-                    ),
-                    TextButton(
-                      onPressed: () => _changeCategory(row),
-                      child: const Text(AppStrings.changeCategory),
-                    ),
-                  ],
+                _MetaRow(
+                  label: 'Category',
+                  value: row.categoryName,
+                  action: TextButton(
+                    onPressed: () => _changeCategory(row),
+                    child: const Text(AppStrings.changeCategory),
+                  ),
                 ),
-                Divider(color: brand.divider),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  children: <Widget>[
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          AppStrings.folder,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: brand.textSecondary),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          row.folderId == null
-                              ? AppStrings.unfiled
-                              : _folderPath
-                                    .map((Folder f) => f.name)
-                                    .join(' > '),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ],
-                    ),
-                    TextButton(
-                      onPressed: () => _moveToFolder(row),
-                      child: const Text(AppStrings.moveToFolder),
-                    ),
-                  ],
+                const SizedBox(height: AppSpacing.xs),
+                _MetaRow(
+                  label: AppStrings.folder,
+                  value: row.folderId == null
+                      ? AppStrings.unfiled
+                      : _folderPath.map((Folder f) => f.name).join(' > '),
+                  action: TextButton(
+                    onPressed: () => _moveToFolder(row),
+                    child: const Text(AppStrings.moveToFolder),
+                  ),
                 ),
                 if (row.folderId != null)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: () => _removeFromFolder(row),
-                      icon: const Icon(Icons.folder_off_outlined, size: 18),
+                      icon: const Icon(
+                        Icons.folder_off_outlined,
+                        size: AppSizes.iconCompact,
+                      ),
                       label: const Text(AppStrings.removeFromFolder),
                     ),
                   ),
-                Divider(color: brand.divider),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Icon(
-                      Icons.calendar_today_outlined,
-                      size: 16,
-                      color: brand.textSecondary,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'Imported: ${_formatDate(row.importedAt)}',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: brand.textSecondary,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xs,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    0,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        size: AppSizes.iconSmall,
+                        color: brand.textSecondary,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'Imported: ${_formatDate(row.importedAt)}',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: brand.textSecondary),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        OcrStatusLabel(status: row.ocrStatus),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OcrStatusLabel(status: row.ocrStatus),
+        ),
         const SizedBox(height: AppSpacing.xl),
         const AppSectionHeading(title: AppStrings.personalNote),
         const SizedBox(height: AppSpacing.md),
@@ -572,15 +538,23 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     row.personalNote,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                const SizedBox(height: AppSpacing.md),
-                AppSecondaryButton(
-                  label: row.personalNote.trim().isEmpty
-                      ? AppStrings.addNote
-                      : AppStrings.editNote,
-                  icon: row.personalNote.trim().isEmpty
-                      ? Icons.note_add_outlined
-                      : Icons.edit_note_outlined,
-                  onPressed: () => _editNote(row),
+                const SizedBox(height: AppSpacing.sm),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () => _editNote(row),
+                    icon: Icon(
+                      row.personalNote.trim().isEmpty
+                          ? Icons.note_add_outlined
+                          : Icons.edit_note_outlined,
+                      size: AppSizes.iconCompact,
+                    ),
+                    label: Text(
+                      row.personalNote.trim().isEmpty
+                          ? AppStrings.addNote
+                          : AppStrings.editNote,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -617,6 +591,99 @@ class _DetailsScreenState extends State<DetailsScreen> {
         ],
         const SizedBox(height: AppSpacing.xl),
       ],
+    );
+  }
+}
+
+/// Camera-style overlay action on the image preview. Keeps a 48 dp target
+/// and one clear affordance for the full-image viewer.
+class _ImageActionChip extends StatelessWidget {
+  const _ImageActionChip({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface.withValues(alpha: 0.94),
+      elevation: 1,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  Icons.zoom_out_map_rounded,
+                  size: AppSizes.iconCompact,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  AppStrings.viewFullImage,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: brand.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One compact metadata row: label above value, with an inline text action.
+class _MetaRow extends StatelessWidget {
+  const _MetaRow({
+    required this.label,
+    required this.value,
+    required this.action,
+  });
+
+  final String label;
+  final String value;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: AppSpacing.xs),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        children: <Widget>[
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: brand.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(value, style: Theme.of(context).textTheme.titleMedium),
+            ],
+          ),
+          action,
+        ],
+      ),
     );
   }
 }

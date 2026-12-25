@@ -135,21 +135,23 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  AppSearchField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    onChanged: viewModel.setQuery,
-                    onSubmitted: viewModel.submitQuery,
-                    onClear: () {
-                      _controller.clear();
-                      viewModel.clearQuery();
-                      setState(() {});
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: <Widget>[
-                      const Spacer(),
+                      Expanded(
+                        child: AppSearchField(
+                          controller: _controller,
+                          focusNode: _focusNode,
+                          onChanged: viewModel.setQuery,
+                          onSubmitted: viewModel.submitQuery,
+                          onClear: () {
+                            _controller.clear();
+                            viewModel.clearQuery();
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
                       IconButton(
                         key: const ValueKey<String>('search-filter-button'),
                         tooltip: AppStrings.filter,
@@ -336,27 +338,14 @@ class _RecentSearchesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                AppStrings.recentSearches,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            TextButton(
-              onPressed: onClearAll,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(
-                  AppSizes.minTouchTarget,
-                  AppSizes.minTouchTarget,
-                ),
-              ),
-              child: const Text(AppStrings.clearAllRecentSearches),
-            ),
-          ],
+        AppSectionHeading(
+          title: AppStrings.recentSearches,
+          trailing: TextButton(
+            onPressed: onClearAll,
+            child: const Text(AppStrings.clearAllRecentSearches),
+          ),
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.sm),
         Card(
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -387,6 +376,24 @@ class _RecentSearchesSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MetaDot extends StatelessWidget {
+  const _MetaDot({required this.brand});
+
+  final AppBrandColors brand;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Text(
+        '·',
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: brand.textSecondary),
+      ),
     );
   }
 }
@@ -486,32 +493,35 @@ class _SearchResultCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      screenshot.displayTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (screenshot.isFavorite)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(
-                              Icons.star_rounded,
-                              size: 14,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Text(
-                              AppStrings.favoriteIndicator,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: brand.textSecondary),
-                            ),
-                          ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            screenshot.displayTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                         ),
-                      ),
+                        if (screenshot.isFavorite)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              left: AppSpacing.xs,
+                            ),
+                            child: Semantics(
+                              label: AppStrings.favoriteIndicator,
+                              child: ExcludeSemantics(
+                                child: Icon(
+                                  Icons.star_rounded,
+                                  size: AppSizes.iconSmall,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                     if (snippet.text.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
                       if (snippetLabel != null)
@@ -531,7 +541,7 @@ class _SearchResultCard extends StatelessWidget {
                     ],
                     const SizedBox(height: AppSpacing.sm),
                     Wrap(
-                      spacing: AppSpacing.sm,
+                      spacing: AppSpacing.xs,
                       runSpacing: AppSpacing.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
@@ -540,11 +550,13 @@ class _SearchResultCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: brand.textSecondary),
                         ),
+                        _MetaDot(brand: brand),
                         Text(
                           folderPath,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: brand.textSecondary),
                         ),
+                        _MetaDot(brand: brand),
                         Text(
                           _formatDate(screenshot.importedAt),
                           style: Theme.of(context).textTheme.bodySmall

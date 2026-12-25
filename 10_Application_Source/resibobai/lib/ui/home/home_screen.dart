@@ -66,7 +66,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.xxl),
+                  const SizedBox(height: AppSpacing.xl),
                   Semantics(
                     header: true,
                     child: Text(
@@ -158,11 +158,6 @@ class _ArchiveSummaryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
-    final String summary =
-        'Text recognized: ${counts.recognized} · '
-        'No readable text: ${counts.noText} · '
-        'Waiting: ${counts.waiting} · '
-        'Failed: ${counts.failed}';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
@@ -170,8 +165,8 @@ class _ArchiveSummaryStrip extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: AppSizes.folderTile,
+              height: AppSizes.folderTile,
               decoration: BoxDecoration(
                 color: brand.intelligenceContainer,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -194,7 +189,10 @@ class _ArchiveSummaryStrip extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    summary,
+                    'Text recognized: ${counts.recognized} · '
+                    'No readable text: ${counts.noText} · '
+                    'Waiting: ${counts.waiting} · '
+                    'Failed: ${counts.failed}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: brand.textSecondary,
                     ),
@@ -364,7 +362,6 @@ class _CategoryShortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppBrandColors brand = AppBrandColors.of(context);
     final List<Category> shortcuts = viewModel.categories
         .where((Category c) => c.id != Category.othersId)
         .take(6)
@@ -372,53 +369,162 @@ class _CategoryShortcuts extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Semantics(
-          button: true,
-          label:
+        _ShortcutTile(
+          key: const ValueKey<String>('home-favorites-shortcut'),
+          label: '${AppStrings.favorites} (${viewModel.favoritesCount})',
+          icon: Icons.star_rounded,
+          semanticLabel:
               '${AppStrings.favorites}, ${viewModel.favoritesCount} screenshots',
-          child: AppSecondaryButton(
-            label: '${AppStrings.favorites} (${viewModel.favoritesCount})',
-            icon: Icons.star_rounded,
-            onPressed: onOpenFavorites,
-          ),
+          emphasized: true,
+          onTap: onOpenFavorites,
         ),
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[
-            ...shortcuts.map((Category category) {
-              final int count = viewModel.countForCategory(category.id);
-              return Semantics(
-                button: true,
-                label: '${category.name}, $count screenshots',
-                child: ActionChip(
-                  avatar: Icon(
-                    _iconFor(category.id),
-                    size: 18,
-                    color: brand.textSecondary,
+        const SizedBox(height: AppSpacing.sm),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final double textScale = MediaQuery.textScalerOf(context).scale(1);
+            final int columns = AppLayout.gridColumns(
+              width: constraints.maxWidth,
+              textScale: textScale,
+            );
+            final double tileWidth =
+                (constraints.maxWidth - AppSpacing.sm * (columns - 1)) /
+                columns;
+            return Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                ...shortcuts.map((Category category) {
+                  final int count = viewModel.countForCategory(category.id);
+                  return SizedBox(
+                    width: tileWidth,
+                    child: _ShortcutTile(
+                      label: '${category.name} ($count)',
+                      icon: _iconFor(category.id),
+                      semanticLabel: '${category.name}, $count screenshots',
+                      onTap: () => onOpenCategory(category.id),
+                    ),
+                  );
+                }),
+                SizedBox(
+                  width: tileWidth,
+                  child: _ShortcutTile(
+                    label: AppStrings.viewAllCategories,
+                    icon: Icons.apps_rounded,
+                    semanticLabel: AppStrings.viewAllCategories,
+                    quiet: true,
+                    onTap: () => _showAllCategories(context),
                   ),
-                  label: Text('${category.name} ($count)'),
-                  onPressed: () => onOpenCategory(category.id),
                 ),
-              );
-            }),
-            Semantics(
-              button: true,
-              label: AppStrings.viewAllCategories,
-              child: ActionChip(
-                avatar: Icon(
-                  Icons.apps_rounded,
-                  size: 18,
-                  color: brand.textSecondary,
-                ),
-                label: const Text(AppStrings.viewAllCategories),
-                onPressed: () => _showAllCategories(context),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ],
+    );
+  }
+}
+
+/// One Home shortcut tile: compact icon, label with real count and a soft
+/// surface. The Favorites shortcut uses the tonal primary container.
+class _ShortcutTile extends StatelessWidget {
+  const _ShortcutTile({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.semanticLabel,
+    required this.onTap,
+    this.emphasized = false,
+    this.quiet = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final String semanticLabel;
+  final VoidCallback onTap;
+  final bool emphasized;
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color background = emphasized
+        ? scheme.primaryContainer
+        : scheme.surfaceContainerLow;
+    final Color foreground = emphasized
+        ? scheme.onPrimaryContainer
+        : brand.textPrimary;
+    final Color iconForeground = emphasized
+        ? scheme.onPrimaryContainer
+        : quiet
+        ? brand.textSecondary
+        : scheme.primary;
+    final Color iconBackground = emphasized
+        ? scheme.surface.withValues(alpha: 0.55)
+        : scheme.surfaceContainerHigh;
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(
+            color: emphasized
+                ? Colors.transparent
+                : brand.divider.withValues(alpha: 0.75),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: emphasized ? 56 : 68,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: iconBackground,
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      icon,
+                      size: AppSizes.iconAction,
+                      color: iconForeground,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: foreground,
+                        fontWeight: emphasized
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -524,17 +630,22 @@ class ScreenshotTile extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                10,
+                AppSpacing.md,
+                10,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     screenshot.displayTitle,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
                       Expanded(

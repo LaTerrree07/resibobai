@@ -518,30 +518,49 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: TonalSegmentedControl<LibrarySection>(
-                          selected: viewModel.section,
-                          onChanged: viewModel.selectSection,
-                          segments: const <TonalSegment<LibrarySection>>[
-                            TonalSegment<LibrarySection>(
-                              value: LibrarySection.screenshots,
-                              label: AppStrings.libraryViewScreenshots,
-                              icon: Icons.photo_library_outlined,
-                              key: ValueKey<String>(
-                                'library-view-screenshots',
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: TonalSegmentedControl<LibrarySection>(
+                                selected: viewModel.section,
+                                onChanged: viewModel.selectSection,
+                                segments: const <TonalSegment<LibrarySection>>[
+                                  TonalSegment<LibrarySection>(
+                                    value: LibrarySection.screenshots,
+                                    label: AppStrings.libraryViewScreenshots,
+                                    icon: Icons.photo_library_outlined,
+                                    key: ValueKey<String>(
+                                      'library-view-screenshots',
+                                    ),
+                                  ),
+                                  TonalSegment<LibrarySection>(
+                                    value: LibrarySection.folders,
+                                    label: AppStrings.libraryViewFolders,
+                                    icon: Icons.folder_outlined,
+                                    key: ValueKey<String>(
+                                      'library-view-folders',
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            TonalSegment<LibrarySection>(
-                              value: LibrarySection.folders,
-                              label: AppStrings.libraryViewFolders,
-                              icon: Icons.folder_outlined,
-                              key: ValueKey<String>('library-view-folders'),
+                          ),
+                          IconButton(
+                            key: const ValueKey<String>(
+                              'library-filter-button',
                             ),
-                          ],
-                        ),
+                            tooltip: AppStrings.filter,
+                            onPressed: _openFilters,
+                            icon: Badge(
+                              isLabelVisible: viewModel.hasActiveFilters,
+                              smallSize: 8,
+                              child: const Icon(Icons.tune_rounded),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: AppSpacing.xs),
                       Row(
                         children: <Widget>[
                           Expanded(
@@ -556,7 +575,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           if (!foldersView) ...<Widget>[
                             PopupMenuButton<LibrarySortOrder>(
                               tooltip: AppStrings.sortBy,
-                              icon: const Icon(Icons.sort),
+                              icon: const Icon(Icons.swap_vert_rounded),
                               padding: const EdgeInsets.all(AppSpacing.sm),
                               iconSize: 22,
                               initialValue: viewModel.sortOrder,
@@ -589,18 +608,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 viewModel.viewMode == LibraryViewMode.grid
                                     ? Icons.view_list_outlined
                                     : Icons.grid_view_outlined,
-                              ),
-                            ),
-                            IconButton(
-                              key: const ValueKey<String>(
-                                'library-filter-button',
-                              ),
-                              tooltip: AppStrings.filter,
-                              onPressed: _openFilters,
-                              icon: Badge(
-                                isLabelVisible: viewModel.hasActiveFilters,
-                                smallSize: 8,
-                                child: const Icon(Icons.tune_rounded),
                               ),
                             ),
                           ],
@@ -823,8 +830,8 @@ class _ListTile extends StatelessWidget {
                 ),
               ScreenshotThumbnail(
                 absolutePath: absolutePath,
-                width: 80,
-                height: 80,
+                width: AppSizes.listThumbnail,
+                height: AppSizes.listThumbnail,
                 cacheWidth: 160,
               ),
               const SizedBox(width: AppSpacing.md),

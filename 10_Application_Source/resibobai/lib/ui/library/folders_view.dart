@@ -312,30 +312,54 @@ class _FoldersViewState extends State<FoldersView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _breadcrumbs(context),
-                  if (!viewModel.showingUnfiled) ...<Widget>[
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool stacked =
+                          MediaQuery.textScalerOf(context).scale(1) >= 1.6 ||
+                          MediaQuery.sizeOf(context).width < 360;
+                      final Widget? createButton =
+                          viewModel.showingUnfiled
+                          ? null
+                          : AppSecondaryButton(
+                              label: viewModel.currentFolderId == null
+                                  ? AppStrings.newFolder
+                                  : AppStrings.newSubfolder,
+                              icon: Icons.create_new_folder_outlined,
+                              onPressed: _busy || !viewModel.canCreateSubfolder
+                                  ? null
+                                  : _createHeaderFolder,
+                            );
+                      if (createButton == null) {
+                        return _breadcrumbs(context);
+                      }
+                      if (stacked) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            _breadcrumbs(context),
+                            const SizedBox(height: AppSpacing.xs),
+                            createButton,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: <Widget>[
+                          Expanded(child: _breadcrumbs(context)),
+                          const SizedBox(width: AppSpacing.sm),
+                          createButton,
+                        ],
+                      );
+                    },
+                  ),
+                  if (!viewModel.showingUnfiled &&
+                      !viewModel.canCreateSubfolder) ...<Widget>[
                     const SizedBox(height: AppSpacing.xs),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: AppSecondaryButton(
-                        label: viewModel.currentFolderId == null
-                            ? AppStrings.newFolder
-                            : AppStrings.newSubfolder,
-                        icon: Icons.create_new_folder_outlined,
-                        onPressed: _busy || !viewModel.canCreateSubfolder
-                            ? null
-                            : _createHeaderFolder,
+                    Text(
+                      AppStrings.folderDepthLimit,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: brand.textSecondary,
                       ),
                     ),
-                    if (!viewModel.canCreateSubfolder) ...<Widget>[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        AppStrings.folderDepthLimit,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: brand.textSecondary,
-                        ),
-                      ),
-                    ],
                   ],
                 ],
               ),
@@ -515,16 +539,18 @@ class _FoldersViewState extends State<FoldersView> {
                     context,
                   ).textTheme.bodySmall?.copyWith(color: brand.textSecondary),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  AppStrings.folderRecursiveSummary(
-                    counts.recursiveScreenshots,
-                    counts.recursiveSubfolders,
+                if (counts.recursiveSubfolders > 0) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    AppStrings.folderRecursiveSummary(
+                      counts.recursiveScreenshots,
+                      counts.recursiveSubfolders,
+                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: brand.textSecondary),
                   ),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: brand.textSecondary),
-                ),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 if (viewModel.screenshots.isEmpty)
                   Text(
@@ -694,15 +720,17 @@ class _FolderCard extends StatelessWidget {
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: brand.textSecondary),
                           ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            AppStrings.folderRecursiveSummary(
-                              c.recursiveScreenshots,
-                              c.recursiveSubfolders,
+                          if (c.recursiveSubfolders > 0) ...<Widget>[
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              AppStrings.folderRecursiveSummary(
+                                c.recursiveScreenshots,
+                                c.recursiveSubfolders,
+                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: brand.textSecondary),
                             ),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: brand.textSecondary),
-                          ),
+                          ],
                         ],
                       ),
                     ),
