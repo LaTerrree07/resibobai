@@ -9,8 +9,9 @@ import '../../core/utils/byte_format.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/resibobai_wordmark.dart';
 
-/// Settings: persisted theme choice, theme-aware local storage usage, privacy
-/// information, OCR information, About and bundled licenses.
+/// Settings: grouped surface sections for Appearance (persisted theme),
+/// Archive (real storage usage and count), Privacy and intelligence (local
+/// OCR, privacy explanations) and About (name, version, licenses).
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.dependencies});
 
@@ -83,12 +84,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.settings)),
       body: SafeArea(
         child: AppPagePadding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.screenPaddingMin,
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.pageHorizontal(
+              MediaQuery.sizeOf(context).width,
+            ),
             vertical: AppSpacing.lg,
           ),
           child: SingleChildScrollView(
@@ -100,30 +105,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     const AppSectionHeading(title: AppStrings.theme),
                     const SizedBox(height: AppSpacing.md),
-                    _ThemeOption(
-                      label: AppStrings.themeLight,
-                      icon: Icons.light_mode_outlined,
-                      selected: _settings.themeMode == ThemeMode.light,
-                      onTap: () => _setTheme(ThemeMode.light),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _ThemeOption(
-                      label: AppStrings.themeDark,
-                      icon: Icons.dark_mode_outlined,
-                      selected: _settings.themeMode == ThemeMode.dark,
-                      onTap: () => _setTheme(ThemeMode.dark),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _ThemeOption(
-                      label: AppStrings.themeSystem,
-                      icon: Icons.brightness_auto_outlined,
-                      selected: _settings.themeMode == ThemeMode.system,
-                      onTap: () => _setTheme(ThemeMode.system),
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xs),
+                        child: Column(
+                          children: <Widget>[
+                            _ThemeOption(
+                              label: AppStrings.themeLight,
+                              icon: Icons.light_mode_outlined,
+                              selected:
+                                  _settings.themeMode == ThemeMode.light,
+                              onTap: () => _setTheme(ThemeMode.light),
+                            ),
+                            Divider(color: brand.divider, height: 1),
+                            _ThemeOption(
+                              label: AppStrings.themeDark,
+                              icon: Icons.dark_mode_outlined,
+                              selected:
+                                  _settings.themeMode == ThemeMode.dark,
+                              onTap: () => _setTheme(ThemeMode.dark),
+                            ),
+                            Divider(color: brand.divider, height: 1),
+                            _ThemeOption(
+                              label: AppStrings.themeSystem,
+                              icon: Icons.brightness_auto_outlined,
+                              selected:
+                                  _settings.themeMode == ThemeMode.system,
+                              onTap: () => _setTheme(ThemeMode.system),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
-                    const AppSectionHeading(
-                      title: AppStrings.storagePrivacy,
-                    ),
+                    const AppSectionHeading(title: AppStrings.archiveSection),
                     const SizedBox(height: AppSpacing.md),
                     _InfoCard(
                       children: <Widget>[
@@ -136,7 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ? '…'
                                 : formatBytes(_archiveBytes!),
                           ),
-                          const SizedBox(height: AppSpacing.sm),
+                          const SizedBox(height: AppSpacing.md),
                           _InfoRow(
                             label: AppStrings.savedScreenshots,
                             value: _savedCount == null ? '…' : '$_savedCount',
@@ -144,33 +160,107 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    const _InfoCard(
-                      children: <Widget>[
-                        _BodyText(AppStrings.privacySummary),
-                        SizedBox(height: AppSpacing.sm),
-                        _BodyText(AppStrings.privacyPermissions),
-                        SizedBox(height: AppSpacing.sm),
-                        _BodyText(AppStrings.privacyDeletion),
-                        SizedBox(height: AppSpacing.sm),
-                        _BodyText(AppStrings.privacyUninstall),
-                        SizedBox(height: AppSpacing.sm),
-                        _BodyText(AppStrings.privacyBackup),
-                        SizedBox(height: AppSpacing.sm),
-                        _BodyText(AppStrings.privacyNetwork),
-                      ],
-                    ),
                     const SizedBox(height: AppSpacing.xxl),
                     const AppSectionHeading(
-                      title: AppStrings.ocrInformation,
+                      title: AppStrings.storagePrivacy,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     const _InfoCard(
                       children: <Widget>[
-                        _BodyText(AppStrings.ocrInfo),
-                        SizedBox(height: AppSpacing.sm),
-                        _BodyText(AppStrings.offlineNote),
+                        _PrivacyLine(
+                          icon: Icons.lock_outline,
+                          text: AppStrings.privacySummary,
+                        ),
+                        SizedBox(height: AppSpacing.md),
+                        _PrivacyLine(
+                          icon: Icons.photo_library_outlined,
+                          text: AppStrings.privacyPermissions,
+                        ),
+                        SizedBox(height: AppSpacing.md),
+                        _PrivacyLine(
+                          icon: Icons.delete_outline,
+                          text: AppStrings.privacyDeletion,
+                        ),
+                        SizedBox(height: AppSpacing.md),
+                        _PrivacyLine(
+                          icon: Icons.smartphone_outlined,
+                          text: AppStrings.privacyUninstall,
+                        ),
+                        SizedBox(height: AppSpacing.md),
+                        _PrivacyLine(
+                          icon: Icons.backup_outlined,
+                          text: AppStrings.privacyBackup,
+                        ),
+                        SizedBox(height: AppSpacing.md),
+                        _PrivacyLine(
+                          icon: Icons.cloud_off_outlined,
+                          text: AppStrings.privacyNetwork,
+                        ),
                       ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: brand.intelligenceContainer,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.sm),
+                              ),
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.document_scanner_outlined,
+                                size: 20,
+                                color: brand.onIntelligenceContainer,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    AppStrings.ocrInformation,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  const _BodyText(AppStrings.ocrInfo),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Row(
+                                    children: <Widget>[
+                                      Icon(
+                                        Icons.offline_bolt_outlined,
+                                        size: 16,
+                                        color: brand.textSecondary,
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      Expanded(
+                                        child: Text(
+                                          AppStrings.offlineNote,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: brand.textSecondary,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     const AppSectionHeading(title: AppStrings.aboutApp),
@@ -180,7 +270,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Center(child: ResiboBaiWordmark(showTagline: true)),
                         SizedBox(height: AppSpacing.md),
                         _BodyText(AppStrings.aboutDescription),
-                        SizedBox(height: AppSpacing.sm),
+                        SizedBox(height: AppSpacing.md),
+                        Divider(height: 1),
+                        SizedBox(height: AppSpacing.md),
                         _InfoRow(
                           label: AppStrings.appName,
                           value: AppStrings.appVersion,
@@ -189,9 +281,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Card(
+                      clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         minTileHeight: AppSizes.minTouchTarget + 8,
-                        leading: const Icon(Icons.article_outlined),
+                        leading: Icon(
+                          Icons.article_outlined,
+                          color: scheme.onSurface,
+                        ),
                         title: const Text(AppStrings.licensesTitle),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _openLicenses,
@@ -220,7 +316,7 @@ class _InfoCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: children,
         ),
       ),
@@ -238,8 +334,9 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
     return Wrap(
-      spacing: AppSpacing.sm,
+      spacing: AppSpacing.md,
       runSpacing: AppSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
         Text(
           label,
@@ -248,6 +345,29 @@ class _InfoRow extends StatelessWidget {
           ).textTheme.bodyMedium?.copyWith(color: brand.textSecondary),
         ),
         Text(value, style: Theme.of(context).textTheme.titleMedium),
+      ],
+    );
+  }
+}
+
+class _PrivacyLine extends StatelessWidget {
+  const _PrivacyLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 18, color: brand.textSecondary),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: _BodyText(text)),
       ],
     );
   }
@@ -284,25 +404,18 @@ class _ThemeOption extends StatelessWidget {
       selected: selected,
       button: true,
       label: '$label theme',
-      child: Card(
-        color: selected ? scheme.primaryContainer : null,
-        child: ListTile(
-          minTileHeight: AppSizes.minTouchTarget + 8,
-          leading: Icon(
-            icon,
-            color: selected ? scheme.onPrimaryContainer : null,
-          ),
-          title: Text(
-            label,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: selected ? scheme.onPrimaryContainer : null,
-            ),
-          ),
-          trailing: selected
-              ? Icon(Icons.check_circle, color: scheme.onPrimaryContainer)
-              : Icon(Icons.circle_outlined, color: scheme.outline),
-          onTap: onTap,
-        ),
+      child: ListTile(
+        minTileHeight: 56,
+        selected: selected,
+        selectedTileColor: scheme.primaryContainer,
+        selectedColor: scheme.onPrimaryContainer,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusSm),
+        leading: Icon(icon),
+        title: Text(label),
+        trailing: selected
+            ? Icon(Icons.check_circle, color: scheme.onPrimaryContainer)
+            : Icon(Icons.circle_outlined, color: scheme.outline),
+        onTap: onTap,
       ),
     );
   }

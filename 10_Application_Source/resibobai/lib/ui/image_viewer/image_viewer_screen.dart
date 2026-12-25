@@ -2,10 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
-import '../core/widgets/app_widgets.dart';
+import '../../core/theme/app_dimens.dart';
 
-/// Full-image viewer with pinch zoom and pan.
+/// Full-image viewer with pinch zoom and pan on a neutral deep-space canvas.
 class ImageViewerScreen extends StatelessWidget {
   const ImageViewerScreen({
     super.key,
@@ -18,10 +19,11 @@ class ImageViewerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: brand.brandDeepSpace,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: brand.brandDeepSpace,
         foregroundColor: Colors.white,
         title: Text(
           title,
@@ -41,12 +43,34 @@ class ImageViewerScreen extends StatelessWidget {
               File(absolutePath),
               fit: BoxFit.contain,
               semanticLabel: 'Full image: $title',
-              errorBuilder: (context, error, stackTrace) => AppEmptyState(
-                icon: Icons.image_not_supported_outlined,
-                title: AppStrings.imageUnavailable,
-                action: AppSecondaryButton(
-                  label: AppStrings.backToLibrary,
-                  onPressed: () => Navigator.of(context).maybePop(),
+              errorBuilder: (context, error, stackTrace) => Padding(
+                padding: const EdgeInsets.all(AppSpacing.xxl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.image_not_supported_outlined,
+                      size: 48,
+                      color: Colors.white70,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      AppStrings.imageUnavailable,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white70),
+                      ),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: const Text(AppStrings.backToLibrary),
+                    ),
+                  ],
                 ),
               ),
             ),

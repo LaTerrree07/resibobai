@@ -15,9 +15,9 @@ import '../core/widgets/screenshot_thumbnail.dart';
 import '../image_viewer/image_viewer_screen.dart';
 import 'category_selector_sheet.dart';
 
-/// Screenshot details: actual image preview, category, import date, OCR
-/// status, selectable recognized text, copy, explicit share and single-item
-/// delete with confirmation.
+/// Screenshot details: image-first preview with a visible "View full image"
+/// affordance, category, import date, OCR status, selectable recognized text,
+/// labeled copy/share actions and single-item delete with confirmation.
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({
     super.key,
@@ -206,14 +206,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   onSelected: (String value) {
                     if (value == 'delete') _confirmDelete(_row!);
                   },
-                  itemBuilder: (context) => const <PopupMenuEntry<String>>[
+                  itemBuilder: (context) => <PopupMenuEntry<String>>[
                     PopupMenuItem<String>(
                       value: 'delete',
                       child: Row(
                         children: <Widget>[
-                          Icon(Icons.delete_outline),
-                          SizedBox(width: AppSpacing.sm),
-                          Text(AppStrings.delete),
+                          Icon(
+                            Icons.delete_outline,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          const Text(AppStrings.delete),
                         ],
                       ),
                     ),
@@ -240,13 +243,21 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Widget _details(BuildContext context, Screenshot row) {
     final AppBrandColors brand = AppBrandColors.of(context);
+    final double horizontal = AppSpacing.pageHorizontal(
+      MediaQuery.sizeOf(context).width,
+    );
     final String? absolutePath = _fileExists
         ? widget.dependencies.storage.absolutePathFor(row.imagePath)
         : null;
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.fromLTRB(
+        horizontal,
+        AppSpacing.lg,
+        horizontal,
+        AppSpacing.xxl,
+      ),
       children: [
-        if (absolutePath != null)
+        if (absolutePath != null) ...[
           Semantics(
             button: true,
             label: 'Open full image, ${row.originalFilename}',
@@ -258,7 +269,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 child: Container(
                   constraints: const BoxConstraints(
                     minHeight: 160,
-                    maxHeight: 360,
+                    maxHeight: 380,
                   ),
                   color: brand.brandDeepSpace,
                   child: Image.file(
@@ -290,15 +301,23 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ),
               ),
             ),
-          )
-        else
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => _openViewer(row),
+              icon: const Icon(Icons.zoom_out_map, size: 20),
+              label: const Text(AppStrings.viewFullImage),
+            ),
+          ),
+        ] else
           _MissingImageBox(
             onBack: () => Navigator.of(context).maybePop(),
           ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           row.originalFilename,
-          style: Theme.of(context).textTheme.headlineSmall,
+          style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.sm),
         OcrStatusLabel(status: row.ocrStatus),
@@ -338,11 +357,26 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Imported: ${_formatDate(row.importedAt)}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: brand.textSecondary,
-                  ),
+                Divider(color: brand.divider),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 16,
+                      color: brand.textSecondary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Imported: ${_formatDate(row.importedAt)}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: brand.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -357,15 +391,27 @@ class _DetailsScreenState extends State<DetailsScreen> {
               ? null
               : () => widget.dependencies.ocrQueue!.retry(row.id),
         ),
-        if (row.ocrText.trim().isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          AppSecondaryButton(
-            label: AppStrings.copyText,
-            icon: Icons.copy_outlined,
-            onPressed: () => _copyText(row),
+        if (row.ocrText.trim().isNotEmpty || absolutePath != null) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            children: [
+              if (row.ocrText.trim().isNotEmpty)
+                AppSecondaryButton(
+                  label: AppStrings.copyText,
+                  icon: Icons.copy_outlined,
+                  onPressed: () => _copyText(row),
+                ),
+              AppSecondaryButton(
+                label: AppStrings.share,
+                icon: Icons.share_outlined,
+                onPressed: () => _share(row),
+              ),
+            ],
           ),
         ],
-        const SizedBox(height: AppSpacing.xxl),
+        const SizedBox(height: AppSpacing.xl),
       ],
     );
   }
@@ -465,7 +511,7 @@ class _OcrSection extends StatelessWidget {
               ),
             ],
             if (row.ocrText.trim().isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.md),
               Text(
                 'Previously recognized text:',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -503,6 +549,7 @@ class _StatusCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, color: color ?? brand.textSecondary),
             const SizedBox(width: AppSpacing.sm),

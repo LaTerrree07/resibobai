@@ -10,7 +10,8 @@ import '../../data/repositories/screenshot_repository.dart';
 import '../core/widgets/app_widgets.dart';
 
 /// Import progress and summary screen. Starts the picker when opened; pops on
-/// cancellation; shows real saved/failed counts and actual OCR status counts.
+/// cancellation; shows calm real progress, real saved/failed counts and actual
+/// OCR status counts.
 class ImportProgressScreen extends StatefulWidget {
   const ImportProgressScreen({
     super.key,
@@ -68,38 +69,66 @@ class _ImportProgressScreenState extends State<ImportProgressScreen> {
   Widget _body(BuildContext context) {
     final ImportController controller = widget.controller;
     final AppBrandColors brand = AppBrandColors.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
 
     if (controller.importing) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Center(child: CircularProgressIndicator()),
-          const SizedBox(height: AppSpacing.xl),
-          Text(
-            'Saving screenshots…',
-            style: Theme.of(context).textTheme.headlineSmall,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Saved: ${controller.saved} · Failed: ${controller.failed}',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: brand.textSecondary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (controller.currentName != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              controller.currentName!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: brand.textSecondary,
+      return Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                ),
+                alignment: Alignment.center,
+                child: Image.asset(
+                  'assets/brand/smart-scan-primary.png',
+                  width: 56,
+                  height: 56,
+                  semanticLabel: '${AppStrings.appName} logo',
+                  filterQuality: FilterQuality.medium,
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ],
+              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  semanticsLabel: 'Importing',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'Importing screenshots…',
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Saved: ${controller.saved} · Failed: ${controller.failed}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: brand.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              if (controller.currentName != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  controller.currentName!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: brand.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ],
+          ),
+        ),
       );
     }
 
@@ -142,18 +171,29 @@ class _ImportProgressScreenState extends State<ImportProgressScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: AppSpacing.xl),
-          Icon(
-            summary.hasFailures ? Icons.error_outline : Icons.check_circle_outline,
-            size: 56,
-            color: summary.hasFailures ? brand.warning : brand.success,
+          const SizedBox(height: AppSpacing.lg),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(AppSpacing.xl),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              summary.hasFailures
+                  ? Icons.error_outline
+                  : Icons.check_circle_outline,
+              size: 32,
+              color: summary.hasFailures ? brand.warning : brand.success,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(
             summary.hasFailures
                 ? AppStrings.partialImport
                 : AppStrings.importSuccess,
-            style: Theme.of(context).textTheme.headlineSmall,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -209,6 +249,7 @@ class _FailedList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
     final List<ImportItemResult> failed = items
         .where((ImportItemResult r) => !r.succeeded)
         .toList();
@@ -228,7 +269,9 @@ class _FailedList extends StatelessWidget {
                   ),
                   Text(
                     _reason(r.failure),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: brand.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -246,18 +289,33 @@ class _OcrStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.document_scanner_outlined),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: brand.intelligenceContainer,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.document_scanner_outlined,
+                size: 20,
+                color: brand.onIntelligenceContainer,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     counts.processing > 0
                         ? AppStrings.ocrInProgress
                         : counts.pending > 0
@@ -267,14 +325,16 @@ class _OcrStatusCard extends StatelessWidget {
                         : AppStrings.ocrPending,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Recognized: ${counts.recognized} · No text: ${counts.noText} · '
-              'Waiting: ${counts.waiting} · Failed: ${counts.failed}',
-              style: Theme.of(context).textTheme.bodySmall,
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Recognized: ${counts.recognized} · No text: ${counts.noText} · '
+                    'Waiting: ${counts.waiting} · Failed: ${counts.failed}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: brand.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

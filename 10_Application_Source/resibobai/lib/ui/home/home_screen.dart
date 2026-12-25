@@ -4,6 +4,7 @@ import '../../app/home_view_model.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
+import '../../core/theme/app_typography.dart';
 import '../../data/models/screenshot.dart';
 import '../../data/models/settings_models.dart';
 import '../../data/services/archive_storage_service.dart';
@@ -12,8 +13,9 @@ import '../core/widgets/app_widgets.dart';
 import '../core/widgets/resibobai_wordmark.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 
-/// Home: brand header, search-first entry, import action, compact real OCR
-/// counts, recently added screenshots and category shortcuts with real counts.
+/// Home: compact brand header with Settings, hero headline, prominent search
+/// entry, primary import action, one unified real-data summary strip,
+/// recently added screenshots and category shortcuts with real counts.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -62,10 +64,15 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    AppStrings.homeHeadline,
-                    style: Theme.of(context).textTheme.displayLarge,
+                  const SizedBox(height: AppSpacing.xxl),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      AppStrings.homeHeadline,
+                      style: AppTypography.hero.copyWith(
+                        color: brand.textPrimary,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
@@ -77,12 +84,15 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xl),
                   AppSearchField(readOnly: true, onTap: onOpenSearch),
                   const SizedBox(height: AppSpacing.lg),
-                  AppPrimaryButton(
-                    label: AppStrings.importScreenshots,
-                    icon: Icons.add_photo_alternate_outlined,
-                    onPressed: onImport,
+                  SizedBox(
+                    width: double.infinity,
+                    child: AppPrimaryButton(
+                      label: AppStrings.importScreenshots,
+                      icon: Icons.add_photo_alternate_outlined,
+                      onPressed: onImport,
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.xl),
+                  const SizedBox(height: AppSpacing.xxl),
                   if (viewModel.loading && counts.total == 0)
                     const Padding(
                       padding: EdgeInsets.all(AppSpacing.xxl),
@@ -94,7 +104,7 @@ class HomeScreen extends StatelessWidget {
                     )
                   else if (counts.total == 0)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                       child: AppEmptyState(
                         icon: Icons.photo_library_outlined,
                         title: AppStrings.emptyLibrary,
@@ -102,7 +112,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     )
                   else ...[
-                    _OcrSummaryCard(counts: counts),
+                    _ArchiveSummaryStrip(counts: counts),
                     const SizedBox(height: AppSpacing.xxl),
                     AppSectionHeading(
                       title: AppStrings.recentSection,
@@ -136,8 +146,9 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _OcrSummaryCard extends StatelessWidget {
-  const _OcrSummaryCard({required this.counts});
+/// One unified summary strip with real archive and OCR counts.
+class _ArchiveSummaryStrip extends StatelessWidget {
+  const _ArchiveSummaryStrip({required this.counts});
 
   final OcrStatusCounts counts;
 
@@ -152,64 +163,78 @@ class _OcrSummaryCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.document_scanner_outlined, color: brand.textPrimary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: brand.intelligenceContainer,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.document_scanner_outlined,
+                size: 22,
+                color: brand.onIntelligenceContainer,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     '${counts.total} screenshots in your archive',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              summary,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: brand.textSecondary,
-              ),
-            ),
-            if (counts.processing > 0) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      AppStrings.ocrInProgress,
-                      style: Theme.of(context).textTheme.bodySmall,
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    summary,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: brand.textSecondary,
                     ),
                   ),
-                ],
-              ),
-            ],
-            if (counts.failed > 0) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Icon(Icons.error_outline, size: 16, color: brand.error),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      '${counts.failed} need review for text recognition',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: brand.error,
-                      ),
+                  if (counts.processing > 0) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            AppStrings.ocrInProgress,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
+                  if (counts.failed > 0) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.error_outline, size: 16, color: brand.error),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            '${counts.failed} need review for text recognition',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: brand.error),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -231,10 +256,14 @@ class _RecentGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
+    final double textScale = MediaQuery.textScalerOf(context).scale(1);
     return LayoutBuilder(
       builder: (context, constraints) {
         final double width = constraints.maxWidth;
-        final int columns = width >= 840 ? 4 : (width >= 560 ? 3 : 2);
+        final int columns = AppLayout.gridColumns(
+          width: width,
+          textScale: textScale,
+        );
         final double tileWidth =
             (width - AppSpacing.cardGap * (columns - 1)) / columns;
         return Wrap(
@@ -302,7 +331,8 @@ class _CategoryShortcuts extends StatelessWidget {
   }
 }
 
-/// Reusable screenshot tile used on Home and Library.
+/// Reusable screenshot tile used on Home and Library. The whole source image
+/// sits in a 1:1 neutral preview frame (contain, never a destructive crop).
 class ScreenshotTile extends StatelessWidget {
   const ScreenshotTile({
     super.key,
@@ -343,7 +373,7 @@ class ScreenshotTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: AppSpacing.sm),
                   Row(
                     children: [
                       Expanded(

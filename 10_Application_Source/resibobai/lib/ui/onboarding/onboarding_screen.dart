@@ -88,7 +88,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
+                horizontal: AppSpacing.xl,
                 vertical: AppSpacing.sm,
               ),
               child: Row(
@@ -111,7 +111,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.xxl),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                AppSpacing.lg,
+                AppSpacing.xxl,
+                AppSpacing.xxl,
+              ),
               child: Column(
                 children: [
                   Semantics(
@@ -123,6 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           final bool active = i == _index;
                           return AnimatedContainer(
                             duration: AppMotion.fast,
+                            curve: Curves.easeOut,
                             margin: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.xs,
                             ),
@@ -174,18 +180,36 @@ class _PageBody extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 168,
-            height: 168,
-            decoration: BoxDecoration(
-              color: brand.intelligenceContainer,
-              borderRadius: AppRadius.radiusLg,
-            ),
-            child: Icon(
-              page.icon,
-              size: 72,
-              color: brand.onIntelligenceContainer,
-            ),
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 168,
+                height: 168,
+                decoration: BoxDecoration(
+                  color: brand.intelligenceContainer,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  page.icon,
+                  size: 68,
+                  color: brand.onIntelligenceContainer,
+                ),
+              ),
+              Positioned(
+                right: -8,
+                bottom: -8,
+                child: Image.asset(
+                  'assets/brand/smart-scan-primary.png',
+                  width: 56,
+                  height: 56,
+                  semanticLabel: '${AppStrings.appName} logo',
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.xxxl),
           Text(

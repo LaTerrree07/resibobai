@@ -4,7 +4,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_dimens.dart';
 
-/// Shared search field with clear action, accessible label and focus outline.
+/// Shared search field: 56 dp minimum height, clear action, accessible label
+/// and focus outline.
 class AppSearchField extends StatelessWidget {
   const AppSearchField({
     super.key,
@@ -36,6 +37,7 @@ class AppSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
     return TextField(
       controller: controller,
       focusNode: focusNode,
@@ -46,10 +48,19 @@ class AppSearchField extends StatelessWidget {
       onTap: onTap,
       readOnly: readOnly,
       textInputAction: textInputAction,
-      style: Theme.of(context).textTheme.bodyLarge,
+      textAlignVertical: TextAlignVertical.center,
+      style: text.bodyLarge,
       decoration: InputDecoration(
+        constraints: const BoxConstraints(
+          minHeight: AppSizes.searchFieldMinHeight,
+        ),
         hintText: hintText,
-        prefixIcon: const Icon(Icons.search, size: AppSizes.icon),
+        hintStyle: text.bodyLarge?.copyWith(color: brand.textSecondary),
+        prefixIcon: Icon(
+          Icons.search,
+          size: AppSizes.icon,
+          color: brand.textSecondary,
+        ),
         suffixIcon: controller != null && controller!.text.isNotEmpty
             ? IconButton(
                 tooltip: 'Clear search',

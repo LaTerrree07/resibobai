@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/constants/app_colors.dart';
 import '../ui/home/home_screen.dart';
 import '../ui/import/import_progress_screen.dart';
 import '../ui/library/library_screen.dart';
@@ -28,6 +29,7 @@ class _AppShellState extends State<AppShell> {
   late final HomeViewModel _homeViewModel;
   late final LibraryViewModel _libraryViewModel;
   late final SearchViewModel _searchViewModel;
+  final ValueNotifier<int> _searchFocusRequest = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -52,10 +54,18 @@ class _AppShellState extends State<AppShell> {
     _homeViewModel.dispose();
     _libraryViewModel.dispose();
     _searchViewModel.dispose();
+    _searchFocusRequest.dispose();
     super.dispose();
   }
 
-  void _openSearch() => setState(() => _index = 2);
+  void _openSearch({bool focusField = false}) {
+    setState(() => _index = 2);
+    if (focusField) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocusRequest.value++;
+      });
+    }
+  }
 
   void _openLibrary() => setState(() => _index = 1);
 
@@ -96,6 +106,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final AppBrandColors brand = AppBrandColors.of(context);
     return Scaffold(
       body: IndexedStack(
         index: _index,
@@ -104,7 +115,7 @@ class _AppShellState extends State<AppShell> {
             viewModel: _homeViewModel,
             storage: widget.dependencies.storage,
             onOpenSettings: _openSettings,
-            onOpenSearch: _openSearch,
+            onOpenSearch: () => _openSearch(focusField: true),
             onImport: _openImport,
             onOpenLibrary: _openLibrary,
             onOpenCategory: _openCategory,
@@ -119,33 +130,39 @@ class _AppShellState extends State<AppShell> {
           SearchScreen(
             viewModel: _searchViewModel,
             storage: widget.dependencies.storage,
+            focusRequest: _searchFocusRequest,
             onOpenDetails: (s) => _openDetails(s.id),
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (int i) => setState(() => _index = i),
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-            tooltip: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.photo_library_outlined),
-            selectedIcon: Icon(Icons.photo_library),
-            label: 'Library',
-            tooltip: 'Library',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.search_outlined),
-            selectedIcon: Icon(Icons.search),
-            label: 'Search',
-            tooltip: 'Search',
-          ),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: brand.divider, width: 1)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (int i) => setState(() => _index = i),
+          destinations: const <NavigationDestination>[
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+              tooltip: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.photo_library_outlined),
+              selectedIcon: Icon(Icons.photo_library),
+              label: 'Library',
+              tooltip: 'Library',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.search_outlined),
+              selectedIcon: Icon(Icons.search),
+              label: 'Search',
+              tooltip: 'Search',
+            ),
+          ],
+        ),
       ),
     );
   }

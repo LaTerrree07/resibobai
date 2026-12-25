@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../../app/search_view_model.dart';
@@ -21,11 +22,16 @@ class SearchScreen extends StatefulWidget {
     required this.viewModel,
     required this.storage,
     required this.onOpenDetails,
+    this.focusRequest,
   });
 
   final SearchViewModel viewModel;
   final ArchiveStorageService storage;
   final ValueChanged<Screenshot> onOpenDetails;
+
+  /// Increments when the user enters Search from the Home search entry, so
+  /// the query field takes focus once. Tab revisits do not re-focus.
+  final ValueListenable<int>? focusRequest;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -33,19 +39,31 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   late final TextEditingController _controller;
+  late final FocusNode _focusNode;
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.viewModel.query);
+    _focusNode = FocusNode();
     widget.viewModel.addListener(_onViewModelChanged);
+    widget.focusRequest?.addListener(_onFocusRequested);
   }
 
   @override
   void dispose() {
     widget.viewModel.removeListener(_onViewModelChanged);
+    widget.focusRequest?.removeListener(_onFocusRequested);
+    _focusNode.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onFocusRequested() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
   }
 
   void _onViewModelChanged() {
@@ -63,15 +81,18 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final SearchViewModel viewModel = widget.viewModel;
     final AppBrandColors brand = AppBrandColors.of(context);
+    final double horizontal = AppSpacing.pageHorizontal(
+      MediaQuery.sizeOf(context).width,
+    );
     return SafeArea(
       bottom: false,
       child: CustomScrollView(
         slivers: <Widget>[
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenPaddingMin,
-              AppSpacing.sm,
-              AppSpacing.screenPaddingMin,
+            padding: EdgeInsets.fromLTRB(
+              horizontal,
+              AppSpacing.lg,
+              horizontal,
               0,
             ),
             sliver: SliverToBoxAdapter(
@@ -81,13 +102,14 @@ class _SearchScreenState extends State<SearchScreen> {
                   Semantics(
                     header: true,
                     child: Text(
-                      AppStrings.searchHint,
+                      AppStrings.searchTitle,
                       style: Theme.of(context).textTheme.headlineLarge,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AppSearchField(
                     controller: _controller,
+                    focusNode: _focusNode,
                     onChanged: viewModel.setQuery,
                     onClear: () {
                       _controller.clear();
@@ -170,13 +192,13 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
           ),
-          ..._bodySlivers(context),
+          ..._bodySlivers(context, horizontal),
         ],
       ),
     );
   }
 
-  List<Widget> _bodySlivers(BuildContext context) {
+  List<Widget> _bodySlivers(BuildContext context, double horizontal) {
     final SearchViewModel viewModel = widget.viewModel;
     if (!viewModel.hasQuery) {
       return const <Widget>[
@@ -185,6 +207,7 @@ class _SearchScreenState extends State<SearchScreen> {
           child: AppEmptyState(
             icon: Icons.search,
             title: AppStrings.searchEmpty,
+            message: AppStrings.searchExampleHint,
           ),
         ),
       ];
@@ -229,19 +252,19 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     return <Widget>[
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenPaddingMin,
+        padding: EdgeInsets.fromLTRB(
+          horizontal,
           0,
-          AppSpacing.screenPaddingMin,
+          horizontal,
           AppSpacing.xxl,
         ),
         sliver: SliverList.separated(
           itemCount: viewModel.results.length + (viewModel.hasMore ? 1 : 0),
-          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
           itemBuilder: (context, index) {
             if (index >= viewModel.results.length) {
               return Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
                 child: AppSecondaryButton(
                   label: viewModel.loadingMore ? 'Loading…' : 'Load more',
                   onPressed: viewModel.loadingMore ? null : viewModel.loadMore,
@@ -274,6 +297,12 @@ class _SearchResultCard extends StatelessWidget {
   final String normalizedQuery;
   final String absolutePath;
   final VoidCallback onTap;
+
+  String _formatDate(DateTime utc) {
+    final DateTime local = utc.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${local.year}-${two(local.month)}-${two(local.day)}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -312,26 +341,32 @@ class _SearchResultCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    if (snippet.text.isNotEmpty)
+                    if (snippet.text.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
                       Text.rich(
                         TextSpan(
                           style: baseStyle,
-                          children: _snippetSpans(
-                            snippet,
-                            brand,
-                          ),
+                          children: _snippetSpans(snippet, brand),
                         ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
+                    ],
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            screenshot.categoryName,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: brand.textSecondary),
-                          ),
+                        Text(
+                          screenshot.categoryName,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: brand.textSecondary),
+                        ),
+                        Text(
+                          _formatDate(screenshot.importedAt),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: brand.textSecondary),
                         ),
                         OcrStatusLabel(
                           compact: true,

@@ -31,6 +31,9 @@ class LibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
+    final double horizontal = AppSpacing.pageHorizontal(
+      MediaQuery.sizeOf(context).width,
+    );
     return SafeArea(
       bottom: false,
       child: ListenableBuilder(
@@ -40,42 +43,42 @@ class LibraryScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppPagePadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screenPaddingMin,
+                padding: EdgeInsets.fromLTRB(
+                  horizontal,
                   AppSpacing.lg,
-                  AppSpacing.screenPaddingMin,
+                  horizontal,
                   AppSpacing.sm,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  AppStrings.libraryTitle,
-                                  style: Theme.of(context).textTheme.headlineLarge,
-                                ),
-                              ),
-                              Text(
-                                '${viewModel.selectedCategoryId == null ? viewModel.allTotal : viewModel.total} screenshots',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: brand.textSecondary),
-                              ),
-                            ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              AppStrings.libraryTitle,
+                              style: Theme.of(context).textTheme.headlineLarge,
+                            ),
                           ),
-                        ),
-                        PopupMenuButton<LibrarySortOrder>(
-                          tooltip: AppStrings.sortBy,
-                          icon: const Icon(Icons.sort),
-                          initialValue: viewModel.sortOrder,
-                          onSelected: viewModel.setSortOrder,
-                          itemBuilder: (context) => <PopupMenuEntry<LibrarySortOrder>>[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            '${viewModel.selectedCategoryId == null ? viewModel.allTotal : viewModel.total} screenshots',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: brand.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<LibrarySortOrder>(
+                      tooltip: AppStrings.sortBy,
+                      icon: const Icon(Icons.sort),
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      initialValue: viewModel.sortOrder,
+                      onSelected: viewModel.setSortOrder,
+                      itemBuilder: (context) =>
+                          <PopupMenuEntry<LibrarySortOrder>>[
                             CheckedPopupMenuItem<LibrarySortOrder>(
                               value: LibrarySortOrder.newestFirst,
                               checked:
@@ -91,32 +94,30 @@ class LibraryScreen extends StatelessWidget {
                               child: const Text(AppStrings.sortOldest),
                             ),
                           ],
-                        ),
-                        IconButton(
-                          tooltip: viewModel.viewMode == LibraryViewMode.grid
-                              ? AppStrings.listView
-                              : AppStrings.gridView,
-                          onPressed: viewModel.toggleViewMode,
-                          icon: Icon(
-                            viewModel.viewMode == LibraryViewMode.grid
-                                ? Icons.view_list_outlined
-                                : Icons.grid_view_outlined,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: AppStrings.importScreenshots,
-                          onPressed: onImport,
-                          icon: const Icon(Icons.add_photo_alternate_outlined),
-                        ),
-                      ],
+                    ),
+                    IconButton(
+                      tooltip: viewModel.viewMode == LibraryViewMode.grid
+                          ? AppStrings.listView
+                          : AppStrings.gridView,
+                      onPressed: viewModel.toggleViewMode,
+                      icon: Icon(
+                        viewModel.viewMode == LibraryViewMode.grid
+                            ? Icons.view_list_outlined
+                            : Icons.grid_view_outlined,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: AppStrings.importScreenshots,
+                      onPressed: onImport,
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
                     ),
                   ],
                 ),
               ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenPaddingMin,
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontal,
                   vertical: AppSpacing.xs,
                 ),
                 child: Row(
@@ -194,16 +195,16 @@ class LibraryScreen extends StatelessWidget {
     }
 
     final bool grid = viewModel.viewMode == LibraryViewMode.grid;
+    final double textScale = MediaQuery.textScalerOf(context).scale(1);
     return LayoutBuilder(
       builder: (context, constraints) {
         final double width = constraints.maxWidth;
-        final double horizontal = width >= 600
-            ? AppSpacing.xxl
-            : AppSpacing.screenPaddingMin;
+        final double horizontal = AppSpacing.pageHorizontal(width);
         final double available = width - horizontal * 2;
-        final int columns = width >= 900
-            ? 4
-            : (width >= 600 ? 3 : 2);
+        final int columns = AppLayout.gridColumns(
+          width: available,
+          textScale: textScale,
+        );
         final double tileWidth =
             (available - AppSpacing.cardGap * (columns - 1)) / columns;
         return SingleChildScrollView(
@@ -297,8 +298,8 @@ class _ListTile extends StatelessWidget {
             children: [
               ScreenshotThumbnail(
                 absolutePath: absolutePath,
-                width: 72,
-                height: 72,
+                width: 80,
+                height: 80,
                 cacheWidth: 160,
               ),
               const SizedBox(width: AppSpacing.md),
@@ -315,6 +316,8 @@ class _ListTile extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       screenshot.categoryName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: brand.textSecondary,
                       ),

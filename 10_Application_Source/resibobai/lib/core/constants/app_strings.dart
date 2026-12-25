@@ -13,8 +13,11 @@ abstract final class AppStrings {
   static const String viewAll = 'View all';
 
   // Search.
+  static const String searchTitle = 'Search';
   static const String searchHint = 'Search your screenshots';
   static const String searchEmpty = 'Search for words inside your screenshots.';
+  static const String searchExampleHint =
+      'Try a word like "receipt" or "meeting".';
   static const String noResultsHeadline = 'No matching screenshots found.';
   static const String noResultsHint = 'Try another keyword or clear your filters.';
   static const String searchPendingNote =
@@ -63,6 +66,7 @@ abstract final class AppStrings {
 
   // Details.
   static const String detailsTitle = 'Screenshot details';
+  static const String viewFullImage = 'View full image';
   static const String imageUnavailable = 'Image unavailable.';
   static const String backToLibrary = 'Back to library';
   static const String recognizedText = 'Recognized text';
@@ -77,11 +81,12 @@ abstract final class AppStrings {
 
   // Settings.
   static const String settings = 'Settings';
-  static const String theme = 'Theme';
+  static const String theme = 'Appearance';
+  static const String archiveSection = 'Archive';
   static const String themeLight = 'Light';
   static const String themeDark = 'Dark';
   static const String themeSystem = 'System';
-  static const String storagePrivacy = 'Storage and privacy';
+  static const String storagePrivacy = 'Privacy and intelligence';
   static const String ocrInformation = 'Text recognition';
   static const String about = 'About';
   static const String licenses = 'Open source licenses';
@@ -90,7 +95,7 @@ abstract final class AppStrings {
   static const String onboarding1Title = 'A home for your screenshots.';
   static const String onboarding1Body =
       'Organize your screenshots without endless gallery scrolling.';
-  static const String onboarding2Title = 'Find what matters.';
+  static const String onboarding2Title = 'Find it by text.';
   static const String onboarding2Body =
       'Search for words inside screenshots using on-device text recognition.';
   static const String onboarding3Title = 'Your data stays yours.';

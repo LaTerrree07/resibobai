@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 
-/// Primary action button with a minimum 48 dp touch target. Disables itself
+/// Primary action button with a 52 dp minimum height, 48 dp touch target and
+/// no fixed maximum height so labels grow with enlarged text. Disables itself
 /// while [busy] to prevent repeated submissions.
 class AppPrimaryButton extends StatelessWidget {
   const AppPrimaryButton({
@@ -21,16 +22,20 @@ class AppPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final VoidCallback? effective = busy ? null : onPressed;
     final Widget child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (busy) ...[
-          const SizedBox(
+          SizedBox(
             width: 18,
             height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: scheme.onPrimary,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
         ] else if (icon != null) ...[
@@ -38,14 +43,13 @@ class AppPrimaryButton extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
         ],
         Flexible(
-          child: Text(label, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
+          child: Text(label, textAlign: TextAlign.center),
         ),
       ],
     );
     return ConstrainedBox(
       constraints: const BoxConstraints(
-        minHeight: AppSizes.buttonMinHeight,
-        maxHeight: AppSizes.buttonMaxHeight,
+        minHeight: AppSizes.primaryButtonMinHeight,
       ),
       child: FilledButton(
         onPressed: effective,
@@ -56,7 +60,8 @@ class AppPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Secondary outlined action with the same sizing as [AppPrimaryButton].
+/// Secondary outlined action with a 48 dp minimum height that expands with
+/// enlarged text.
 class AppSecondaryButton extends StatelessWidget {
   const AppSecondaryButton({
     super.key,
@@ -74,7 +79,6 @@ class AppSecondaryButton extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(
         minHeight: AppSizes.buttonMinHeight,
-        maxHeight: AppSizes.buttonMaxHeight,
       ),
       child: OutlinedButton(
         onPressed: onPressed,
@@ -87,7 +91,7 @@ class AppSecondaryButton extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
             ],
             Flexible(
-              child: Text(label, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
+              child: Text(label, textAlign: TextAlign.center),
             ),
           ],
         ),
@@ -121,7 +125,8 @@ class AppSectionHeading extends StatelessWidget {
   }
 }
 
-/// Accessible empty-state block: icon, headline, optional body, optional action.
+/// Accessible empty-state block: tonal icon container, headline, optional
+/// body and optional action.
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     super.key,
@@ -139,6 +144,7 @@ class AppEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -147,7 +153,20 @@ class AppEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 48, color: brand.textSecondary),
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppSpacing.xl),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  icon,
+                  size: 30,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
               Text(
                 title,
@@ -176,8 +195,8 @@ class AppEmptyState extends StatelessWidget {
   }
 }
 
-/// Screen content wrapper with approved 16–24 dp margins and a readable
-/// maximum width on larger screens.
+/// Screen content wrapper with Signature UI v2 horizontal margins (20 dp
+/// standard phones, 16 dp narrow, 24 dp wide) and a readable maximum width.
 class AppPagePadding extends StatelessWidget {
   const AppPagePadding({super.key, required this.child, this.padding});
 
@@ -187,9 +206,7 @@ class AppPagePadding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double width = MediaQuery.sizeOf(context).width;
-    final double horizontal = width >= 600
-        ? AppSpacing.xxl
-        : AppSpacing.screenPaddingMin;
+    final double horizontal = AppSpacing.pageHorizontal(width);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),

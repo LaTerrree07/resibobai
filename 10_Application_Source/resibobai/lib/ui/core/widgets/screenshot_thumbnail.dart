@@ -7,7 +7,9 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_dimens.dart';
 import 'package:resibobai/data/models/app_enums.dart';
 
-/// Bounded thumbnail for an archive image with a missing-file fallback.
+/// Bounded thumbnail for an archive image. The whole source image is kept in
+/// a consistent preview frame (contain, never a destructive crop) with a
+/// missing-file fallback.
 class ScreenshotThumbnail extends StatelessWidget {
   const ScreenshotThumbnail({
     super.key,
@@ -35,7 +37,7 @@ class ScreenshotThumbnail extends StatelessWidget {
         color: brand.brandDeepSpace,
         child: Image.file(
           File(absolutePath),
-          fit: BoxFit.cover,
+          fit: BoxFit.contain,
           cacheWidth: cacheWidth,
           filterQuality: FilterQuality.low,
           errorBuilder: (context, error, stackTrace) => _MissingImage(
