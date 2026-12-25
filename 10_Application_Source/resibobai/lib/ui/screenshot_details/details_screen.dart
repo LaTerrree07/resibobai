@@ -9,11 +9,13 @@ import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/utils/name_rules.dart';
 import '../../data/models/app_enums.dart';
+import '../../data/models/folder_models.dart';
 import '../../data/models/screenshot.dart';
 import '../../data/models/tag.dart';
 import '../../data/repositories/screenshot_repository.dart';
 import '../../data/services/deletion_service.dart';
 import '../core/widgets/app_widgets.dart';
+import '../core/widgets/folder_picker_sheet.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 import '../image_viewer/image_viewer_screen.dart';
 import 'category_selector_sheet.dart';
@@ -39,6 +41,7 @@ class DetailsScreen extends StatefulWidget {
 class _DetailsScreenState extends State<DetailsScreen> {
   Screenshot? _row;
   List<Tag> _tags = const <Tag>[];
+  List<Folder> _folderPath = const <Folder>[];
   bool _loading = true;
   bool _fileExists = false;
 
@@ -61,6 +64,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         widget.screenshotId,
       );
       List<Tag> tags = const <Tag>[];
+      List<Folder> folderPath = const <Folder>[];
       if (row != null) {
         try {
           tags = await widget.dependencies.screenshots.tagsForScreenshot(
@@ -68,6 +72,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
           );
         } catch (_) {
           tags = const <Tag>[];
+        }
+        if (row.folderId != null) {
+          try {
+            folderPath = await widget.dependencies.screenshots.folderPath(
+              row.folderId!,
+            );
+          } catch (_) {
+            folderPath = const <Folder>[];
+          }
         }
       }
       bool exists = false;
@@ -82,6 +95,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       setState(() {
         _row = row;
         _tags = tags;
+        _folderPath = folderPath;
         _fileExists = exists;
         _loading = false;
       });
@@ -90,8 +104,53 @@ class _DetailsScreenState extends State<DetailsScreen> {
       setState(() {
         _loading = false;
         _row = null;
+        _folderPath = const <Folder>[];
         _fileExists = false;
       });
+    }
+  }
+
+  Future<void> _moveToFolder(Screenshot row) async {
+    final FolderPickerSelection? selection = await showFolderPicker(
+      context,
+      repository: widget.dependencies.screenshots,
+      title: AppStrings.moveToFolder,
+      rootLabel: AppStrings.unfiled,
+      confirmLabel: AppStrings.moveHere,
+      initialFolderId: row.folderId,
+    );
+    if (selection == null || !mounted) return;
+    if (selection.folderId == row.folderId) return;
+    try {
+      await widget.dependencies.screenshots.moveScreenshotToFolder(
+        row.id,
+        selection.folderId,
+        updatedAt: DateTime.now().toUtc(),
+      );
+      if (!mounted) return;
+      _showSnack(
+        selection.folderId == null
+            ? AppStrings.folderRemoved
+            : AppStrings.folderMovedTo,
+      );
+      await _reload();
+    } catch (_) {
+      if (mounted) _showSnack(AppStrings.folderUpdateFailed);
+    }
+  }
+
+  Future<void> _removeFromFolder(Screenshot row) async {
+    if (row.folderId == null) return;
+    try {
+      await widget.dependencies.screenshots.removeScreenshotFromFolder(
+        row.id,
+        updatedAt: DateTime.now().toUtc(),
+      );
+      if (!mounted) return;
+      _showSnack(AppStrings.folderRemoved);
+      await _reload();
+    } catch (_) {
+      if (mounted) _showSnack(AppStrings.folderUpdateFailed);
     }
   }
 
@@ -589,6 +648,39 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ],
           ),
         ],
+        const SizedBox(height: AppSpacing.xl),
+        const AppSectionHeading(title: AppStrings.folder),
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.cardPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  row.folderId == null
+                      ? AppStrings.unfiled
+                      : _folderPath.map((Folder f) => f.name).join(' > '),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppSecondaryButton(
+                  label: AppStrings.moveToFolder,
+                  icon: Icons.drive_file_move_outlined,
+                  onPressed: () => _moveToFolder(row),
+                ),
+                if (row.folderId != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppSecondaryButton(
+                    label: AppStrings.removeFromFolder,
+                    icon: Icons.folder_off_outlined,
+                    onPressed: () => _removeFromFolder(row),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: AppSpacing.xl),
       ],
     );

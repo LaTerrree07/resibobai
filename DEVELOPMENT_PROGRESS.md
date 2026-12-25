@@ -260,3 +260,9 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Added dev-only `sqflite_common_ffi` for real host SQLite migration/integrity tests (not an app dependency).
 - Checks: `flutter analyze` clean; `flutter test` 211 passed (9 new in `test/m21b_test.dart`, including actual SQLite fresh v10 creation and v9→v10 upgrade with `PRAGMA foreign_key_check`); `flutter build apk --debug` exit 0. Native Android SQLite and UI checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M21B_TEST_REPORT.md`.
+
+## 2026-12-25 — M21-C nested folder management interface
+
+- Added FolderBrowserViewModel, FoldersView and reusable nested FolderPickerSheet; Library now has an “All screenshots” / “Folders” view toggle with folder cards, direct and recursive counts, Unfiled, breadcrumbs, New folder/New subfolder, overflow actions (New subfolder, Rename, Move, Delete), move and delete conflict dialogs with destination explanation, empty states, Android back handling and direct screenshot grid paging. Added Details Folder section with path, Move to folder and Remove from folder; reused CategoryNameDialog with folder-specific duplicate/save-failure messages. Existing Library sort/view controls stay in All view only; Home/Library/Search bottom navigation unchanged.
+- Checks: `flutter analyze` clean; `flutter test` 217 passed (6 new in `test/m21c_test.dart`; `test/m15b_test.dart` and `test/m17_test.dart` adjusted for the new Details/Library layout); `flutter build apk --debug` exit 0 (213,335,784 bytes). Device UI and native Android SQLite checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M21C_TEST_REPORT.md`.

@@ -292,6 +292,8 @@ void main() {
       for (int i = 1; i <= 3; i++) {
         expect((await repo.getById(i))!.isFavorite, isTrue);
       }
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
 
       // Batch category change.
       await tester.longPress(find.text('shot_1.png'));

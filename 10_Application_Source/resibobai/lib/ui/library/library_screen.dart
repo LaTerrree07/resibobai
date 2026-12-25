@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/folder_browser_view_model.dart';
 import '../../app/library_view_model.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
@@ -14,6 +15,7 @@ import '../core/widgets/screenshot_thumbnail.dart';
 import '../core/widgets/date_filter_chip.dart';
 import '../core/widgets/tag_filter_chip.dart';
 import '../home/home_screen.dart' show ScreenshotTile;
+import 'folders_view.dart';
 
 /// Library: real ready records, category/favorite/tag filters, date sorting,
 /// grid/list toggle, paging, multi-select with safe batch actions and
@@ -40,6 +42,8 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   bool _busy = false;
+  bool _foldersView = false;
+  late final FolderBrowserViewModel _foldersViewModel;
 
   LibraryViewModel get viewModel => widget.viewModel;
 
@@ -47,12 +51,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void initState() {
     super.initState();
     viewModel.addListener(_onViewModelChanged);
+    _foldersViewModel = FolderBrowserViewModel(repository: viewModel.repository);
   }
 
   @override
   void dispose() {
     viewModel.removeListener(_onViewModelChanged);
+    _foldersViewModel.dispose();
     super.dispose();
+  }
+
+  void _switchView(bool folders) {
+    if (_foldersView == folders) return;
+    if (folders && viewModel.selectionMode) viewModel.exitSelection();
+    setState(() => _foldersView = folders);
   }
 
   void _onViewModelChanged() {
@@ -275,15 +287,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
       MediaQuery.sizeOf(context).width,
     );
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: Listenable.merge(<Listenable>[viewModel, _foldersViewModel]),
       builder: (context, _) {
         final bool selection = viewModel.selectionMode;
         final bool canAct = !_busy && viewModel.selectedCount > 0;
+        final bool folderBack = _foldersView && _foldersViewModel.canGoBack;
         return PopScope(
-          canPop: !selection,
+          canPop: !selection && !folderBack,
           onPopInvokedWithResult: (bool didPop, Object? result) {
-            if (!didPop && viewModel.selectionMode) {
+            if (didPop) return;
+            if (viewModel.selectionMode) {
               viewModel.exitSelection();
+            } else if (folderBack) {
+              _foldersViewModel.goUp();
             }
           },
           child: SafeArea(
@@ -404,48 +420,52 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
-                              '${viewModel.hasActiveFilters ? viewModel.total : viewModel.allTotal} screenshots',
+                              _foldersView
+                                  ? '${_foldersViewModel.allFolderCount} ${_foldersViewModel.allFolderCount == 1 ? 'folder' : 'folders'}'
+                                  : '${viewModel.hasActiveFilters ? viewModel.total : viewModel.allTotal} screenshots',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: brand.textSecondary),
                             ),
                           ],
                         ),
                       ),
-                      PopupMenuButton<LibrarySortOrder>(
-                        tooltip: AppStrings.sortBy,
-                        icon: const Icon(Icons.sort),
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        initialValue: viewModel.sortOrder,
-                        onSelected: viewModel.setSortOrder,
-                        itemBuilder: (context) =>
-                            <PopupMenuEntry<LibrarySortOrder>>[
-                              CheckedPopupMenuItem<LibrarySortOrder>(
-                                value: LibrarySortOrder.newestFirst,
-                                checked:
-                                    viewModel.sortOrder ==
-                                    LibrarySortOrder.newestFirst,
-                                child: const Text(AppStrings.sortNewest),
-                              ),
-                              CheckedPopupMenuItem<LibrarySortOrder>(
-                                value: LibrarySortOrder.oldestFirst,
-                                checked:
-                                    viewModel.sortOrder ==
-                                    LibrarySortOrder.oldestFirst,
-                                child: const Text(AppStrings.sortOldest),
-                              ),
-                            ],
-                      ),
-                      IconButton(
-                        tooltip: viewModel.viewMode == LibraryViewMode.grid
-                            ? AppStrings.listView
-                            : AppStrings.gridView,
-                        onPressed: viewModel.toggleViewMode,
-                        icon: Icon(
-                          viewModel.viewMode == LibraryViewMode.grid
-                              ? Icons.view_list_outlined
-                              : Icons.grid_view_outlined,
+                      if (!_foldersView)
+                        PopupMenuButton<LibrarySortOrder>(
+                          tooltip: AppStrings.sortBy,
+                          icon: const Icon(Icons.sort),
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          initialValue: viewModel.sortOrder,
+                          onSelected: viewModel.setSortOrder,
+                          itemBuilder: (context) =>
+                              <PopupMenuEntry<LibrarySortOrder>>[
+                                CheckedPopupMenuItem<LibrarySortOrder>(
+                                  value: LibrarySortOrder.newestFirst,
+                                  checked:
+                                      viewModel.sortOrder ==
+                                      LibrarySortOrder.newestFirst,
+                                  child: const Text(AppStrings.sortNewest),
+                                ),
+                                CheckedPopupMenuItem<LibrarySortOrder>(
+                                  value: LibrarySortOrder.oldestFirst,
+                                  checked:
+                                      viewModel.sortOrder ==
+                                      LibrarySortOrder.oldestFirst,
+                                  child: const Text(AppStrings.sortOldest),
+                                ),
+                              ],
                         ),
-                      ),
+                      if (!_foldersView)
+                        IconButton(
+                          tooltip: viewModel.viewMode == LibraryViewMode.grid
+                              ? AppStrings.listView
+                              : AppStrings.gridView,
+                          onPressed: viewModel.toggleViewMode,
+                          icon: Icon(
+                            viewModel.viewMode == LibraryViewMode.grid
+                                ? Icons.view_list_outlined
+                                : Icons.grid_view_outlined,
+                          ),
+                        ),
                       IconButton(
                         tooltip: AppStrings.importScreenshots,
                         onPressed: widget.onImport,
@@ -454,7 +474,35 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ],
                   ),
                 ),
-              SingleChildScrollView(
+              if (!selection)
+                AppPagePadding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontal,
+                    0,
+                    horizontal,
+                    AppSpacing.xs,
+                  ),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: <Widget>[
+                        ChoiceChip(
+                          label: const Text(AppStrings.libraryViewAll),
+                          selected: !_foldersView,
+                          onSelected: (_) => _switchView(false),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        ChoiceChip(
+                          label: const Text(AppStrings.libraryViewFolders),
+                          selected: _foldersView,
+                          onSelected: (_) => _switchView(true),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (!_foldersView) ...[
+                SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(
                   horizontal: horizontal,
@@ -522,6 +570,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
                 const SizedBox(height: AppSpacing.sm),
                 Expanded(child: _content(context)),
+              ] else
+                Expanded(
+                  child: FoldersView(
+                    viewModel: _foldersViewModel,
+                    storage: widget.storage,
+                    onOpenDetails: widget.onOpenDetails,
+                  ),
+                ),
               ],
             ),
           ),

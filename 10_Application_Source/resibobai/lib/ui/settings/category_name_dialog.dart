@@ -15,6 +15,8 @@ class CategoryNameDialog extends StatefulWidget {
     this.labelText = AppStrings.categoryNameLabel,
     this.validator = validateCategoryName,
     this.maxLength = categoryNameMaxLength,
+    this.duplicateMessage = AppStrings.categoryNameDuplicate,
+    this.saveFailedMessage = AppStrings.categorySaveFailed,
   });
 
   final String title;
@@ -24,6 +26,8 @@ class CategoryNameDialog extends StatefulWidget {
   final String labelText;
   final String? Function(String input) validator;
   final int maxLength;
+  final String duplicateMessage;
+  final String saveFailedMessage;
 
   @override
   State<CategoryNameDialog> createState() => _CategoryNameDialogState();
@@ -58,11 +62,14 @@ class _CategoryNameDialogState extends State<CategoryNameDialog> {
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
+      final bool duplicate =
+          error is StateError &&
+          (error.message == 'Duplicate category name' ||
+              error.message == 'Duplicate folder name' ||
+              error.message == 'Duplicate tag name');
       setState(() {
         _busy = false;
-        _error = error is StateError && error.message == 'Duplicate category name'
-            ? AppStrings.categoryNameDuplicate
-            : AppStrings.categorySaveFailed;
+        _error = duplicate ? widget.duplicateMessage : widget.saveFailedMessage;
       });
     }
   }

@@ -173,6 +173,12 @@ void main() {
       expect((await repo.getById(1))!.personalNote, 'Line one\nLine two');
       expect(find.text(AppStrings.noteSaved), findsOneWidget);
       expect(find.text('Line one\nLine two'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Extracted OCR text'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Extracted OCR text'), findsOneWidget);
 
       // Remove with confirmation.
@@ -193,6 +199,12 @@ void main() {
       await tester.pumpAndSettle();
       expect((await repo.getById(1))!.personalNote, '');
       expect(find.text(AppStrings.noPersonalNote), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Extracted OCR text'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Extracted OCR text'), findsOneWidget);
     });
   });

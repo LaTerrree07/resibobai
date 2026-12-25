@@ -154,6 +154,111 @@ abstract final class AppStrings {
   static const String duplicateSkippedReason =
       'This image is already in your archive and was skipped.';
 
+  // Folders.
+  static const String libraryViewAll = 'All screenshots';
+  static const String libraryViewFolders = 'Folders';
+  static const String folders = 'Folders';
+  static const String folder = 'Folder';
+  static const String unfiled = 'Unfiled';
+  static const String newFolder = 'New folder';
+  static const String newSubfolder = 'New subfolder';
+  static const String renameFolder = 'Rename folder';
+  static const String moveFolder = 'Move folder';
+  static const String deleteFolder = 'Delete folder';
+  static const String folderNameLabel = 'Folder name';
+  static const String folderNameDuplicate =
+      'A folder with this name already exists here.';
+  static const String folderSaved = 'Folder saved.';
+  static const String folderCreated = 'Folder created.';
+  static const String folderSaveFailed =
+      'Could not save the folder. Try again.';
+  static const String folderDeleted = 'Folder deleted.';
+  static const String folderDeleteFailed =
+      'Could not delete this folder. Try again.';
+  static const String folderMoved = 'Folder moved.';
+  static const String folderMoveFailed =
+      'Could not move this folder. Try again.';
+  static const String folderDepthLimit =
+      'Folders can be nested up to five levels.';
+  static const String folderDeleteTitle = 'Delete this folder?';
+  static const String folderConflictTitle = 'Folder name conflict';
+  static const String folderDeleteConflictTitle = 'Folder name conflict';
+  static const String folderDeleteConflictClose = 'Close';
+  static const String folderEmptyRoot = 'No folders yet.';
+  static const String folderEmptyRootHint =
+      'Create a folder to organize screenshots without moving files.';
+  static const String folderEmpty = 'This folder is empty.';
+  static const String folderEmptyHint =
+      'Create a subfolder here, or move screenshots into this folder.';
+  static const String folderNoScreenshots =
+      'No screenshots are directly in this folder.';
+  static const String unfiledEmpty = 'No unfiled screenshots.';
+  static const String unfiledEmptyHint = 'Every screenshot is inside a folder.';
+  static const String folderActions = 'Folder actions';
+  static const String moveToFolder = 'Move to folder';
+  static const String moveHere = 'Move here';
+  static const String topLevel = 'Top level';
+  static const String destination = 'Destination';
+  static const String noSubfolders = 'No subfolders here.';
+  static const String removeFromFolder = 'Remove from folder';
+  static const String folderMovedTo = 'Moved to folder.';
+  static const String folderRemoved = 'Removed from folder.';
+  static const String folderUpdateFailed =
+      'Could not update the folder. Try again.';
+  static const String folderPickerNewFolder = 'New folder here';
+  static const String subfoldersSection = 'Subfolders';
+  static const String folderScreenshotsSection = 'Screenshots in this folder';
+  static const String unfiledScreenshotsSection = 'Unfiled screenshots';
+  static const String backToFolders = 'Back to folders';
+
+  static String unfiledCountLabel(int count) => count == 1
+      ? '1 unfiled screenshot'
+      : '$count unfiled screenshots';
+
+  static String folderActionsFor(String name) => 'Folder actions for $name';
+
+  static String folderDirectSummary(int screenshots, int subfolders) =>
+      '${screenshots == 1 ? '1 screenshot here' : '$screenshots screenshots here'}'
+      ' · ${subfolders == 1 ? '1 subfolder' : '$subfolders subfolders'}';
+
+  static String folderRecursiveSummary(int screenshots, int subfolders) =>
+      'Including subfolders: '
+      '${screenshots == 1 ? '1 screenshot' : '$screenshots screenshots'}'
+      ' · ${subfolders == 1 ? '1 subfolder' : '$subfolders subfolders'}';
+
+  static String folderDeleteMessage({
+    required int screenshots,
+    required int subfolders,
+    required String? parentName,
+  }) {
+    final String shots = screenshots == 1
+        ? '1 screenshot'
+        : '$screenshots screenshots';
+    final String folders = subfolders == 1
+        ? '1 subfolder'
+        : '$subfolders subfolders';
+    final String shotDestination = parentName == null
+        ? 'Unfiled'
+        : 'the parent folder "$parentName"';
+    final String folderDestination = parentName == null
+        ? 'the top level'
+        : 'the parent folder "$parentName"';
+    final String shotVerb = screenshots == 1 ? 'moves' : 'move';
+    final String folderVerb = subfolders == 1 ? 'moves' : 'move';
+    return 'This deletes only the folder. $shots $shotVerb to $shotDestination. '
+        '$folders $folderVerb to $folderDestination. Deeper subfolders, '
+        'screenshots and their files are kept.';
+  }
+
+  static String folderDeleteConflictMessage(List<String> names) =>
+      'These subfolders would have the same name as an existing folder at '
+      'the destination: ${names.join(', ')}. Rename or move the conflicting '
+      'folder first. Nothing was changed.';
+
+  static String folderMoveConflictMessage(List<String> names) =>
+      'A folder with this name already exists at the destination: '
+      '${names.join(', ')}. Rename one of the folders first. Nothing was changed.';
+
   static String selectedCount(int count) => '$count selected';
 
   static String deleteSelectedMessage(int count) => count == 1
