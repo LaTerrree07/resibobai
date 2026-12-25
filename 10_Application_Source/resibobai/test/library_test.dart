@@ -301,8 +301,14 @@ void main() {
       await tester.tap(find.text('first.png'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.detailsTitle), findsOneWidget);
-      expect(find.text('Hello notes'), findsOneWidget);
       expect(find.text('Notes'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Hello notes'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Hello notes'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('2 screenshots'), findsOneWidget);
@@ -367,6 +373,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(AppStrings.noReadableTextHint),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text(AppStrings.noReadableTextHint), findsOneWidget);
 
       repo.addForTest(
@@ -385,6 +397,12 @@ void main() {
             screenshotId: 3,
           ),
         ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(AppStrings.ocrError),
+        200,
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.ocrError), findsOneWidget);

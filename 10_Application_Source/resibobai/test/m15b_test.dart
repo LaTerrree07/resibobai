@@ -146,7 +146,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Extracted OCR text'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text(AppStrings.addNote),
         200,
@@ -156,6 +155,8 @@ void main() {
       expect(find.text(AppStrings.noPersonalNote), findsOneWidget);
 
       // Cancel keeps the note empty.
+      await tester.ensureVisible(find.text(AppStrings.addNote));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(AppStrings.addNote));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Draft note');
@@ -175,7 +176,7 @@ void main() {
       expect(find.text('Line one\nLine two'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Extracted OCR text'),
-        -200,
+        200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
@@ -201,7 +202,7 @@ void main() {
       expect(find.text(AppStrings.noPersonalNote), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Extracted OCR text'),
-        -200,
+        200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();

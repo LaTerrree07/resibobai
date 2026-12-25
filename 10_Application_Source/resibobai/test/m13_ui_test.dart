@@ -295,7 +295,7 @@ void main() {
       expect(find.text(AppStrings.viewFullImage), findsOneWidget);
       expect(find.byTooltip(AppStrings.share), findsOneWidget);
       for (int i = 0;
-          i < 10 && find.text(AppStrings.copyText).evaluate().isEmpty;
+          i < 25 && find.text(AppStrings.copyText).evaluate().isEmpty;
           i++) {
         await tester.drag(find.byType(ListView), const Offset(0, -400));
         await tester.pumpAndSettle();

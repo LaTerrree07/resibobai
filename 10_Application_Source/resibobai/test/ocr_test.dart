@@ -360,6 +360,12 @@ void main() {
       MaterialApp(home: DetailsScreen(dependencies: deps, screenshotId: id)),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(AppStrings.retryOcr),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text(AppStrings.ocrError), findsOneWidget);
     expect(find.text(AppStrings.retryOcr), findsOneWidget);
     await tester.ensureVisible(find.text(AppStrings.retryOcr));
@@ -376,6 +382,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     final Screenshot done = (await testRepo.getById(id))!;
     expect(done.ocrStatus, OcrStatus.recognized);
+    await tester.scrollUntilVisible(
+      find.text('Meeting notes\nDeadline reminder'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Meeting notes\nDeadline reminder'), findsOneWidget);
     await queue.dispose();
   });

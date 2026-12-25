@@ -14,8 +14,8 @@ import '../core/widgets/resibobai_wordmark.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
 
 /// Home: compact brand header with Settings, hero headline, prominent search
-/// entry, primary import action, one unified real-data summary strip,
-/// recently added screenshots and category shortcuts with real counts.
+/// entry, primary import action, favorites and category shortcuts with real
+/// counts, recently added screenshots, then one compact archive summary.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -95,6 +95,14 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxl),
+                  const AppSectionHeading(title: 'Categories'),
+                  const SizedBox(height: AppSpacing.md),
+                  _CategoryShortcuts(
+                    viewModel: viewModel,
+                    onOpenCategory: onOpenCategory,
+                    onOpenFavorites: onOpenFavorites,
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
                   if (viewModel.loading && counts.total == 0)
                     const Padding(
                       padding: EdgeInsets.all(AppSpacing.xxl),
@@ -114,8 +122,6 @@ class HomeScreen extends StatelessWidget {
                       ),
                     )
                   else ...[
-                    _ArchiveSummaryStrip(counts: counts),
-                    const SizedBox(height: AppSpacing.xxl),
                     AppSectionHeading(
                       title: AppStrings.recentSection,
                       trailing: TextButton(
@@ -129,15 +135,9 @@ class HomeScreen extends StatelessWidget {
                       storage: storage,
                       onOpenDetails: onOpenDetails,
                     ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    _ArchiveSummaryStrip(counts: counts),
                   ],
-                  const SizedBox(height: AppSpacing.xxl),
-                  const AppSectionHeading(title: 'Categories'),
-                  const SizedBox(height: AppSpacing.md),
-                  _CategoryShortcuts(
-                    viewModel: viewModel,
-                    onOpenCategory: onOpenCategory,
-                    onOpenFavorites: onOpenFavorites,
-                  ),
                   const SizedBox(height: AppSpacing.xxl),
                 ],
               ),
@@ -369,52 +369,54 @@ class _CategoryShortcuts extends StatelessWidget {
         .where((Category c) => c.id != Category.othersId)
         .take(6)
         .toList(growable: false);
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Semantics(
           button: true,
           label:
               '${AppStrings.favorites}, ${viewModel.favoritesCount} screenshots',
-          child: ActionChip(
-            avatar: Icon(
-              Icons.star_rounded,
-              size: 18,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            label: Text('${AppStrings.favorites} (${viewModel.favoritesCount})'),
+          child: AppSecondaryButton(
+            label: '${AppStrings.favorites} (${viewModel.favoritesCount})',
+            icon: Icons.star_rounded,
             onPressed: onOpenFavorites,
           ),
         ),
-        ...shortcuts.map((Category category) {
-          final int count = viewModel.countForCategory(category.id);
-          return Semantics(
-            button: true,
-            label: '${category.name}, $count screenshots',
-            child: ActionChip(
-              avatar: Icon(
-                _iconFor(category.id),
-                size: 18,
-                color: brand.textSecondary,
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: <Widget>[
+            ...shortcuts.map((Category category) {
+              final int count = viewModel.countForCategory(category.id);
+              return Semantics(
+                button: true,
+                label: '${category.name}, $count screenshots',
+                child: ActionChip(
+                  avatar: Icon(
+                    _iconFor(category.id),
+                    size: 18,
+                    color: brand.textSecondary,
+                  ),
+                  label: Text('${category.name} ($count)'),
+                  onPressed: () => onOpenCategory(category.id),
+                ),
+              );
+            }),
+            Semantics(
+              button: true,
+              label: AppStrings.viewAllCategories,
+              child: ActionChip(
+                avatar: Icon(
+                  Icons.apps_rounded,
+                  size: 18,
+                  color: brand.textSecondary,
+                ),
+                label: const Text(AppStrings.viewAllCategories),
+                onPressed: () => _showAllCategories(context),
               ),
-              label: Text('${category.name} ($count)'),
-              onPressed: () => onOpenCategory(category.id),
             ),
-          );
-        }),
-        Semantics(
-          button: true,
-          label: AppStrings.viewAllCategories,
-          child: ActionChip(
-            avatar: Icon(
-              Icons.apps_rounded,
-              size: 18,
-              color: brand.textSecondary,
-            ),
-            label: const Text(AppStrings.viewAllCategories),
-            onPressed: () => _showAllCategories(context),
-          ),
+          ],
         ),
       ],
     );

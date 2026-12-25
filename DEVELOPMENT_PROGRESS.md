@@ -325,3 +325,11 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Extended LibraryViewModel with folderId/unfiledOnly/includeDescendantFolders and SearchViewModel with unfiledOnly plus combined `applyFilters`; stale folder filters reset on folder removal; Search results de-duplicated by id on load and pagination. Legacy category/tag metadata, OCR, notes, custom names and filenames remain searchable. Home category shortcuts open Library → Screenshots and the sheet reflects the selected category.
 - Checks: `flutter analyze` clean; `flutter test` 227 passed (new `test/m23f_test.dart`; updated m19b/search/m21d/m22/m23d UI tests); `flutter build apk --debug` exit 0 (213,326,713 bytes). Native Android and UI checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M23F_TEST_REPORT.md`.
+
+## 2026-12-25 — M23-G simplify remaining screens (Home, Details, Settings)
+
+- Home order: header, headline, search, Import Screenshots, Favorites full-width shortcut, category shortcut chips and View all categories, Recent screenshots with View all, then the archive summary strip. Empty and loading states stay below shortcuts.
+- Details order: image and View full image, name with Favorite and Rename, one compact Category/Folder/Imported card (Change category, Move to folder, Remove from folder when filed), OCR status, Personal note, Recognized text, Copy text and Share. Rows use Wrap to avoid overflow at 320 dp and 2x text. Removed the old bottom Folder card.
+- Settings keeps theme, archive, search history, privacy/intelligence, OCR info, licenses, About and branding; verified no custom category or tag management entries. Signature UI v2, Manrope, branding and Light/Dark/System themes unchanged.
+- Checks: `flutter analyze` clean; `flutter test` 230 passed (new `test/m23g_test.dart`; updated scrolling order in library, m13_ui, m15b and ocr tests); `flutter build apk --debug` exit 0 (213,326,167 bytes). Native Android and UI checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M23G_TEST_REPORT.md`.

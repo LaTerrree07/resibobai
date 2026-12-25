@@ -449,24 +449,22 @@ class _DetailsScreenState extends State<DetailsScreen> {
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
-        OcrStatusLabel(status: row.ocrStatus),
-        const SizedBox(height: AppSpacing.lg),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.cardPadding),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.md,
+                  spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.xs,
-                  children: [
+                  children: <Widget>[
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                      children: <Widget>[
                         Text(
                           'Category',
                           style: Theme.of(context).textTheme.bodySmall
@@ -485,12 +483,52 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
                 Divider(color: brand.divider),
-                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: <Widget>[
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          AppStrings.folder,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: brand.textSecondary),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          row.folderId == null
+                              ? AppStrings.unfiled
+                              : _folderPath
+                                    .map((Folder f) => f.name)
+                                    .join(' > '),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                    TextButton(
+                      onPressed: () => _moveToFolder(row),
+                      child: const Text(AppStrings.moveToFolder),
+                    ),
+                  ],
+                ),
+                if (row.folderId != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => _removeFromFolder(row),
+                      icon: const Icon(Icons.folder_off_outlined, size: 18),
+                      label: const Text(AppStrings.removeFromFolder),
+                    ),
+                  ),
+                Divider(color: brand.divider),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                  children: <Widget>[
                     Icon(
                       Icons.calendar_today_outlined,
                       size: 16,
@@ -511,15 +549,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        const AppSectionHeading(title: AppStrings.recognizedText),
         const SizedBox(height: AppSpacing.md),
-        _OcrSection(
-          row: row,
-          onRetry: widget.dependencies.ocrQueue == null
-              ? null
-              : () => widget.dependencies.ocrQueue!.retry(row.id),
-        ),
+        OcrStatusLabel(status: row.ocrStatus),
         const SizedBox(height: AppSpacing.xl),
         const AppSectionHeading(title: AppStrings.personalNote),
         const SizedBox(height: AppSpacing.md),
@@ -555,6 +586,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ),
           ),
         ),
+        const SizedBox(height: AppSpacing.xl),
+        const AppSectionHeading(title: AppStrings.recognizedText),
+        const SizedBox(height: AppSpacing.md),
+        _OcrSection(
+          row: row,
+          onRetry: widget.dependencies.ocrQueue == null
+              ? null
+              : () => widget.dependencies.ocrQueue!.retry(row.id),
+        ),
         if (row.ocrText.trim().isNotEmpty || absolutePath != null) ...[
           const SizedBox(height: AppSpacing.lg),
           Wrap(
@@ -575,39 +615,6 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ],
           ),
         ],
-        const SizedBox(height: AppSpacing.xl),
-        const AppSectionHeading(title: AppStrings.folder),
-        const SizedBox(height: AppSpacing.md),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.cardPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  row.folderId == null
-                      ? AppStrings.unfiled
-                      : _folderPath.map((Folder f) => f.name).join(' > '),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppSecondaryButton(
-                  label: AppStrings.moveToFolder,
-                  icon: Icons.drive_file_move_outlined,
-                  onPressed: () => _moveToFolder(row),
-                ),
-                if (row.folderId != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
-                  AppSecondaryButton(
-                    label: AppStrings.removeFromFolder,
-                    icon: Icons.folder_off_outlined,
-                    onPressed: () => _removeFromFolder(row),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
         const SizedBox(height: AppSpacing.xl),
       ],
     );
