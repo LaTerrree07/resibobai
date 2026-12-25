@@ -211,3 +211,10 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Added repository createCategory/renameCategory/deleteCategory/countForCategory with duplicate normalization checks, built-in protection and transactional move-to-Others deletion (screenshots and metadata kept). Added category-name rules, SQL category_name resolution on screenshots, Home loading DB categories, picker New category action, Settings > Manage categories screen, and self-healing deleted category filters in Library/Search.
 - Checks: `flutter analyze` clean; `flutter test` 150 passed (8 new in `test/m16a_test.dart`); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M16A_TEST_REPORT.md`.
+
+## 2026-12-25 — M16-B custom tags and tag search
+
+- Schema v6 (additive): `tags(id, name, name_key)` unique index and `screenshot_tags(screenshot_id, tag_id)` composite PK with FK cascades on link rows only and tag_id index; v5→v6 creates tables; `onCreate` equivalent; screenshots untouched.
+- Added Tag/TagCount models, tag CRUD/attach/detach/counts, 30-char limit and 20-tag per screenshot cap, tag EXISTS search and filter (category/favorite/query AND combined, no duplicate rows), "Tag" snippet label, Details wrapping tag chips + Add tags sheet (search, create, attach/detach), Library/Search Tag filter chip, Settings > Manage tags.
+- Checks: `flutter analyze` clean; `flutter test` 157 passed (7 new in `test/m16b_test.dart`); `flutter build apk --debug` exit 0. Device checks NOT PERFORMED (PENDING DEVICE QA).
+- Report: `07_Testing_and_QA/TEST_REPORTS/M16B_TEST_REPORT.md`.

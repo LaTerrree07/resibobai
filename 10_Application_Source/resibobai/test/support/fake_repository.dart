@@ -4,6 +4,7 @@ import 'package:resibobai/core/utils/text_normalizer.dart';
 import 'package:resibobai/data/models/app_enums.dart';
 import 'package:resibobai/data/models/screenshot.dart';
 import 'package:resibobai/data/models/settings_models.dart';
+import 'package:resibobai/data/models/tag.dart';
 import 'package:resibobai/data/repositories/screenshot_repository.dart';
 
 /// In-memory test double for [ScreenshotRepository]. Test use only; never
@@ -23,8 +24,40 @@ class FakeScreenshotRepository extends ChangeNotifier
   final List<Screenshot> _rows = <Screenshot>[];
   int _nextId = 1;
   final List<Category> _categories = List<Category>.of(Category.seeds);
+  final List<Tag> _tags = <Tag>[];
+  final Map<int, Set<int>> _tagLinks = <int, Set<int>>{};
+  int _nextTagId = 1;
 
   List<Screenshot> get rows => List<Screenshot>.unmodifiable(_rows);
+
+  bool _hasTagMatch(Screenshot s, String query) {
+    if (query.isEmpty) return false;
+    final Set<int>? links = _tagLinks[s.id];
+    if (links == null) return false;
+    for (final Tag t in _tags) {
+      if (links.contains(t.id) && nameKeyFor(t.name).contains(query)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  String? _matchedTag(Screenshot s, String query) {
+    if (query.isEmpty) return null;
+    final Set<int>? links = _tagLinks[s.id];
+    if (links == null) return null;
+    final List<Tag> ordered = List<Tag>.of(_tags)
+      ..sort((a, b) => a.id.compareTo(b.id));
+    for (final Tag t in ordered) {
+      if (links.contains(t.id) && nameKeyFor(t.name).contains(query)) {
+        return t.name;
+      }
+    }
+    return null;
+  }
+
+  bool _linkedToTag(int screenshotId, int? tagId) =>
+      tagId == null || (_tagLinks[screenshotId]?.contains(tagId) ?? false);
 
   String? _categoryName(int id) {
     for (final Category c in _categories) {
@@ -144,6 +177,103 @@ class FakeScreenshotRepository extends ChangeNotifier
       _rows.where((s) => s.categoryId == categoryId).length;
 
   @override
+  Future<List<Tag>> tags() async {
+    final List<Tag> sorted = List<Tag>.of(_tags)
+      ..sort((a, b) {
+        final int byKey = nameKeyFor(a.name).compareTo(nameKeyFor(b.name));
+        return byKey != 0 ? byKey : a.id.compareTo(b.id);
+      });
+    return sorted;
+  }
+
+  @override
+  Future<List<Tag>> tagsForScreenshot(int screenshotId) async {
+    final Set<int> links = _tagLinks[screenshotId] ?? <int>{};
+    return _tags.where((t) => links.contains(t.id)).toList()
+      ..sort((a, b) {
+        final int byKey = nameKeyFor(a.name).compareTo(nameKeyFor(b.name));
+        return byKey != 0 ? byKey : a.id.compareTo(b.id);
+      });
+  }
+
+  @override
+  Future<Tag> createTag(String name) async {
+    final String trimmed = name.trim();
+    if (validateTagName(trimmed) != null) {
+      throw StateError('Invalid tag name');
+    }
+    final String key = nameKeyFor(trimmed);
+    if (_tags.any((t) => nameKeyFor(t.name) == key)) {
+      throw StateError('Duplicate tag name');
+    }
+    final Tag created = Tag(id: _nextTagId++, name: trimmed);
+    _tags.add(created);
+    notifyListeners();
+    return created;
+  }
+
+  @override
+  Future<void> renameTag(int id, String name) async {
+    final int i = _tags.indexWhere((t) => t.id == id);
+    if (i < 0) throw StateError('Unknown tag');
+    final String trimmed = name.trim();
+    if (validateTagName(trimmed) != null) {
+      throw StateError('Invalid tag name');
+    }
+    final String key = nameKeyFor(trimmed);
+    if (_tags.any((t) => t.id != id && nameKeyFor(t.name) == key)) {
+      throw StateError('Duplicate tag name');
+    }
+    _tags[i] = Tag(id: id, name: trimmed);
+    notifyListeners();
+  }
+
+  @override
+  Future<int> deleteTag(int id) async {
+    final int affected = _tagLinks.values
+        .where((set) => set.contains(id))
+        .length;
+    for (final Set<int> set in _tagLinks.values) {
+      set.remove(id);
+    }
+    _tags.removeWhere((t) => t.id == id);
+    notifyListeners();
+    return affected;
+  }
+
+  @override
+  Future<void> attachTag(int screenshotId, int tagId) async {
+    final int i = _index(screenshotId);
+    if (i < 0 || _rows[i].lifecycleStatus != LifecycleStatus.ready) {
+      throw StateError('Screenshot not available');
+    }
+    final Set<int> links = _tagLinks.putIfAbsent(screenshotId, () => <int>{});
+    if (links.contains(tagId)) return;
+    if (links.length >= 20) throw StateError('Tag limit reached');
+    links.add(tagId);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> detachTag(int screenshotId, int tagId) async {
+    _tagLinks[screenshotId]?.remove(tagId);
+    notifyListeners();
+  }
+
+  @override
+  Future<List<TagCount>> tagCounts() async {
+    final List<Tag> sorted = await tags();
+    return sorted
+        .map(
+          (t) => TagCount(
+            tag: t,
+            count: _tagLinks.values.where((s) => s.contains(t.id)).length,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  @override
   Future<Screenshot?> getById(int id) async {
     final int i = _index(id);
     return i < 0 ? null : _labeled(_rows[i]);
@@ -197,6 +327,7 @@ class FakeScreenshotRepository extends ChangeNotifier
     final int i = _index(id);
     if (i >= 0 && _rows[i].lifecycleStatus == LifecycleStatus.importing) {
       _rows.removeAt(i);
+      _tagLinks.remove(id);
       notifyListeners();
     }
   }
@@ -220,6 +351,7 @@ class FakeScreenshotRepository extends ChangeNotifier
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
     bool favoritesOnly = false,
+    int? tagId,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -229,7 +361,8 @@ class FakeScreenshotRepository extends ChangeNotifier
           (s) =>
               s.lifecycleStatus == LifecycleStatus.ready &&
               (categoryId == null || s.categoryId == categoryId) &&
-              (!favoritesOnly || s.isFavorite),
+              (!favoritesOnly || s.isFavorite) &&
+              _linkedToTag(s.id, tagId),
         )
         .map(
           (s) => _labeled(s.copyWith(ocrText: '', searchText: '')),
@@ -241,13 +374,18 @@ class FakeScreenshotRepository extends ChangeNotifier
   }
 
   @override
-  Future<int> countReady({int? categoryId, bool favoritesOnly = false}) async =>
+  Future<int> countReady({
+    int? categoryId,
+    bool favoritesOnly = false,
+    int? tagId,
+  }) async =>
       _rows
           .where(
             (s) =>
                 s.lifecycleStatus == LifecycleStatus.ready &&
                 (categoryId == null || s.categoryId == categoryId) &&
-                (!favoritesOnly || s.isFavorite),
+                (!favoritesOnly || s.isFavorite) &&
+                _linkedToTag(s.id, tagId),
           )
           .length;
 
@@ -256,6 +394,7 @@ class FakeScreenshotRepository extends ChangeNotifier
     required String normalizedQuery,
     int? categoryId,
     bool favoritesOnly = false,
+    int? tagId,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -266,12 +405,18 @@ class FakeScreenshotRepository extends ChangeNotifier
               s.lifecycleStatus == LifecycleStatus.ready &&
               (categoryId == null || s.categoryId == categoryId) &&
               (!favoritesOnly || s.isFavorite) &&
+              _linkedToTag(s.id, tagId) &&
               (s.searchText.contains(normalizedQuery) ||
                   s.searchFilename.contains(normalizedQuery) ||
                   s.searchDisplayName.contains(normalizedQuery) ||
-                  s.searchNote.contains(normalizedQuery)),
+                  s.searchNote.contains(normalizedQuery) ||
+                  _hasTagMatch(s, normalizedQuery)),
         )
-        .map(_labeled)
+        .map(
+          (s) => _labeled(s).copyWith(
+            matchedTagName: _matchedTag(s, normalizedQuery),
+          ),
+        )
         .toList();
     list.sort((a, b) => _compare(a, b, sort));
     if (offset >= list.length) return const <Screenshot>[];
@@ -283,16 +428,19 @@ class FakeScreenshotRepository extends ChangeNotifier
     required String normalizedQuery,
     int? categoryId,
     bool favoritesOnly = false,
+    int? tagId,
   }) async => _rows
       .where(
         (s) =>
             s.lifecycleStatus == LifecycleStatus.ready &&
             (categoryId == null || s.categoryId == categoryId) &&
             (!favoritesOnly || s.isFavorite) &&
+            _linkedToTag(s.id, tagId) &&
             (s.searchText.contains(normalizedQuery) ||
                 s.searchFilename.contains(normalizedQuery) ||
                 s.searchDisplayName.contains(normalizedQuery) ||
-                s.searchNote.contains(normalizedQuery)),
+                s.searchNote.contains(normalizedQuery) ||
+                _hasTagMatch(s, normalizedQuery)),
       )
       .length;
 
@@ -562,6 +710,7 @@ class FakeScreenshotRepository extends ChangeNotifier
   @override
   Future<void> removeRecord(int id) async {
     _rows.removeWhere((s) => s.id == id);
+    _tagLinks.remove(id);
     notifyListeners();
   }
 

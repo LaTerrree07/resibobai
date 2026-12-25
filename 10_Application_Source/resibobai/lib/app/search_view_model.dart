@@ -6,6 +6,7 @@ import '../core/utils/text_normalizer.dart';
 import '../data/models/app_enums.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
+import '../data/models/tag.dart';
 import '../data/repositories/screenshot_repository.dart';
 import 'settings_controller.dart';
 
@@ -32,6 +33,8 @@ class SearchViewModel extends ChangeNotifier {
 
   String _query = '';
   int? _selectedCategoryId;
+  int? _selectedTagId;
+  List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
   List<Category> _categories = Category.seeds;
   List<Screenshot> _results = const <Screenshot>[];
@@ -51,7 +54,11 @@ class SearchViewModel extends ChangeNotifier {
   bool get favoritesOnly => _favoritesOnly;
 
   /// True when any filter chip is active, even without a query.
-  bool get hasActiveFilters => _favoritesOnly || _selectedCategoryId != null;
+  bool get hasActiveFilters =>
+      _favoritesOnly || _selectedCategoryId != null || _selectedTagId != null;
+
+  int? get selectedTagId => _selectedTagId;
+  List<Tag> get tags => _tags;
 
   /// True when the screen should show results (query or active filters).
   bool get showsResults => hasQuery || hasActiveFilters;
@@ -123,6 +130,13 @@ class SearchViewModel extends ChangeNotifier {
     await _afterFilterChange();
   }
 
+  Future<void> selectTag(int? tagId) async {
+    if (_selectedTagId == tagId) return;
+    _selectedTagId = tagId;
+    notifyListeners();
+    await _afterFilterChange();
+  }
+
   Future<void> _afterFilterChange() async {
     if (showsResults) {
       _scheduleSearch(immediate: true);
@@ -163,9 +177,19 @@ class SearchViewModel extends ChangeNotifier {
   Future<void> _refreshPendingOnly() async {
     try {
       final List<Category> categories = await repository.categories();
+      final List<Tag> tags = await repository.tags();
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed) return;
       _categories = categories;
+      _tags = tags;
+      if (_selectedCategoryId != null &&
+          !categories.any((Category c) => c.id == _selectedCategoryId)) {
+        _selectedCategoryId = null;
+      }
+      if (_selectedTagId != null &&
+          !tags.any((Tag t) => t.id == _selectedTagId)) {
+        _selectedTagId = null;
+      }
       _pendingOcr = counts.waiting;
       notifyListeners();
     } catch (_) {
@@ -184,9 +208,14 @@ class SearchViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final List<Category> categories = await repository.categories();
+      final List<Tag> tags = await repository.tags();
       if (_selectedCategoryId != null &&
           !categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
+      }
+      if (_selectedTagId != null &&
+          !tags.any((Tag t) => t.id == _selectedTagId)) {
+        _selectedTagId = null;
       }
       final LibrarySortOrder sort = settings.librarySortOrder;
       final List<Screenshot> rows = queryMode
@@ -194,6 +223,7 @@ class SearchViewModel extends ChangeNotifier {
               normalizedQuery: normalized,
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
+              tagId: _selectedTagId,
               sort: sort,
               limit: pageSize,
               offset: 0,
@@ -201,6 +231,7 @@ class SearchViewModel extends ChangeNotifier {
           : await repository.readyScreenshots(
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
+              tagId: _selectedTagId,
               sort: sort,
               limit: pageSize,
               offset: 0,
@@ -210,14 +241,17 @@ class SearchViewModel extends ChangeNotifier {
               normalizedQuery: normalized,
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
+              tagId: _selectedTagId,
             )
           : await repository.countReady(
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
+              tagId: _selectedTagId,
             );
       final OcrStatusCounts counts = await repository.ocrStatusCounts();
       if (_disposed || generation != _generation) return;
       _categories = categories;
+      _tags = tags;
       _results = rows;
       _total = total;
       _pendingOcr = counts.waiting;
@@ -245,6 +279,7 @@ class SearchViewModel extends ChangeNotifier {
               normalizedQuery: normalized,
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
+              tagId: _selectedTagId,
               sort: settings.librarySortOrder,
               limit: pageSize,
               offset: _results.length,
@@ -252,6 +287,7 @@ class SearchViewModel extends ChangeNotifier {
           : await repository.readyScreenshots(
               categoryId: _selectedCategoryId,
               favoritesOnly: _favoritesOnly,
+              tagId: _selectedTagId,
               sort: settings.librarySortOrder,
               limit: pageSize,
               offset: _results.length,

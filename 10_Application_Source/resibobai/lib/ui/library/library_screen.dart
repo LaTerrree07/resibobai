@@ -10,6 +10,7 @@ import '../../data/models/settings_models.dart';
 import '../../data/services/archive_storage_service.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
+import '../core/widgets/tag_filter_chip.dart';
 import '../home/home_screen.dart' show ScreenshotTile;
 
 /// Library: real ready records, category filter chips (including Others),
@@ -132,6 +133,14 @@ class LibraryScreen extends StatelessWidget {
                         selected: viewModel.favoritesOnly,
                         onSelected: (bool value) =>
                             viewModel.selectFavoritesOnly(value),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      child: TagFilterChip(
+                        tags: viewModel.tags,
+                        selectedTagId: viewModel.selectedTagId,
+                        onSelected: viewModel.selectTag,
                       ),
                     ),
                     Padding(

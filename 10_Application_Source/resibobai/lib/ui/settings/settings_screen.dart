@@ -9,6 +9,7 @@ import '../../core/utils/byte_format.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/resibobai_wordmark.dart';
 import 'manage_categories_screen.dart';
+import 'manage_tags_screen.dart';
 
 /// Settings: grouped surface sections for Appearance (persisted theme),
 /// Archive (real storage usage and count), Privacy and intelligence (local
@@ -77,6 +78,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (_) => ManageCategoriesScreen(
           dependencies: widget.dependencies,
         ),
+      ),
+    );
+  }
+
+  void _openManageTags() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ManageTagsScreen(dependencies: widget.dependencies),
       ),
     );
   }
@@ -185,6 +194,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: const Text(AppStrings.manageCategories),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _openManageCategories,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        minTileHeight: AppSizes.minTouchTarget + 8,
+                        leading: Icon(
+                          Icons.sell_outlined,
+                          color: scheme.onSurface,
+                        ),
+                        title: const Text(AppStrings.manageTags),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _openManageTags,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),

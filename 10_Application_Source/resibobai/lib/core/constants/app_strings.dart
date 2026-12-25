@@ -87,6 +87,37 @@ abstract final class AppStrings {
             'and favorite states are kept.';
 
   static const String unnamedCategoryError = 'Category name is invalid.';
+  static const String tags = 'Tags';
+  static const String tag = 'Tag';
+  static const String tagMatch = 'Tag';
+  static const String filterByTag = 'Filter by tag';
+  static const String allTags = 'All tags';
+  static const String noTagsYet = 'No tags yet.';
+  static const String addTags = 'Add tags';
+  static const String newTag = 'New tag';
+  static const String tagNameLabel = 'Tag name';
+  static const String tagSaved = 'Tag saved.';
+  static const String tagCreated = 'Tag created.';
+  static const String tagDeleted = 'Tag deleted.';
+  static const String tagSaveFailed = 'Could not save the tag. Try again.';
+  static const String tagDeleteFailed = 'Could not delete this tag. Try again.';
+  static const String tagUpdateFailed = 'Could not update tags. Try again.';
+  static const String tagDuplicate = 'A tag with this name already exists.';
+  static const String tagLimitReached =
+      'This screenshot already has 20 tags. Remove one to add another.';
+  static const String manageTags = 'Manage tags';
+  static const String renameTag = 'Rename tag';
+  static const String deleteTagTitle = 'Delete this tag?';
+  static const String searchTagsHint = 'Search tags';
+  static const String close = 'Close';
+
+  static String deleteTagMessage(int count) => count == 1
+      ? 'This tag is linked to 1 screenshot. The link is removed; the '
+            'screenshot and its data are kept.'
+      : 'This tag is linked to $count screenshots. The links are removed; the '
+            'screenshots and their data are kept.';
+
+  static String tagsUsedCount(int count, int max) => '$count of $max tags';
 
   // Import.
   static const String importSuccess = 'Screenshots imported successfully.';

@@ -12,6 +12,7 @@ import '../../data/services/archive_storage_service.dart';
 import '../core/widgets/app_search_field.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/widgets/screenshot_thumbnail.dart';
+import '../core/widgets/tag_filter_chip.dart';
 
 /// Search: debounced literal matching on recognized text and filename, category
 /// chips (including Others), actual result count, contextual snippets with
@@ -125,6 +126,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                     child: Row(
                       children: <Widget>[
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          child: TagFilterChip(
+                            tags: viewModel.tags,
+                            selectedTagId: viewModel.selectedTagId,
+                            onSelected: viewModel.selectTag,
+                          ),
+                        ),
                         Padding(
                           padding: const EdgeInsets.only(right: AppSpacing.sm),
                           child: FilterChip(
@@ -328,6 +337,11 @@ class _SearchResultCard extends StatelessWidget {
     final bool noteHasMatch =
         normalizedQuery.isNotEmpty &&
         screenshot.searchNote.contains(normalizedQuery);
+    final String? tagMatch =
+        normalizedQuery.isNotEmpty &&
+            (screenshot.matchedTagName?.isNotEmpty ?? false)
+        ? screenshot.matchedTagName
+        : null;
     final bool nameHasMatch =
         normalizedQuery.isNotEmpty &&
         screenshot.searchDisplayName.contains(normalizedQuery);
@@ -339,6 +353,9 @@ class _SearchResultCard extends StatelessWidget {
     } else if (noteHasMatch) {
       snippet = buildSearchSnippet(screenshot.personalNote, normalizedQuery);
       snippetLabel = AppStrings.noteMatch;
+    } else if (tagMatch != null) {
+      snippet = buildSearchSnippet(tagMatch, normalizedQuery);
+      snippetLabel = AppStrings.tagMatch;
     } else if (nameHasMatch) {
       snippet = buildSearchSnippet(
         screenshot.displayName ?? '',

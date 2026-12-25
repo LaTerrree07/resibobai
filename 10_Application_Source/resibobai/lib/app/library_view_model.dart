@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import '../data/models/app_enums.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
+import '../data/models/tag.dart';
 import '../data/repositories/screenshot_repository.dart';
 import 'settings_controller.dart';
 
@@ -28,6 +29,8 @@ class LibraryViewModel extends ChangeNotifier {
   int _allTotal = 0;
   int _total = 0;
   int? _selectedCategoryId;
+  int? _selectedTagId;
+  List<Tag> _tags = const <Tag>[];
   bool _favoritesOnly = false;
   bool _loading = true;
   bool _loadingMore = false;
@@ -48,6 +51,8 @@ class LibraryViewModel extends ChangeNotifier {
     return 0;
   }
   int? get selectedCategoryId => _selectedCategoryId;
+  int? get selectedTagId => _selectedTagId;
+  List<Tag> get tags => _tags;
   bool get favoritesOnly => _favoritesOnly;
   bool get loading => _loading;
   bool get loadingMore => _loadingMore;
@@ -86,12 +91,18 @@ class LibraryViewModel extends ChangeNotifier {
           !categories.any((Category c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = null;
       }
+      final List<Tag> tags = await repository.tags();
+      if (_selectedTagId != null &&
+          !tags.any((Tag t) => t.id == _selectedTagId)) {
+        _selectedTagId = null;
+      }
       final int limit = keepLoaded
           ? (_items.isEmpty ? pageSize : _items.length)
           : pageSize;
       final List<Screenshot> list = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
+        tagId: _selectedTagId,
         sort: settings.librarySortOrder,
         limit: limit < pageSize ? pageSize : limit,
         offset: 0,
@@ -99,12 +110,14 @@ class LibraryViewModel extends ChangeNotifier {
       final int count = await repository.countReady(
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
+        tagId: _selectedTagId,
       );
       final int allTotal = await repository.countReady();
       final List<CategoryCount> categoryCounts =
           await repository.categoryCounts();
       if (_disposed || generation != _loadGeneration) return;
       _categories = categories;
+      _tags = tags;
       _categoryCounts = categoryCounts;
       _allTotal = allTotal;
       _items = list;
@@ -130,6 +143,7 @@ class LibraryViewModel extends ChangeNotifier {
       final List<Screenshot> next = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,
         favoritesOnly: _favoritesOnly,
+        tagId: _selectedTagId,
         sort: settings.librarySortOrder,
         limit: pageSize,
         offset: _items.length,
@@ -154,6 +168,12 @@ class LibraryViewModel extends ChangeNotifier {
   Future<void> selectFavoritesOnly(bool value) async {
     if (_favoritesOnly == value) return;
     _favoritesOnly = value;
+    await refresh();
+  }
+
+  Future<void> selectTag(int? tagId) async {
+    if (_selectedTagId == tagId) return;
+    _selectedTagId = tagId;
     await refresh();
   }
 

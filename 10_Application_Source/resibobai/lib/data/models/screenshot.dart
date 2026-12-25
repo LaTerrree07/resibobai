@@ -25,6 +25,7 @@ class Screenshot {
     this.personalNote = '',
     this.searchNote = '',
     this.categoryLabel,
+    this.matchedTagName,
   });
 
   static const Object _unset = Object();
@@ -80,6 +81,10 @@ class Screenshot {
 
   String get categoryName => categoryLabel ?? Category.nameForId(categoryId);
 
+  /// Tag name that matched the current search query, when the match came from
+  /// a tag. Null for library queries and non-tag matches.
+  final String? matchedTagName;
+
   Screenshot copyWith({
     int? id,
     String? imagePath,
@@ -103,6 +108,7 @@ class Screenshot {
     String? personalNote,
     String? searchNote,
     String? categoryLabel,
+    String? matchedTagName,
   }) {
     return Screenshot(
       id: id ?? this.id,
@@ -130,6 +136,7 @@ class Screenshot {
       personalNote: personalNote ?? this.personalNote,
       searchNote: searchNote ?? this.searchNote,
       categoryLabel: categoryLabel ?? this.categoryLabel,
+      matchedTagName: matchedTagName ?? this.matchedTagName,
     );
   }
 }

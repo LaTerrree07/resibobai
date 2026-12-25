@@ -11,6 +11,7 @@ import 'package:resibobai/core/utils/text_normalizer.dart';
 import 'package:resibobai/data/models/app_enums.dart';
 import 'package:resibobai/data/models/screenshot.dart';
 import 'package:resibobai/data/models/settings_models.dart';
+import 'package:resibobai/data/models/tag.dart';
 import 'package:resibobai/data/repositories/screenshot_repository.dart';
 
 import 'support/fake_repository.dart';
@@ -57,6 +58,7 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     required String normalizedQuery,
     int? categoryId,
     bool favoritesOnly = false,
+    int? tagId,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
@@ -68,6 +70,7 @@ class _DelayedSearchRepository implements ScreenshotRepository {
       normalizedQuery: normalizedQuery,
       categoryId: categoryId,
       favoritesOnly: favoritesOnly,
+      tagId: tagId,
       sort: sort,
       limit: limit,
       offset: offset,
@@ -79,11 +82,13 @@ class _DelayedSearchRepository implements ScreenshotRepository {
     required String normalizedQuery,
     int? categoryId,
     bool favoritesOnly = false,
+    int? tagId,
   }) async {
     return _inner.countSearchReady(
       normalizedQuery: normalizedQuery,
       categoryId: categoryId,
       favoritesOnly: favoritesOnly,
+      tagId: tagId,
     );
   }
 
@@ -130,22 +135,47 @@ class _DelayedSearchRepository implements ScreenshotRepository {
   Future<List<Screenshot>> readyScreenshots({
     int? categoryId,
     bool favoritesOnly = false,
+    int? tagId,
     required LibrarySortOrder sort,
     required int limit,
     required int offset,
   }) => _inner.readyScreenshots(
     categoryId: categoryId,
     favoritesOnly: favoritesOnly,
+    tagId: tagId,
     sort: sort,
     limit: limit,
     offset: offset,
   );
   @override
-  Future<int> countReady({int? categoryId, bool favoritesOnly = false}) =>
-      _inner.countReady(
-        categoryId: categoryId,
-        favoritesOnly: favoritesOnly,
-      );
+  Future<int> countReady({
+    int? categoryId,
+    bool favoritesOnly = false,
+    int? tagId,
+  }) => _inner.countReady(
+    categoryId: categoryId,
+    favoritesOnly: favoritesOnly,
+    tagId: tagId,
+  );
+  @override
+  Future<List<Tag>> tags() => _inner.tags();
+  @override
+  Future<List<Tag>> tagsForScreenshot(int screenshotId) =>
+      _inner.tagsForScreenshot(screenshotId);
+  @override
+  Future<Tag> createTag(String name) => _inner.createTag(name);
+  @override
+  Future<void> renameTag(int id, String name) => _inner.renameTag(id, name);
+  @override
+  Future<int> deleteTag(int id) => _inner.deleteTag(id);
+  @override
+  Future<void> attachTag(int screenshotId, int tagId) =>
+      _inner.attachTag(screenshotId, tagId);
+  @override
+  Future<void> detachTag(int screenshotId, int tagId) =>
+      _inner.detachTag(screenshotId, tagId);
+  @override
+  Future<List<TagCount>> tagCounts() => _inner.tagCounts();
   @override
   Future<OcrStatusCounts> ocrStatusCounts() => _inner.ocrStatusCounts();
   @override
