@@ -113,37 +113,35 @@ class LibraryScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(
-                height: 48,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenPaddingMin,
-                  ),
-                  child: Row(
-                    children: [
-                      Padding(
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.screenPaddingMin,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      child: FilterChip(
+                        label: const Text(AppStrings.allCategories),
+                        selected: viewModel.selectedCategoryId == null,
+                        onSelected: (_) => viewModel.selectCategory(null),
+                      ),
+                    ),
+                    ...viewModel.categories.map(
+                      (Category category) => Padding(
                         padding: const EdgeInsets.only(right: AppSpacing.sm),
                         child: FilterChip(
-                          label: const Text(AppStrings.allCategories),
-                          selected: viewModel.selectedCategoryId == null,
-                          onSelected: (_) => viewModel.selectCategory(null),
+                          label: Text(category.name),
+                          selected:
+                              viewModel.selectedCategoryId == category.id,
+                          onSelected: (_) =>
+                              viewModel.selectCategory(category.id),
                         ),
                       ),
-                      ...viewModel.categories.map(
-                        (Category category) => Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.sm),
-                          child: FilterChip(
-                            label: Text(category.name),
-                            selected:
-                                viewModel.selectedCategoryId == category.id,
-                            onSelected: (_) =>
-                                viewModel.selectCategory(category.id),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),

@@ -562,7 +562,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('32 results'), findsOneWidget);
       for (int i = 0; i < 12 && find.text('Load more').evaluate().isEmpty; i++) {
-        await tester.drag(find.byType(ListView), const Offset(0, -600));
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
         await tester.pumpAndSettle();
       }
       expect(find.text('Load more'), findsOneWidget);

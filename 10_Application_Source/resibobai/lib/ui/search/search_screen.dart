@@ -65,162 +65,200 @@ class _SearchScreenState extends State<SearchScreen> {
     final AppBrandColors brand = AppBrandColors.of(context);
     return SafeArea(
       bottom: false,
-      child: AppPagePadding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenPaddingMin,
-          AppSpacing.sm,
-          AppSpacing.screenPaddingMin,
-          0,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                AppStrings.searchHint,
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
+      child: CustomScrollView(
+        slivers: <Widget>[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenPaddingMin,
+              AppSpacing.sm,
+              AppSpacing.screenPaddingMin,
+              0,
             ),
-            const SizedBox(height: AppSpacing.md),
-            AppSearchField(
-              controller: _controller,
-              onChanged: viewModel.setQuery,
-              onClear: () {
-                _controller.clear();
-                viewModel.clearQuery();
-                setState(() {});
-              },
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            SizedBox(
-              height: 48,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: <Widget>[
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.sm),
-                      child: FilterChip(
-                        label: const Text(AppStrings.allCategories),
-                        selected: viewModel.selectedCategoryId == null,
-                        onSelected: (_) => viewModel.selectCategory(null),
-                      ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      AppStrings.searchHint,
+                      style: Theme.of(context).textTheme.headlineLarge,
                     ),
-                    ...viewModel.categories.map(
-                      (Category category) => Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.sm),
-                        child: FilterChip(
-                          label: Text(category.name),
-                          selected:
-                              viewModel.selectedCategoryId == category.id,
-                          onSelected: (_) =>
-                              viewModel.selectCategory(category.id),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (viewModel.hasQuery && !viewModel.loading && viewModel.error == null)
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.sm,
-                  bottom: AppSpacing.xs,
-                ),
-                child: Text(
-                  AppStrings.searchResultCount(viewModel.total),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: brand.textSecondary,
                   ),
-                ),
-              ),
-            if (viewModel.pendingOcr > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.schedule_outlined,
-                      size: 16,
-                      color: brand.information,
+                  const SizedBox(height: AppSpacing.md),
+                  AppSearchField(
+                    controller: _controller,
+                    onChanged: viewModel.setQuery,
+                    onClear: () {
+                      _controller.clear();
+                      viewModel.clearQuery();
+                      setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xs,
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
+                    child: Row(
+                      children: <Widget>[
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          child: FilterChip(
+                            label: const Text(AppStrings.allCategories),
+                            selected: viewModel.selectedCategoryId == null,
+                            onSelected: (_) => viewModel.selectCategory(null),
+                          ),
+                        ),
+                        ...viewModel.categories.map(
+                          (Category category) => Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.sm,
+                            ),
+                            child: FilterChip(
+                              label: Text(category.name),
+                              selected:
+                                  viewModel.selectedCategoryId == category.id,
+                              onSelected: (_) =>
+                                  viewModel.selectCategory(category.id),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (viewModel.hasQuery &&
+                      !viewModel.loading &&
+                      viewModel.error == null)
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: AppSpacing.sm,
+                        bottom: AppSpacing.xs,
+                      ),
                       child: Text(
-                        AppStrings.searchPendingNote,
+                        AppStrings.searchResultCount(viewModel.total),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: brand.information,
+                          color: brand.textSecondary,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  if (viewModel.pendingOcr > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.schedule_outlined,
+                            size: 16,
+                            color: brand.information,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              AppStrings.searchPendingNote,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: brand.information),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.xs),
+                ],
               ),
-            const SizedBox(height: AppSpacing.xs),
-            Expanded(child: _body(context)),
-          ],
-        ),
+            ),
+          ),
+          ..._bodySlivers(context),
+        ],
       ),
     );
   }
 
-  Widget _body(BuildContext context) {
+  List<Widget> _bodySlivers(BuildContext context) {
     final SearchViewModel viewModel = widget.viewModel;
     if (!viewModel.hasQuery) {
-      return const AppEmptyState(
-        icon: Icons.search,
-        title: AppStrings.searchEmpty,
-      );
+      return const <Widget>[
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: AppEmptyState(
+            icon: Icons.search,
+            title: AppStrings.searchEmpty,
+          ),
+        ),
+      ];
     }
     if (viewModel.loading) {
-      return const Center(
-        child: CircularProgressIndicator(semanticsLabel: 'Searching'),
-      );
+      return const <Widget>[
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Searching'),
+          ),
+        ),
+      ];
     }
     if (viewModel.error != null) {
-      return AppEmptyState(
-        icon: Icons.error_outline,
-        title: AppStrings.genericError,
-        message: viewModel.error,
-        action: AppSecondaryButton(
-          label: AppStrings.retry,
-          onPressed: viewModel.retry,
+      return <Widget>[
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: AppEmptyState(
+            icon: Icons.error_outline,
+            title: AppStrings.genericError,
+            message: viewModel.error,
+            action: AppSecondaryButton(
+              label: AppStrings.retry,
+              onPressed: viewModel.retry,
+            ),
+          ),
         ),
-      );
+      ];
     }
     if (viewModel.results.isEmpty) {
-      return const AppEmptyState(
-        icon: Icons.search_off,
-        title: AppStrings.noResultsHeadline,
-        message: AppStrings.noResultsHint,
-      );
+      return const <Widget>[
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: AppEmptyState(
+            icon: Icons.search_off,
+            title: AppStrings.noResultsHeadline,
+            message: AppStrings.noResultsHint,
+          ),
+        ),
+      ];
     }
-    return ListView.separated(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-      itemCount: viewModel.results.length + (viewModel.hasMore ? 1 : 0),
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-      itemBuilder: (context, index) {
-        if (index >= viewModel.results.length) {
-          return Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            child: AppSecondaryButton(
-              label: viewModel.loadingMore ? 'Loading…' : 'Load more',
-              onPressed: viewModel.loadingMore ? null : viewModel.loadMore,
-            ),
-          );
-        }
-        final Screenshot row = viewModel.results[index];
-        return _SearchResultCard(
-          screenshot: row,
-          normalizedQuery: viewModel.normalizedQuery,
-          absolutePath: widget.storage.absolutePathFor(row.imagePath),
-          onTap: () => widget.onOpenDetails(row),
-        );
-      },
-    );
+    return <Widget>[
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPaddingMin,
+          0,
+          AppSpacing.screenPaddingMin,
+          AppSpacing.xxl,
+        ),
+        sliver: SliverList.separated(
+          itemCount: viewModel.results.length + (viewModel.hasMore ? 1 : 0),
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+          itemBuilder: (context, index) {
+            if (index >= viewModel.results.length) {
+              return Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: AppSecondaryButton(
+                  label: viewModel.loadingMore ? 'Loading…' : 'Load more',
+                  onPressed: viewModel.loadingMore ? null : viewModel.loadMore,
+                ),
+              );
+            }
+            final Screenshot row = viewModel.results[index];
+            return _SearchResultCard(
+              screenshot: row,
+              normalizedQuery: viewModel.normalizedQuery,
+              absolutePath: widget.storage.absolutePathFor(row.imagePath),
+              onTap: () => widget.onOpenDetails(row),
+            );
+          },
+        ),
+      ),
+    ];
   }
 }
 

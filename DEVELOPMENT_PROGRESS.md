@@ -14,7 +14,7 @@ Initial state: planning package delivered; M00–M11 not started. M12 deferred. 
 | M08 | analyze/test/debug APK pass (host only) | Not performed | See M07–M09 entry | Real OCR-linked categories pending device |
 | M09 | analyze/test/debug APK pass (host only; real SQLite search pending device) | Not performed | See M07–M09 entry | 1k/5k device benchmarks pending |
 | M10 | analyze/test/debug APK pass (host only) | Not performed | See M10 entry | Device share/clipboard/delete/backup checks pending |
-| M11 | Not started | Not performed | None | — |
+| M11 | analyze/test/debug APK pass (host only; 111 tests); 3 accessibility defects fixed | Not performed | See M11 entry | Physical device QA, integration tests, benchmarks and release manifest pending |
 
 Agent: append dated actual progress and commands, next task, failures, commit hash and push outcome. Never record unperformed checks as passed.
 
@@ -139,3 +139,14 @@ Owner supplied the recovered branding package. Confirmed in `02_Branding_and_Ass
 - Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (110 tests); `flutter build apk --debug` exit 0.
 - Device checks (share sheet recipient, clipboard paste, delete with gallery original, backup/second device, large text/screen reader): NOT PERFORMED (no device). Release manifest inspection NOT PERFORMED (release build deferred).
 - Report: `07_Testing_and_QA/TEST_REPORTS/M10_TEST_REPORT.md`.
+
+## 2026-12-25 — M11 QA and optimization
+
+- Host QA pass with 2x system text found and fixed 3 accessibility layout defects: filter chip rows with fixed height in Library and Search (clipped at large text), Search fixed header overflowing vertically (now one `CustomScrollView` with header sliver and body slivers), and Details category row overflowing horizontally (now `Wrap`). Added `test/m11_accessibility_test.dart` regression test covering Search results, Library, Details actions/delete dialog and Settings at 2x text.
+- Updated `test/search_test.dart` scroll drag to the new `CustomScrollView`.
+- Privacy review: app manifest has no permissions, `allowBackup=false`, backup/data-extraction rules exclude app data for cloud backup and device transfer; debug merged manifest takes network permissions from ML Kit libraries only; release manifest inspection NOT PERFORMED. No privacy claims beyond verified behavior.
+- Benchmarks (1,000/5,000 search records, OCR/thumbnail timing): NOT PERFORMED (device only); no speed numbers claimed and none invented.
+- Host checks: `flutter analyze` exit 0; `flutter test` exit 0 (111 tests); `flutter build apk --debug` exit 0.
+- Device checks (`adb devices` empty): all physical QA, integration tests, airplane-mode bundled OCR, native picker/share/clipboard/delete, backup/second device, TalkBack/large text: NOT PERFORMED.
+- Report: `07_Testing_and_QA/TEST_REPORTS/M11_QA_REPORT.md` (includes QA matrix mapping and owner device checklist).
+- M00–M11 complete within host constraints. M12/release, signing and distribution remain not authorized and were not started. MVP is not release-ready while device checks are pending.
