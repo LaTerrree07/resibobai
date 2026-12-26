@@ -1,2 +1,0 @@
-# Phase 10 — future improvements (not authorized)
-After stable MVP, consider in order: measured search/index optimization (FTS if needed), duplicate detection, favorites/custom collections, export/backup with explicit user control, automatic screenshot detection (permission/privacy review), more OCR scripts, semantic search/summarization only if genuinely offline and zero-cost, encrypted vault, widgets. No automatic implementation. Release preparation deferred until owner approval. Re-evaluate based on real use, not novelty.

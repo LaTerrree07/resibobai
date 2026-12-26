@@ -1,14 +1,113 @@
-# ResiboBai — master development handoff v1.0
-Naay resibo, walay lusot.
+<p align="center">
+  <img src="assets/brand/smart-scan-primary.png" alt="ResiboBai logo" width="128" />
+</p>
 
-Android-first, offline-first screenshot organizer. Planning and assets only; no Flutter application has been created or tested. This is the canonical handoff. Extract so this README is at `C:\Projects\ResiboBai\README.md` (not a nested duplicate). Preserve existing files and never overwrite an existing Git repository blindly.
+<h1 align="center">ResiboBai</h1>
 
-## Start here
-1. Read FREEBUFF_START_HERE.md and AGENTS.md. Review the project files and privacy rules before allowing any agent commands.
-2. Verify Git, Freebuff, Flutter and private GitHub repository access. Connect the physical phone when available; no emulator.
-3. Launch Freebuff locally from the project root. Send the contents of `MASTER_EXECUTION_PROMPT.md` once to authorize the scoped continuous run. No separate milestone prompts are required unless resuming or debugging.
-4. Inspect DEVELOPMENT_PROGRESS.md and Git commits afterward. Do not merge into main until owner review and physical QA.
+<p align="center">
+  <strong>Naay resibo, walay lusot.</strong>
+</p>
 
-The master prompt authorizes M00–M11 only, conditional on gates. M12 public release, signing and APK distribution are deferred. Freebuff is interactive and may stop on approval prompts, limits, errors, authentication or tool access; no overnight completion guarantee. Project instructions are not a security sandbox. Do not grant blanket access.
+<p align="center">
+  Offline-first screenshot organizer for Android. Import screenshots, run on-device OCR,
+  categorize them, and search them locally. No account and no cloud upload.
+</p>
 
-The included existing brand PNG/SVG assets and design specification are real files. Manrope font and its OFL license must be obtained from the official source at implementation; not bundled. No Figma source, outlined wordmark, APK, signing key, private data or application code is provided. All QA statuses are unperformed. The package contains synthetic fixture images and reference labels; they are not OCR results.
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#known-limitations">Known limitations</a>
+</p>
+
+## Technology
+
+[![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com)
+[![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org)
+[![Google ML Kit](https://img.shields.io/badge/Google%20ML%20Kit-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://developers.google.com/ml-kit)
+[![Material Design 3](https://img.shields.io/badge/Material%20Design%203-757575?style=for-the-badge&logo=materialdesign&logoColor=white)](https://m3.material.io)
+
+## Development tools
+
+[![Visual Studio Code](https://img.shields.io/badge/Visual%20Studio%20Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com)
+[![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)](https://git-scm.com)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com)
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Home screen" width="24%" />
+  <img src="docs/screenshots/library.png" alt="Library screen" width="24%" />
+  <img src="docs/screenshots/search.png" alt="Search screen" width="24%" />
+  <img src="docs/screenshots/details.png" alt="Details screen" width="24%" />
+</p>
+
+## Overview
+
+ResiboBai is an Android app for organizing screenshots. It imports images through the
+system photo picker, runs OCR on the device with Google ML Kit, categorizes them with a
+bundled keyword dictionary, and stores everything in a local SQLite database. Search runs
+across OCR text, filenames, categories, folders, notes, and legacy metadata.
+
+## Features
+
+- Import screenshots through the Android system photo picker.
+- On-device OCR with Google ML Kit. No network required.
+- Automatic categorization using a bundled keyword dictionary.
+- Full-text search across OCR text, filenames, categories, folders, notes, and legacy metadata.
+- Nested folders, favorites, and personal notes.
+- Category, folder, and date filters.
+- Batch select, move, favorite, and delete.
+- Exact duplicate detection.
+- Light, dark, and system themes.
+- Manrope typography.
+
+## Architecture
+
+The app uses a simplified MVVM structure with ChangeNotifier and repositories.
+
+- UI screens and widgets live in `lib/ui`.
+- View models and controllers live in `lib/app`.
+- Repositories and services live in `lib/data`.
+- Core constants, theme, and utilities live in `lib/core`.
+- SQLite access is in `lib/data/services/resibo_database.dart`.
+- OCR runs through `lib/data/services/ocr_engine.dart` and `ocr_queue.dart`.
+- Storage paths are resolved in `lib/core/utils/archive_paths.dart`.
+
+See `docs/ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`, and `docs/DATA_STORAGE.md` for details.
+
+## Setup
+
+Prerequisites: Flutter 3.47+, Android SDK, JDK 17.
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+flutter build apk --release
+```
+
+For signing and device setup, see `docs/RELEASE_SIGNING.md` and `docs/INSTALLATION_AND_UPDATES.md`.
+
+## Privacy
+
+All data stays on the device. The app has no network permission of its own and does not
+upload screenshots or OCR text. Backups are disabled.
+
+See `docs/PRIVACY_AND_SECURITY.md`.
+
+## Known limitations
+
+See `docs/KNOWN_LIMITATIONS.md`.
+
+## License
+
+The app bundles the Manrope font under the SIL Open Font License. See
+`assets/licenses/Manrope-OFL.txt`.
+
+ResiboBai is an independently developed personal project built with AI-assisted development using Freebuff.

@@ -1,0 +1,38 @@
+name: resibobai
+description: "ResiboBai — offline-first screenshot organizer. Naay resibo, walay lusot."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite: ^2.4.8
+  image_picker: ^1.2.4
+  image_picker_android: ^0.8.13+26
+  image_picker_platform_interface: ^2.11.2
+  path_provider: ^2.1.7
+  path: ^1.9.1
+  google_mlkit_text_recognition: ^1.0.3
+  share_plus: ^13.3.1
+  crypto: ^3.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Variable.ttf
+  assets:
+    - assets/licenses/Manrope-OFL.txt
+    - assets/brand/smart-scan-primary.png
+    - assets/keywords/KEYWORD_DICTIONARY.json

@@ -1,0 +1,64 @@
+{
+  "minimum_score": 4,
+  "minimum_lead": 2,
+  "fallback": "Others",
+  "rules": {
+    "Receipts": {
+      "transaction successful": 5,
+      "reference number": 4,
+      "gcash": 3,
+      "maya": 2,
+      "amount": 2,
+      "payment": 2
+    },
+    "Chats": {
+      "message": 2,
+      "delivered": 3,
+      "typing": 3,
+      "seen": 2,
+      "reply": 2
+    },
+    "Work & Study": {
+      "assignment": 3,
+      "meeting": 3,
+      "deadline": 3,
+      "lecture": 3,
+      "project": 2,
+      "homework": 3
+    },
+    "Notes": {
+      "shopping list": 5,
+      "to-do": 4,
+      "checklist": 3,
+      "reminder": 3,
+      "notes": 2
+    },
+    "Gaming": {
+      "match victory": 5,
+      "match defeat": 5,
+      "ranked match": 4,
+      "achievement unlocked": 5,
+      "leaderboard": 3,
+      "game over": 4,
+      "battle pass": 3,
+      "respawn": 2
+    },
+    "Shopping": {
+      "add to cart": 5,
+      "shopping cart": 4,
+      "product listing": 4,
+      "wishlist": 3,
+      "voucher": 2,
+      "checkout": 2,
+      "product price": 2
+    },
+    "Social Media": {
+      "follow request": 5,
+      "followers": 2,
+      "repost": 3,
+      "post insights": 5,
+      "story views": 4,
+      "profile bio": 3
+    }
+  }
+}
