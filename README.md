@@ -51,24 +51,25 @@
 For ordinary users. No account, internet connection for core features, or computer is required.
 
 Minimum supported Android version: Android 7.0 (API 24) or later.
+APK version: 1.0.0.
 
-1. Visit the GitHub Releases page.
-2. Download the appropriate ResiboBai APK using your Android phone.
+1. Open the Google Drive download link on your Android phone.
+2. Download the ResiboBai APK.
 3. Open the downloaded APK from your Downloads folder.
 4. If prompted, allow installation from the browser or file manager you are using.
 5. Tap Install.
 6. Open ResiboBai and start importing screenshots.
 
-No signed release APK is published yet. The public download is not available at this time.
+This download is a debug build for manual testing. It is not a signed release.
 
 <p align="center">
-  <a href="https://github.com/LaTerrree07/resibobai/releases">
+  <a href="https://drive.google.com/file/d/1oRgL0YivS_zQs5ZgUtxXoI4M7JFQ7WBW/view?usp=drive_link">
     <img src="https://img.shields.io/badge/Download-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
   </a>
 </p>
 
-When a release is available, the APK download will be on the
-[GitHub Releases page](https://github.com/LaTerrree07/resibobai/releases).
+Download link:
+https://drive.google.com/file/d/1oRgL0YivS_zQs5ZgUtxXoI4M7JFQ7WBW/view?usp=drive_link
 
 To update: install the newer APK over the existing app. Do not uninstall first.
 Uninstalling first may remove your local data.
