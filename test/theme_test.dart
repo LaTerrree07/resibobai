@@ -36,7 +36,7 @@ double _contrast(Color a, Color b) {
 void main() {
   group('Approved color tokens', () {
     test('match 02_Branding_and_Assets/color-tokens.json', () {
-      final File file = File('../../02_Branding_and_Assets/color-tokens.json');
+      final File file = File('docs/color-tokens.json');
       expect(file.existsSync(), isTrue,
           reason: 'token file must be in repo root for this check');
       final Map<String, dynamic> tokens =

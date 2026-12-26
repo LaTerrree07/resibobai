@@ -1,2 +1,0 @@
-# Physical Android device only
-Settings > About phone > tap build number 7 times (manufacturer varies); enable USB debugging; connect USB data cable; accept trusted computer authorization; run flutter devices. Optional adb devices if platform-tools in PATH. OEM USB driver if needed: https://developer.android.com/studio/run/oem-usb . Never create virtual devices. Owner tests system picker, sharing, permission prompts and real offline workflow. If device absent, record NOT PERFORMED, host/build tasks may continue provisionally under AGENTS.md.

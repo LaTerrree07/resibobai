@@ -53,7 +53,7 @@ class _FakeEngine implements OcrEngine {
 }
 
 CategoryRuleSet _rules() => CategoryRuleSet.fromJsonString(
-  File('../../04_Architecture_and_Database/KEYWORD_DICTIONARY.json')
+  File('assets/keywords/KEYWORD_DICTIONARY.json')
       .readAsStringSync(),
 );
 

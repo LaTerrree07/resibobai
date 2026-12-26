@@ -1,29 +1,28 @@
-# ResiboBai
+<p align="center">
+  <img src="assets/brand/smart-scan-primary.png" alt="ResiboBai logo" width="128" />
+</p>
 
-Offline-first screenshot organizer for Android.
+<h1 align="center">ResiboBai</h1>
 
-ResiboBai keeps screenshots searchable without cloud access. It imports images from
-the device photo picker, runs on-device OCR, categorizes them, and stores them in
-a local SQLite database.
+<p align="center">
+  <strong>Naay resibo, walay lusot.</strong>
+</p>
 
-ResiboBai is an independently developed personal project built with
-AI-assisted development using Freebuff.
+<p align="center">
+  Offline-first screenshot organizer for Android. Import screenshots, run on-device OCR,
+  categorize them, and search them locally. No account and no cloud upload.
+</p>
 
-## Features
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#known-limitations">Known limitations</a>
+</p>
 
-- Import screenshots through the Android system photo picker.
-- On-device OCR with Google ML Kit (offline).
-- Automatic categorization using a bundled keyword dictionary.
-- Full-text search across OCR text, filenames, categories, folders, notes and
-  legacy metadata.
-- Nested folders, favorites and personal notes.
-- Category, folder and date filters.
-- Batch select, move, favorite and delete.
-- Exact duplicate detection.
-- Light, dark and system themes.
-- Manrope typography.
-
-## Tech stack
+## Technology
 
 [![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
@@ -38,28 +37,77 @@ AI-assisted development using Freebuff.
 [![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)](https://git-scm.com)
 [![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com)
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Home screen" width="24%" />
+  <img src="docs/screenshots/library.png" alt="Library screen" width="24%" />
+  <img src="docs/screenshots/search.png" alt="Search screen" width="24%" />
+  <img src="docs/screenshots/details.png" alt="Details screen" width="24%" />
+</p>
+
+## Overview
+
+ResiboBai is an Android app for organizing screenshots. It imports images through the
+system photo picker, runs OCR on the device with Google ML Kit, categorizes them with a
+bundled keyword dictionary, and stores everything in a local SQLite database. Search runs
+across OCR text, filenames, categories, folders, notes, and legacy metadata.
+
+## Features
+
+- Import screenshots through the Android system photo picker.
+- On-device OCR with Google ML Kit. No network required.
+- Automatic categorization using a bundled keyword dictionary.
+- Full-text search across OCR text, filenames, categories, folders, notes, and legacy metadata.
+- Nested folders, favorites, and personal notes.
+- Category, folder, and date filters.
+- Batch select, move, favorite, and delete.
+- Exact duplicate detection.
+- Light, dark, and system themes.
+- Manrope typography.
+
+## Architecture
+
+The app uses a simplified MVVM structure with ChangeNotifier and repositories.
+
+- UI screens and widgets live in `lib/ui`.
+- View models and controllers live in `lib/app`.
+- Repositories and services live in `lib/data`.
+- Core constants, theme, and utilities live in `lib/core`.
+- SQLite access is in `lib/data/services/resibo_database.dart`.
+- OCR runs through `lib/data/services/ocr_engine.dart` and `ocr_queue.dart`.
+- Storage paths are resolved in `lib/core/utils/archive_paths.dart`.
+
+See `docs/ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`, and `docs/DATA_STORAGE.md` for details.
+
 ## Setup
 
 Prerequisites: Flutter 3.47+, Android SDK, JDK 17.
 
-```
-cd 10_Application_Source/resibobai
+```bash
 flutter pub get
 flutter analyze
 flutter test
 flutter build apk --debug
+flutter build apk --release
 ```
+
+For signing and device setup, see `docs/RELEASE_SIGNING.md` and `docs/INSTALLATION_AND_UPDATES.md`.
 
 ## Privacy
 
-All data stays on the device. The app has no network permission of its own and
-does not upload screenshots or OCR text. Backups are disabled.
+All data stays on the device. The app has no network permission of its own and does not
+upload screenshots or OCR text. Backups are disabled.
+
+See `docs/PRIVACY_AND_SECURITY.md`.
 
 ## Known limitations
 
-See `07_Testing_and_QA/KNOWN_LIMITATIONS.md`.
+See `docs/KNOWN_LIMITATIONS.md`.
 
 ## License
 
 The app bundles the Manrope font under the SIL Open Font License. See
-`10_Application_Source/resibobai/assets/licenses/Manrope-OFL.txt`.
+`assets/licenses/Manrope-OFL.txt`.
+
+ResiboBai is an independently developed personal project built with AI-assisted development using Freebuff.

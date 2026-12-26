@@ -9,7 +9,7 @@ import 'package:resibobai/data/services/categorizer.dart';
 
 String _readDictionarySource() {
   final File file = File(
-    '../../04_Architecture_and_Database/KEYWORD_DICTIONARY.json',
+    'assets/keywords/KEYWORD_DICTIONARY.json',
   );
   return file.readAsStringSync();
 }
@@ -148,7 +148,7 @@ void main() {
 
   test('fixture manifest reference texts match expected categories', () {
     final File manifestFile = File(
-      '../../07_Testing_and_QA/SYNTHETIC_TEST_DATA/manifest.json',
+      'test/synthetic_test_data/manifest.json',
     );
     final List<dynamic> manifest =
         jsonDecode(manifestFile.readAsStringSync()) as List<dynamic>;

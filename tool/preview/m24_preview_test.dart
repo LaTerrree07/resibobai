@@ -251,7 +251,7 @@ Future<void> _pumpApp(
 
 String _previewRoot() {
   final String dir = Platform.environment['M24_PREVIEW_DIR'] ?? 'before';
-  return '../../../../07_Testing_and_QA/TEST_REPORTS/M24_PREVIEWS/$dir';
+  return '../../archive/07_Testing_and_QA/TEST_REPORTS/M24_PREVIEWS/$dir';
 }
 
 Future<void> _capture(WidgetTester tester, String name) async {
