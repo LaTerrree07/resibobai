@@ -284,7 +284,7 @@ void main() {
         find.byKey(const ValueKey<String>('library-filter-button')),
       );
       await tester.pumpAndSettle();
-      final SwitchListTile favoritesTile = tester.widget<SwitchListTile>(
+      final Switch favoritesTile = tester.widget<Switch>(
         find.byKey(const ValueKey<String>('filter-favorites-only')),
       );
       expect(favoritesTile.value, isTrue);

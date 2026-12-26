@@ -382,3 +382,13 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Updated `FINAL_DEVICE_QA_CHECKLIST.md` with the M24 device checklist and wrote `07_Testing_and_QA/TEST_REPORTS/M24_TEST_REPORT.md` (audit findings, before/after changes, previews, tests, commits, APK path, limitations, pending device checks).
 - No schema change, no new dependency, no new feature; preserved branding, Manrope, palette, themes, two Library views, eight built-in categories, folders, shared filter sheet and offline behavior.
 - Checks: `flutter analyze` clean; `flutter test` 238 passed; `flutter build apk --debug` exit 0 (213,329,183 bytes). Device/visual checks NOT PERFORMED (PENDING DEVICE QA).
+
+## 2026-12-26 — M24-F final Library and filter UI/UX refinement
+
+- Library Screenshots toolbar now uses a count plus sort label on the left and grouped Sort, Grid/List and Filter buttons on the right, with a filter count badge, active filter plain-text summary and Clear action; no reserved empty space.
+- Folders view keeps a dedicated folder count and sorting/New folder row; nested folder header keeps breadcrumbs and distinct sections.
+- `TonalSegmentedControl` segments now expand full width and wrap labels for narrow screens and enlarged text.
+- Shared filter sheet uses progressive disclosure: Category, Folder, Date added and Favorites only primary rows; hierarchical folder picker; Include subfolders only when applicable; Reset and Apply; draft state preserved.
+- Back navigation audit: secondary and nested destinations keep visible system back controls; Details preserves originating view, filters, sorting and scroll position.
+- Tests updated to the new filter sheet keys; no database or dependency changes.
+- Checks: `flutter analyze` clean (info/warnings only); `flutter test` 238 passed; `flutter build apk --debug` exit 0. Device/visual checks NOT PERFORMED (PENDING DEVICE QA).

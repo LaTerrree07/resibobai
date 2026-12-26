@@ -7,6 +7,7 @@ import '../data/models/folder_models.dart';
 import '../data/models/import_date_filter.dart';
 import '../data/models/screenshot.dart';
 import '../data/models/settings_models.dart';
+import '../core/constants/app_strings.dart';
 import '../data/repositories/screenshot_repository.dart';
 import 'settings_controller.dart';
 
@@ -30,6 +31,7 @@ class LibraryViewModel extends ChangeNotifier {
   List<Screenshot> _items = const <Screenshot>[];
   final List<Category> _categories = Category.seeds;
   List<CategoryCount> _categoryCounts = const <CategoryCount>[];
+  List<Folder> _folders = const <Folder>[];
   int _allTotal = 0;
   int _total = 0;
   int? _selectedCategoryId;
@@ -50,6 +52,7 @@ class LibraryViewModel extends ChangeNotifier {
 
   List<Screenshot> get items => _items;
   List<Category> get categories => _categories;
+  List<Folder> get folders => _folders;
   List<CategoryCount> get categoryCounts => _categoryCounts;
   int get allTotal => _allTotal;
   int get total => _total;
@@ -91,6 +94,41 @@ class LibraryViewModel extends ChangeNotifier {
       _folderFilterId != null ||
       _unfiledOnly ||
       _dateFilter.isActive;
+
+  /// Lightweight plain-text summary of active filters, such as
+  /// "Receipts · Favorites". Returns an empty string when none are active.
+  String get activeFilterSummary {
+    final List<String> parts = <String>[];
+    if (_selectedCategoryId != null) {
+      final Category category = _categories.firstWhere(
+        (Category c) => c.id == _selectedCategoryId,
+        orElse: () => Category.seeds.last,
+      );
+      parts.add(category.name);
+    }
+    if (_unfiledOnly) {
+      parts.add(AppStrings.unfiled);
+    } else if (_folderFilterId != null) {
+      final Folder folder = _folders.firstWhere(
+        (Folder f) => f.id == _folderFilterId,
+        orElse: () => Folder(
+          id: _folderFilterId!,
+          name: 'Folder',
+          parentId: null,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+      parts.add(folder.name);
+    }
+    if (_dateFilter.isActive) {
+      parts.add(_dateFilter.label());
+    }
+    if (_favoritesOnly) {
+      parts.add(AppStrings.favorites);
+    }
+    return parts.join(' · ');
+  }
   bool get loading => _loading;
   bool get selectionMode => _selectionMode;
   int get selectedCount => _selectedIds.length;
@@ -219,6 +257,8 @@ class LibraryViewModel extends ChangeNotifier {
       final int limit = keepLoaded
           ? (_items.isEmpty ? pageSize : _items.length)
           : pageSize;
+      final List<Folder> allFolders = await repository.allFolders();
+      _folders = allFolders;
       final ImportDateBounds bounds = _dateFilter.resolveBounds();
       final List<Screenshot> list = await repository.readyScreenshots(
         categoryId: _selectedCategoryId,

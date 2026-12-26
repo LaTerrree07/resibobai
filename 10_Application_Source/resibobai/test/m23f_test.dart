@@ -339,17 +339,19 @@ void main() {
       expect(find.text(AppStrings.filterTitle), findsOneWidget);
       expect(find.text(AppStrings.category), findsOneWidget);
       expect(find.text(AppStrings.folder), findsOneWidget);
-      expect(find.text(AppStrings.includeSubfolders), findsOneWidget);
       expect(find.text(AppStrings.importedDate), findsOneWidget);
       expect(find.text(AppStrings.favoritesOnly), findsOneWidget);
       expect(find.byType(FilterChip), findsNothing);
       expect(find.byType(ChoiceChip), findsNothing);
+      await _tapKey(tester, 'filter-folder-row');
       await _tapKey(tester, 'filter-folder-${work.id}');
       await _tapKey(tester, 'filter-apply');
       expect(find.text('1 screenshots'), findsOneWidget);
       expect(find.text('work_receipt.png'), findsOneWidget);
 
       await _tapKey(tester, 'library-filter-button');
+      await _tapKey(tester, 'filter-folder-row');
+      await _tapKey(tester, 'filter-folder-${work.id}');
       await _tapKey(tester, 'filter-include-subfolders');
       await _tapKey(tester, 'filter-apply');
       expect(find.text('2 screenshots'), findsOneWidget);
@@ -357,6 +359,7 @@ void main() {
 
       // Unfiled folder option.
       await _tapKey(tester, 'library-filter-button');
+      await _tapKey(tester, 'filter-folder-row');
       await _tapKey(tester, 'filter-folder-unfiled');
       await _tapKey(tester, 'filter-apply');
       expect(find.text('1 screenshots'), findsOneWidget);
@@ -364,6 +367,7 @@ void main() {
 
       // Cancel keeps filters; Reset needs Apply.
       await _tapKey(tester, 'library-filter-button');
+      await _tapKey(tester, 'filter-folder-row');
       await _tapKey(tester, 'filter-folder-all');
       await _tapKey(tester, 'filter-cancel');
       expect(find.text('unfiled_note.png'), findsOneWidget);
@@ -385,6 +389,7 @@ void main() {
 
       await _tapKey(tester, 'search-filter-button');
       expect(find.text(AppStrings.filterTitle), findsOneWidget);
+      await _tapKey(tester, 'filter-folder-row');
       await _tapKey(tester, 'filter-folder-${work.id}');
       await _tapKey(tester, 'filter-apply');
       expect(find.text(AppStrings.searchResultCount(1)), findsOneWidget);
@@ -398,8 +403,10 @@ void main() {
       expect(find.text('nested_chat.png'), findsOneWidget);
 
       await _tapKey(tester, 'search-filter-button');
+      await _tapKey(tester, 'filter-category-row');
       await _tapKey(tester, 'filter-category-2');
       await _tapKey(tester, 'filter-favorites-only');
+      await _tapKey(tester, 'filter-date-row');
       await _tapKey(tester, 'filter-date-today');
       await _tapKey(tester, 'filter-apply');
       expect(find.text(AppStrings.searchResultCount(1)), findsOneWidget);
@@ -424,6 +431,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('library-view-screenshots')),
           findsOneWidget);
       await _tapKey(tester, 'library-filter-button');
+      await _tapKey(tester, 'filter-category-row');
       final SemanticsHandle handle = tester.ensureSemantics();
       final SemanticsData selected = tester
           .getSemantics(

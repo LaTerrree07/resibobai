@@ -205,6 +205,8 @@ void main() {
         );
         await _settle(tester);
         expect(find.text(AppStrings.filterTitle), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey<String>('filter-category-row')));
+        await _settle(tester);
         await tester.tap(find.byKey(const ValueKey<String>('filter-category-1')));
         await _settle(tester);
         await tester.tap(find.text(AppStrings.cancel));
@@ -230,6 +232,10 @@ void main() {
           find.byKey(const ValueKey<String>('library-filter-button')),
         );
         await _settle(tester);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('filter-date-row')),
+        );
+        await _settle(tester);
         await tester.ensureVisible(find.text(AppStrings.dateFilterToday));
         await _settle(tester);
         await tester.tap(find.text(AppStrings.dateFilterToday));
@@ -253,7 +259,7 @@ void main() {
           find.byKey(const ValueKey<String>('library-filter-button')),
         );
         await _settle(tester);
-        final SwitchListTile favoritesTile = tester.widget<SwitchListTile>(
+        final Switch favoritesTile = tester.widget<Switch>(
           find.byKey(const ValueKey<String>('filter-favorites-only')),
         );
         expect(favoritesTile.value, isTrue);

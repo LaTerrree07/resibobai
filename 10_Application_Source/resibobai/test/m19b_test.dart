@@ -362,7 +362,9 @@ void main() {
       // Open the shared filter sheet from Search and choose Today.
       await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.dateFilterAllTime), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('filter-date-row')));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.dateFilterAllTime), findsWidgets);
       expect(find.text(AppStrings.dateFilterLast7Days), findsOneWidget);
       expect(find.text(AppStrings.dateFilterCustom), findsOneWidget);
       await tester.ensureVisible(

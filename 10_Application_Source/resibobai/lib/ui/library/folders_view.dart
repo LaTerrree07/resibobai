@@ -297,6 +297,13 @@ class _FoldersViewState extends State<FoldersView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
+                  if (viewModel.atRoot && !viewModel.showingUnfiled) ...<Widget>[
+                    Text(
+                      '${viewModel.allFolderCount} ${viewModel.allFolderCount == 1 ? 'folder' : 'folders'}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final bool stacked =

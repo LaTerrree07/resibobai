@@ -675,12 +675,16 @@ void main() {
       // Category filter includes Others and can hide results.
       await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-category-row')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('filter-category-6')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.noResultsHeadline), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-category-row')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('filter-category-all')));
       await tester.pumpAndSettle();

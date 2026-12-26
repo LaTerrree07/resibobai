@@ -315,6 +315,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
     viewModel.setSelectedIds(readyFailed);
   }
 
+  int _activeFilterCount(LibraryViewModel vm) {
+    int count = 0;
+    if (vm.selectedCategoryId != null) count++;
+    if (vm.unfiledOnly || vm.folderFilterId != null) count++;
+    if (vm.dateFilter.isActive) count++;
+    if (vm.favoritesOnly) count++;
+    return count == 0 ? 1 : count;
+  }
+
   Future<void> _openFilters() async {
     List<Folder> folders;
     try {
@@ -327,6 +336,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       context,
       categories: viewModel.categories,
       folders: folders,
+      repository: viewModel.repository,
       initial: FilterValues(
         categoryId: viewModel.selectedCategoryId,
         folderId: viewModel.folderFilterId,
@@ -504,61 +514,57 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: TonalSegmentedControl<LibrarySection>(
-                                selected: viewModel.section,
-                                onChanged: viewModel.selectSection,
-                                segments: const <TonalSegment<LibrarySection>>[
-                                  TonalSegment<LibrarySection>(
-                                    value: LibrarySection.screenshots,
-                                    label: AppStrings.libraryViewScreenshots,
-                                    icon: Icons.photo_library_outlined,
-                                    key: ValueKey<String>(
-                                      'library-view-screenshots',
-                                    ),
-                                  ),
-                                  TonalSegment<LibrarySection>(
-                                    value: LibrarySection.folders,
-                                    label: AppStrings.libraryViewFolders,
-                                    icon: Icons.folder_outlined,
-                                    key: ValueKey<String>(
-                                      'library-view-folders',
-                                    ),
-                                  ),
-                                ],
-                              ),
+                      TonalSegmentedControl<LibrarySection>(
+                        selected: viewModel.section,
+                        onChanged: viewModel.selectSection,
+                        segments: const <TonalSegment<LibrarySection>>[
+                          TonalSegment<LibrarySection>(
+                            value: LibrarySection.screenshots,
+                            label: AppStrings.libraryViewScreenshots,
+                            icon: Icons.photo_library_outlined,
+                            key: ValueKey<String>(
+                              'library-view-screenshots',
                             ),
                           ),
-                          IconButton(
-                            key: const ValueKey<String>(
-                              'library-filter-button',
-                            ),
-                            tooltip: AppStrings.filter,
-                            onPressed: _openFilters,
-                            icon: Badge(
-                              isLabelVisible: viewModel.hasActiveFilters,
-                              smallSize: 8,
-                              child: const Icon(Icons.tune_rounded),
+                          TonalSegment<LibrarySection>(
+                            value: LibrarySection.folders,
+                            label: AppStrings.libraryViewFolders,
+                            icon: Icons.folder_outlined,
+                            key: ValueKey<String>(
+                              'library-view-folders',
                             ),
                           ),
                         ],
                       ),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              foldersView
-                                  ? '${_foldersViewModel.allFolderCount} ${_foldersViewModel.allFolderCount == 1 ? 'folder' : 'folders'}'
-                                  : '${viewModel.hasActiveFilters ? viewModel.total : viewModel.allTotal} screenshots',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: brand.textSecondary),
+                      if (!foldersView) ...<Widget>[
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        '${viewModel.hasActiveFilters ? viewModel.total : viewModel.allTotal} screenshots',
+                                        style: Theme.of(context).textTheme.titleSmall,
+                                      ),
+                                      Text(
+                                        '${AppStrings.sortBy}: ${viewModel.sortOrder == LibrarySortOrder.newestFirst ? AppStrings.sortNewest : AppStrings.sortOldest}',
+                                        style: Theme.of(context).textTheme.bodySmall
+                                            ?.copyWith(color: brand.textSecondary),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          if (!foldersView) ...<Widget>[
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: <Widget>[
                             PopupMenuButton<LibrarySortOrder>(
                               tooltip: AppStrings.sortBy,
                               icon: const Icon(Icons.swap_vert_rounded),
@@ -596,9 +602,46 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                     : Icons.grid_view_outlined,
                               ),
                             ),
+                            IconButton(
+                              key: const ValueKey<String>(
+                                'library-filter-button',
+                              ),
+                              tooltip: AppStrings.filter,
+                              onPressed: _openFilters,
+                              icon: Badge(
+                                isLabelVisible: viewModel.hasActiveFilters,
+                                label: viewModel.hasActiveFilters
+                                    ? Text('${_activeFilterCount(viewModel)}')
+                                    : null,
+                                smallSize: 8,
+                                child: const Icon(Icons.tune_rounded),
+                              ),
+                            ),
+                              ],
+                            ),
                           ],
+                        ),
+                        if (viewModel.hasActiveFilters) ...<Widget>[
+                          const SizedBox(height: AppSpacing.xs),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  viewModel.activeFilterSummary,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: brand.textSecondary),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: viewModel.clearAllFilters,
+                                child: const Text('Clear'),
+                              ),
+                            ],
+                          ),
                         ],
-                      ),
+                      ],
                     ],
                   ),
                 ),

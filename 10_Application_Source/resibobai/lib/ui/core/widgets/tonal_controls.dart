@@ -143,10 +143,11 @@ class TonalSegmentedControl<T> extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: MainAxisSize.max,
         children: segments.map((TonalSegment<T> segment) {
           final bool isSelected = segment.value == selected;
-          return Semantics(
+          return Expanded(
+            child: Semantics(
             button: true,
             selected: isSelected,
             label: segment.label,
@@ -192,9 +193,12 @@ class TonalSegmentedControl<T> extends StatelessWidget {
                         ),
                         const SizedBox(width: AppSpacing.xs),
                       ],
-                      Text(
-                        segment.label,
-                        style: Theme.of(context).textTheme.labelLarge
+                      Flexible(
+                        child: Text(
+                          segment.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelLarge
                             ?.copyWith(
                               color: isSelected
                                   ? scheme.onPrimaryContainer
@@ -204,12 +208,14 @@ class TonalSegmentedControl<T> extends StatelessWidget {
                                   : FontWeight.w500,
                             ),
                       ),
+                      ),
                     ],
                   ),
                 ),
               ),
             ),
-          );
+          ),
+        );
         }).toList(growable: false),
       ),
     );

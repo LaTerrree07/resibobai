@@ -538,6 +538,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('search-filter-button')));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.filterTitle), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('filter-folder-row')));
+      await tester.pumpAndSettle();
       expect(find.text('Work > Receipts'), findsWidgets);
       await tester.tap(
         find.byKey(ValueKey<String>('filter-folder-${work.id}')),

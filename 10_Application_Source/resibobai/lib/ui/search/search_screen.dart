@@ -74,6 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
       context,
       categories: viewModel.categories,
       folders: viewModel.folders,
+      repository: viewModel.repository,
       initial: FilterValues(
         categoryId: viewModel.selectedCategoryId,
         folderId: viewModel.folderFilterId,

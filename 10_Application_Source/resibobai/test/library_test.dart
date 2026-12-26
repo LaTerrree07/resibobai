@@ -269,6 +269,8 @@ void main() {
         find.byKey(const ValueKey<String>('library-filter-button')),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-category-row')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('filter-category-6')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('filter-apply')));
@@ -281,6 +283,8 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey<String>('library-filter-button')),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('filter-category-row')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('filter-category-8')));
       await tester.pumpAndSettle();

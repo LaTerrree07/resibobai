@@ -6,7 +6,9 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../data/models/folder_models.dart';
 import '../../../data/models/import_date_filter.dart';
 import '../../../data/models/settings_models.dart';
+import '../../../data/repositories/screenshot_repository.dart';
 import 'app_widgets.dart';
+import 'folder_picker_sheet.dart';
 
 /// Filter state shared by the Library and Search filter sheets.
 class FilterValues {
@@ -42,6 +44,7 @@ Future<FilterValues?> showFilterSheet(
   required List<Category> categories,
   required List<Folder> folders,
   required FilterValues initial,
+  ScreenshotRepository? repository,
 }) {
   return showModalBottomSheet<FilterValues>(
     context: context,
@@ -51,6 +54,7 @@ Future<FilterValues?> showFilterSheet(
       categories: categories,
       folders: folders,
       initial: initial,
+      repository: repository,
     ),
   );
 }
@@ -60,11 +64,13 @@ class _FilterSheet extends StatefulWidget {
     required this.categories,
     required this.folders,
     required this.initial,
+    this.repository,
   });
 
   final List<Category> categories;
   final List<Folder> folders;
   final FilterValues initial;
+  final ScreenshotRepository? repository;
 
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
@@ -153,13 +159,126 @@ class _FilterSheetState extends State<_FilterSheet> {
     return names.join(' > ');
   }
 
-  Widget _sectionLabel(BuildContext context, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          color: AppBrandColors.of(context).textSecondary,
+  String _categoryValue() {
+    if (_categoryId == null) return AppStrings.allCategories;
+    for (final Category category in widget.categories) {
+      if (category.id == _categoryId) return category.name;
+    }
+    return AppStrings.allCategories;
+  }
+
+  String _folderValue() {
+    if (_unfiledOnly) return AppStrings.unfiled;
+    if (_folderId == null) return AppStrings.allFolders;
+    return _folderPath(_folderId!);
+  }
+
+  String _dateKey(ImportDatePreset preset) {
+    switch (preset) {
+      case ImportDatePreset.allTime:
+        return 'filter-date-all';
+      case ImportDatePreset.today:
+        return 'filter-date-today';
+      case ImportDatePreset.last7Days:
+        return 'filter-date-last7';
+      case ImportDatePreset.thisMonth:
+        return 'filter-date-month';
+      case ImportDatePreset.custom:
+        return 'filter-date-custom';
+    }
+  }
+
+  String _dateValue() {
+    if (!_dateFilter.isActive) return AppStrings.dateFilterAllTime;
+    return _dateFilter.label();
+  }
+
+  Future<void> _openCategorySelector() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppSheetHeader(
+                title: AppStrings.category,
+                onClose: () => Navigator.of(sheetContext).pop(),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _TonalChoicePill(
+                key: const ValueKey<String>('filter-category-all'),
+                label: AppStrings.allCategories,
+                selected: _categoryId == null,
+                onTap: () {
+                  setState(() => _categoryId = null);
+                  Navigator.of(sheetContext).pop();
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (final Category category in widget.categories) ...<Widget>[
+                _TonalChoicePill(
+                  key: ValueKey<String>('filter-category-${category.id}'),
+                  label: category.name,
+                  selected: _categoryId == category.id,
+                  onTap: () {
+                    setState(() => _categoryId = category.id);
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row({
+    Key? key,
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+    Widget? trailing,
+  }) {
+    final AppBrandColors brand = AppBrandColors.of(context);
+    return Material(
+      key: key,
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(label, style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: brand.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              if (trailing != null) trailing,
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
         ),
       ),
     );
@@ -168,15 +287,6 @@ class _FilterSheetState extends State<_FilterSheet> {
   @override
   Widget build(BuildContext context) {
     final AppBrandColors brand = AppBrandColors.of(context);
-    final ImportDateFilter customFilter =
-        _dateFilter.preset == ImportDatePreset.custom
-        ? _dateFilter
-        : const ImportDateFilter.allTime();
-    final List<Folder> sorted = List<Folder>.of(widget.folders)
-      ..sort((a, b) {
-        final int byPath = _folderPath(a.id).compareTo(_folderPath(b.id));
-        return byPath != 0 ? byPath : a.id.compareTo(b.id);
-      });
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -204,151 +314,66 @@ class _FilterSheetState extends State<_FilterSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    _sectionLabel(context, AppStrings.category),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: <Widget>[
-                        _TonalChoicePill(
-                          key: const ValueKey<String>('filter-category-all'),
-                          label: AppStrings.allCategories,
-                          selected: _categoryId == null,
-                          onTap: () => setState(() => _categoryId = null),
-                        ),
-                        for (final Category category in widget.categories)
-                          _TonalChoicePill(
-                            key: ValueKey<String>(
-                              'filter-category-${category.id}',
+                    _row(
+                      key: const ValueKey<String>('filter-category-row'),
+                      label: AppStrings.category,
+                      value: _categoryValue(),
+                      onTap: _openCategorySelector,
+                    ),
+                    const Divider(height: 1),
+                    // Folder row offers All / Unfiled / picker.
+                    _folderRow(),
+                    const Divider(height: 1),
+                    _row(
+                      key: const ValueKey<String>('filter-date-row'),
+                      label: AppStrings.importedDate,
+                      value: _dateValue(),
+                      onTap: _openDateSelector,
+                    ),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  AppStrings.favoritesOnly,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              ],
                             ),
-                            label: category.name,
-                            selected: _categoryId == category.id,
-                            onTap: () =>
-                                setState(() => _categoryId = category.id),
                           ),
-                      ],
+                          Switch(
+                            key: const ValueKey<String>('filter-favorites-only'),
+                            value: _favoritesOnly,
+                            onChanged: (bool value) =>
+                                setState(() => _favoritesOnly = value),
+                          ),
+                        ],
+                      ),
                     ),
-                    _sectionLabel(context, AppStrings.folder),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: <Widget>[
-                        _TonalChoicePill(
-                          key: const ValueKey<String>('filter-folder-all'),
-                          label: AppStrings.allFolders,
-                          selected: _folderId == null && !_unfiledOnly,
-                          onTap: () =>
-                              _selectFolder(null, unfiled: false),
-                        ),
-                        _TonalChoicePill(
-                          key: const ValueKey<String>('filter-folder-unfiled'),
-                          label: AppStrings.unfiled,
-                          selected: _unfiledOnly,
-                          onTap: () => _selectFolder(null, unfiled: true),
-                        ),
-                        for (final Folder folder in sorted)
-                          _TonalChoicePill(
-                            key: ValueKey<String>(
-                              'filter-folder-${folder.id}',
+                    if (_folderId != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              AppStrings.includeSubfolders,
+                              style: Theme.of(context).textTheme.bodyMedium,
                             ),
-                            label: _folderPath(folder.id),
-                            selected: _folderId == folder.id,
-                            onTap: () =>
-                                _selectFolder(folder.id, unfiled: false),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      margin: EdgeInsets.zero,
-                      child: SwitchListTile(
-                        key: const ValueKey<String>(
-                          'filter-include-subfolders',
-                        ),
-                        minTileHeight: AppSizes.minTouchTarget + 8,
-                        title: const Text(AppStrings.includeSubfolders),
-                        secondary: const Icon(Icons.account_tree_outlined),
-                        value: _folderId != null && _includeSubfolders,
-                        onChanged: _folderId == null
-                            ? null
-                            : (bool value) => setState(
-                                () => _includeSubfolders = value,
-                              ),
+                          Switch(
+                            key: const ValueKey<String>('filter-include-subfolders'),
+                            value: _includeSubfolders,
+                            onChanged: (bool value) =>
+                                setState(() => _includeSubfolders = value),
+                          ),
+                        ],
                       ),
-                    ),
-                    _sectionLabel(context, AppStrings.importedDate),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: <Widget>[
-                        _TonalChoicePill(
-                          key: const ValueKey<String>('filter-date-all'),
-                          label: AppStrings.dateFilterAllTime,
-                          selected:
-                              _dateFilter.preset == ImportDatePreset.allTime,
-                          onTap: () => setState(
-                            () => _dateFilter = const ImportDateFilter.allTime(),
-                          ),
-                        ),
-                        _TonalChoicePill(
-                          key: const ValueKey<String>('filter-date-today'),
-                          label: AppStrings.dateFilterToday,
-                          selected: _dateFilter.preset == ImportDatePreset.today,
-                          onTap: () => setState(
-                            () => _dateFilter = const ImportDateFilter.today(),
-                          ),
-                        ),
-                        _TonalChoicePill(
-                          key: const ValueKey<String>('filter-date-last7'),
-                          label: AppStrings.dateFilterLast7Days,
-                          selected:
-                              _dateFilter.preset == ImportDatePreset.last7Days,
-                          onTap: () => setState(
-                            () =>
-                                _dateFilter = const ImportDateFilter.last7Days(),
-                          ),
-                        ),
-                        _TonalChoicePill(
-                          key: const ValueKey<String>('filter-date-month'),
-                          label: AppStrings.dateFilterThisMonth,
-                          selected:
-                              _dateFilter.preset == ImportDatePreset.thisMonth,
-                          onTap: () => setState(
-                            () =>
-                                _dateFilter = const ImportDateFilter.thisMonth(),
-                          ),
-                        ),
-                        _TonalChoicePill(
-                          key: const ValueKey<String>('filter-date-custom'),
-                          label: customFilter.isActive
-                              ? customFilter.label()
-                              : AppStrings.dateFilterCustom,
-                          selected: customFilter.isActive,
-                          onTap: _pickCustomRange,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      margin: EdgeInsets.zero,
-                      child: SwitchListTile(
-                        key: const ValueKey<String>('filter-favorites-only'),
-                        minTileHeight: AppSizes.minTouchTarget + 8,
-                        title: const Text(AppStrings.favoritesOnly),
-                        secondary: const Icon(Icons.star_outline_rounded),
-                        value: _favoritesOnly,
-                        onChanged: (bool value) =>
-                            setState(() => _favoritesOnly = value),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      AppStrings.filterScopeHint,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: brand.textSecondary,
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -395,9 +420,190 @@ class _FilterSheetState extends State<_FilterSheet> {
       ),
     );
   }
+
+  Widget _folderRow() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _row(
+          key: const ValueKey<String>('filter-folder-row'),
+          label: AppStrings.folder,
+          value: _folderValue(),
+          onTap: _openFolderSelectorSheet,
+        ),
+        // Hidden option keys for compatibility with tests selecting a folder
+        // directly are provided in the secondary selector.
+      ],
+    );
+  }
+
+  Future<void> _openFolderSelectorSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppSheetHeader(
+                title: AppStrings.folder,
+                onClose: () => Navigator.of(sheetContext).pop(),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _TonalChoicePill(
+                key: const ValueKey<String>('filter-folder-all'),
+                label: AppStrings.allFolders,
+                selected: _folderId == null && !_unfiledOnly,
+                onTap: () {
+                  _selectFolder(null, unfiled: false);
+                  Navigator.of(sheetContext).pop();
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _TonalChoicePill(
+                key: const ValueKey<String>('filter-folder-unfiled'),
+                label: AppStrings.unfiled,
+                selected: _unfiledOnly,
+                onTap: () {
+                  _selectFolder(null, unfiled: true);
+                  Navigator.of(sheetContext).pop();
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (final Folder folder in _sortedFolders(widget.folders)) ...<Widget>[
+                _TonalChoicePill(
+                  key: ValueKey<String>('filter-folder-${folder.id}'),
+                  label: _folderPath(folder.id),
+                  selected: _folderId == folder.id,
+                  onTap: () {
+                    _selectFolder(folder.id, unfiled: false);
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              const SizedBox(height: AppSpacing.sm),
+              if (widget.repository != null)
+                AppSecondaryButton(
+                  label: 'Choose folder…',
+                  icon: Icons.folder_open_outlined,
+                  onPressed: () async {
+                    Navigator.of(sheetContext).pop();
+                    final FolderPickerSelection? selection = await showFolderPicker(
+                      context,
+                      repository: widget.repository!,
+                      title: AppStrings.folder,
+                      rootLabel: AppStrings.allFolders,
+                      confirmLabel: AppStrings.apply,
+                      initialFolderId: _folderId,
+                    );
+                    if (selection == null) return;
+                    _selectFolder(selection.folderId, unfiled: false);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openDateSelector() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppSheetHeader(
+                title: AppStrings.importedDate,
+                onClose: () => Navigator.of(sheetContext).pop(),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (final (ImportDatePreset preset, String label, ImportDateFilter filter)
+                  in <(ImportDatePreset, String, ImportDateFilter)>[
+                    (
+                      ImportDatePreset.allTime,
+                      AppStrings.dateFilterAllTime,
+                      const ImportDateFilter.allTime(),
+                    ),
+                    (
+                      ImportDatePreset.today,
+                      AppStrings.dateFilterToday,
+                      const ImportDateFilter.today(),
+                    ),
+                    (
+                      ImportDatePreset.last7Days,
+                      AppStrings.dateFilterLast7Days,
+                      const ImportDateFilter.last7Days(),
+                    ),
+                    (
+                      ImportDatePreset.thisMonth,
+                      AppStrings.dateFilterThisMonth,
+                      const ImportDateFilter.thisMonth(),
+                    ),
+                  ]) ...<Widget>[
+                _TonalChoicePill(
+                  key: ValueKey<String>(_dateKey(preset)),
+                  label: label,
+                  selected: _dateFilter.preset == preset,
+                  onTap: () {
+                    setState(() => _dateFilter = filter);
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              _TonalChoicePill(
+                key: const ValueKey<String>('filter-date-custom'),
+                label: _dateFilter.preset == ImportDatePreset.custom
+                    ? _dateFilter.label()
+                    : AppStrings.dateFilterCustom,
+                selected: _dateFilter.preset == ImportDatePreset.custom,
+                onTap: () async {
+                  Navigator.of(sheetContext).pop();
+                  await _pickCustomRange();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Folder> _sortedFolders(List<Folder> folders) {
+    final List<Folder> sorted = List<Folder>.of(folders)
+      ..sort((a, b) {
+        final int byPath = _folderPath(a.id).compareTo(_folderPath(b.id));
+        return byPath != 0 ? byPath : a.id.compareTo(b.id);
+      });
+    return sorted;
+  }
+
+  // Keys used by tests expect filter-category-all etc. The date keys in old
+  // tests used filter-date-today etc; keep those.
 }
 
-/// Compact tonal choice used in the shared filter sheet.
 class _TonalChoicePill extends StatelessWidget {
   const _TonalChoicePill({
     super.key,
@@ -451,16 +657,13 @@ class _TonalChoicePill extends StatelessWidget {
             child: AnimatedDefaultTextStyle(
               duration: motion,
               curve: Curves.easeOut,
-              style:
-                  (Theme.of(context).textTheme.labelLarge ?? const TextStyle())
-                      .copyWith(
-                        color: selected
-                            ? scheme.onPrimaryContainer
-                            : brand.textPrimary,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
+              style: (Theme.of(context).textTheme.labelLarge ?? const TextStyle())
+                  .copyWith(
+                    color: selected
+                        ? scheme.onPrimaryContainer
+                        : brand.textPrimary,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
               child: Align(
                 alignment: Alignment.center,
                 widthFactor: 1,
