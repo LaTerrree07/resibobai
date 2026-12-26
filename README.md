@@ -1,14 +1,65 @@
-# ResiboBai — master development handoff v1.0
-Naay resibo, walay lusot.
+# ResiboBai
 
-Android-first, offline-first screenshot organizer. Planning and assets only; no Flutter application has been created or tested. This is the canonical handoff. Extract so this README is at `C:\Projects\ResiboBai\README.md` (not a nested duplicate). Preserve existing files and never overwrite an existing Git repository blindly.
+Offline-first screenshot organizer for Android.
 
-## Start here
-1. Read FREEBUFF_START_HERE.md and AGENTS.md. Review the project files and privacy rules before allowing any agent commands.
-2. Verify Git, Freebuff, Flutter and private GitHub repository access. Connect the physical phone when available; no emulator.
-3. Launch Freebuff locally from the project root. Send the contents of `MASTER_EXECUTION_PROMPT.md` once to authorize the scoped continuous run. No separate milestone prompts are required unless resuming or debugging.
-4. Inspect DEVELOPMENT_PROGRESS.md and Git commits afterward. Do not merge into main until owner review and physical QA.
+ResiboBai keeps screenshots searchable without cloud access. It imports images from
+the device photo picker, runs on-device OCR, categorizes them, and stores them in
+a local SQLite database.
 
-The master prompt authorizes M00–M11 only, conditional on gates. M12 public release, signing and APK distribution are deferred. Freebuff is interactive and may stop on approval prompts, limits, errors, authentication or tool access; no overnight completion guarantee. Project instructions are not a security sandbox. Do not grant blanket access.
+ResiboBai is an independently developed personal project built with
+AI-assisted development using Freebuff.
 
-The included existing brand PNG/SVG assets and design specification are real files. Manrope font and its OFL license must be obtained from the official source at implementation; not bundled. No Figma source, outlined wordmark, APK, signing key, private data or application code is provided. All QA statuses are unperformed. The package contains synthetic fixture images and reference labels; they are not OCR results.
+## Features
+
+- Import screenshots through the Android system photo picker.
+- On-device OCR with Google ML Kit (offline).
+- Automatic categorization using a bundled keyword dictionary.
+- Full-text search across OCR text, filenames, categories, folders, notes and
+  legacy metadata.
+- Nested folders, favorites and personal notes.
+- Category, folder and date filters.
+- Batch select, move, favorite and delete.
+- Exact duplicate detection.
+- Light, dark and system themes.
+- Manrope typography.
+
+## Tech stack
+
+[![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com)
+[![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org)
+[![Google ML Kit](https://img.shields.io/badge/Google%20ML%20Kit-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://developers.google.com/ml-kit)
+[![Material Design 3](https://img.shields.io/badge/Material%20Design%203-757575?style=for-the-badge&logo=materialdesign&logoColor=white)](https://m3.material.io)
+
+## Development tools
+
+[![Visual Studio Code](https://img.shields.io/badge/Visual%20Studio%20Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com)
+[![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)](https://git-scm.com)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com)
+
+## Setup
+
+Prerequisites: Flutter 3.47+, Android SDK, JDK 17.
+
+```
+cd 10_Application_Source/resibobai
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+## Privacy
+
+All data stays on the device. The app has no network permission of its own and
+does not upload screenshots or OCR text. Backups are disabled.
+
+## Known limitations
+
+See `07_Testing_and_QA/KNOWN_LIMITATIONS.md`.
+
+## License
+
+The app bundles the Manrope font under the SIL Open Font License. See
+`10_Application_Source/resibobai/assets/licenses/Manrope-OFL.txt`.

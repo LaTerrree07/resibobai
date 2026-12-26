@@ -203,3 +203,12 @@ UI visuals, TalkBack and gestures are still unverified on a device.
    at least 48 dp.
 10. **Reduced motion**: with system animations off, tonal selections, filter
     pills and onboarding dots change without animation.
+
+## M25-M29 release preparation (PENDING DEVICE QA)
+1. **Version**: Settings > About shows 1.0.0 (build 1); launcher label is
+   ResiboBai.
+2. **Release build**: install the signed APK (once a keystore exists); verify
+   OCR, import, search and folders work under R8 minification.
+3. **Beta install/update**: install over an existing v0.x debug build; data
+   preserved; no crash.
+4. **Documentation**: README renders badges; changelog and release notes present.

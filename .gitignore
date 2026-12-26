@@ -34,3 +34,5 @@ local.properties
 .freebuff/
 .agents/
 .vscode/
+# Archived internal prompts, reports and development logs (not tracked)
+archive/
