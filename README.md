@@ -46,6 +46,33 @@
   <img src="docs/screenshots/details.png" alt="Details screen" width="24%" />
 </p>
 
+## Installation (Android)
+
+For ordinary users. No account, internet connection for core features, or computer is required.
+
+Minimum supported Android version: Android 7.0 (API 24) or later.
+
+1. Visit the GitHub Releases page.
+2. Download the appropriate ResiboBai APK using your Android phone.
+3. Open the downloaded APK from your Downloads folder.
+4. If prompted, allow installation from the browser or file manager you are using.
+5. Tap Install.
+6. Open ResiboBai and start importing screenshots.
+
+No signed release APK is published yet. The public download is not available at this time.
+
+<p align="center">
+  <a href="https://github.com/LaTerrree07/resibobai/releases">
+    <img src="https://img.shields.io/badge/Download-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+  </a>
+</p>
+
+When a release is available, the APK download will be on the
+[GitHub Releases page](https://github.com/LaTerrree07/resibobai/releases).
+
+To update: install the newer APK over the existing app. Do not uninstall first.
+Uninstalling first may remove your local data.
+
 ## Overview
 
 ResiboBai is an Android app for organizing screenshots. It imports images through the
@@ -80,7 +107,7 @@ The app uses a simplified MVVM structure with ChangeNotifier and repositories.
 
 See `docs/ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`, and `docs/DATA_STORAGE.md` for details.
 
-## Setup
+## Developer setup
 
 Prerequisites: Flutter 3.47+, Android SDK, JDK 17.
 
