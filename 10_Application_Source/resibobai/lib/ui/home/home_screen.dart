@@ -6,6 +6,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/models/screenshot.dart';
+import '../../data/models/app_enums.dart';
 import '../../data/models/settings_models.dart';
 import '../../data/services/archive_storage_service.dart';
 import '../core/widgets/app_search_field.dart';
@@ -657,7 +658,8 @@ class ScreenshotTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      OcrStatusLabel(compact: true, status: screenshot.ocrStatus),
+                      if (screenshot.ocrStatus != OcrStatus.recognized)
+                        OcrStatusLabel(compact: true, status: screenshot.ocrStatus),
                     ],
                   ),
                 ],

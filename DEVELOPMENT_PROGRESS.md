@@ -392,3 +392,16 @@ Baseline checkpoint `ad83576` (M11). Read AGENTS.md, PROJECT_REQUIREMENTS.md, DE
 - Back navigation audit: secondary and nested destinations keep visible system back controls; Details preserves originating view, filters, sorting and scroll position.
 - Tests updated to the new filter sheet keys; no database or dependency changes.
 - Checks: `flutter analyze` clean (info/warnings only); `flutter test` 238 passed; `flutter build apk --debug` exit 0. Device/visual checks NOT PERFORMED (PENDING DEVICE QA).
+
+## 2026-12-26 — M24-F actual device UI correction
+
+- Library metadata and Sort, Grid/List and Filter now share one horizontal row at normal phone widths, with a fallback only for narrow screens or enlarged text.
+- Removed the redundant "Sort:" prefix; sort label now shows the active order only.
+- Segmented tab contents are centered.
+- Reduced top spacing before the screenshot grid.
+- Filter button now has a tonal background and remains compact.
+- OCR completion no longer shows green checkmarks in screenshot cards; less intrusive status remains for non-recognized states.
+- Resolved all flutter analyze warnings and information diagnostics.
+- Added a regression test that checks metadata and toolbar actions share one row at a representative normal phone width.
+- Regenerated host-rendered after previews.
+- Checks: `flutter analyze` clean; `flutter test` 239 passed; `flutter build apk --debug` exit 0.

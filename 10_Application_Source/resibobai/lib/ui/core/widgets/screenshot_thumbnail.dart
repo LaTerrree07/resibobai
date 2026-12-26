@@ -106,13 +106,13 @@ class OcrStatusLabel extends StatelessWidget {
   static IconData iconFor(OcrStatus status) => switch (status) {
     OcrStatus.pending => Icons.schedule_outlined,
     OcrStatus.processing => Icons.autorenew,
-    OcrStatus.recognized => Icons.check_circle_outline,
+    OcrStatus.recognized => Icons.text_snippet_outlined,
     OcrStatus.noText => Icons.text_fields_outlined,
     OcrStatus.failed => Icons.error_outline,
   };
 
   Color _color(AppBrandColors brand) => switch (status) {
-    OcrStatus.recognized => brand.success,
+    OcrStatus.recognized => brand.textSecondary,
     OcrStatus.failed => brand.error,
     OcrStatus.pending || OcrStatus.processing => brand.information,
     OcrStatus.noText => brand.textSecondary,

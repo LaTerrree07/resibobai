@@ -182,6 +182,7 @@ class TonalSegmentedControl<T> extends StatelessWidget {
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
                       if (segment.icon != null) ...<Widget>[
                         Icon(

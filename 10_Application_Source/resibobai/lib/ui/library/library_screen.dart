@@ -537,89 +537,117 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ],
                       ),
                       if (!foldersView) ...<Widget>[
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Row(
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final bool stacked =
+                                MediaQuery.textScalerOf(context).scale(1) >=
+                                    1.6 ||
+                                MediaQuery.sizeOf(context).width < 360;
+                            final Widget metadata = Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Text(
-                                        '${viewModel.hasActiveFilters ? viewModel.total : viewModel.allTotal} screenshots',
-                                        style: Theme.of(context).textTheme.titleSmall,
-                                      ),
-                                      Text(
-                                        '${AppStrings.sortBy}: ${viewModel.sortOrder == LibrarySortOrder.newestFirst ? AppStrings.sortNewest : AppStrings.sortOldest}',
-                                        style: Theme.of(context).textTheme.bodySmall
-                                            ?.copyWith(color: brand.textSecondary),
-                                      ),
-                                    ],
-                                  ),
+                                Text(
+                                  '${viewModel.hasActiveFilters ? viewModel.total : viewModel.allTotal} screenshots',
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                Text(
+                                  viewModel.sortOrder == LibrarySortOrder.newestFirst
+                                      ? AppStrings.sortNewest
+                                      : AppStrings.sortOldest,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: brand.textSecondary),
                                 ),
                               ],
-                            ),
-                            Wrap(
-                              alignment: WrapAlignment.end,
-                              spacing: AppSpacing.xs,
-                              runSpacing: AppSpacing.xs,
+                            );
+                            final Widget actions = Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
-                            PopupMenuButton<LibrarySortOrder>(
-                              tooltip: AppStrings.sortBy,
-                              icon: const Icon(Icons.swap_vert_rounded),
-                              padding: const EdgeInsets.all(AppSpacing.sm),
-                              iconSize: 22,
-                              initialValue: viewModel.sortOrder,
-                              onSelected: viewModel.setSortOrder,
-                              itemBuilder: (context) =>
-                                  <PopupMenuEntry<LibrarySortOrder>>[
+                                PopupMenuButton<LibrarySortOrder>(
+                                  tooltip: AppStrings.sortBy,
+                                  icon: const Icon(Icons.swap_vert_rounded),
+                                  padding:
+                                      const EdgeInsets.all(AppSpacing.md),
+                                  iconSize: 22,
+                                  initialValue: viewModel.sortOrder,
+                                  onSelected: viewModel.setSortOrder,
+                                  itemBuilder: (context) =>
+                                      <PopupMenuEntry<LibrarySortOrder>>[
                                     CheckedPopupMenuItem<LibrarySortOrder>(
                                       value: LibrarySortOrder.newestFirst,
-                                      checked:
-                                          viewModel.sortOrder ==
+                                      checked: viewModel.sortOrder ==
                                           LibrarySortOrder.newestFirst,
                                       child: const Text(AppStrings.sortNewest),
                                     ),
                                     CheckedPopupMenuItem<LibrarySortOrder>(
                                       value: LibrarySortOrder.oldestFirst,
-                                      checked:
-                                          viewModel.sortOrder ==
+                                      checked: viewModel.sortOrder ==
                                           LibrarySortOrder.oldestFirst,
                                       child: const Text(AppStrings.sortOldest),
                                     ),
                                   ],
-                            ),
-                            IconButton(
-                              tooltip:
-                                  viewModel.viewMode == LibraryViewMode.grid
-                                  ? AppStrings.listView
-                                  : AppStrings.gridView,
-                              onPressed: viewModel.toggleViewMode,
-                              icon: Icon(
-                                viewModel.viewMode == LibraryViewMode.grid
-                                    ? Icons.view_list_outlined
-                                    : Icons.grid_view_outlined,
-                              ),
-                            ),
-                            IconButton(
-                              key: const ValueKey<String>(
-                                'library-filter-button',
-                              ),
-                              tooltip: AppStrings.filter,
-                              onPressed: _openFilters,
-                              icon: Badge(
-                                isLabelVisible: viewModel.hasActiveFilters,
-                                label: viewModel.hasActiveFilters
-                                    ? Text('${_activeFilterCount(viewModel)}')
-                                    : null,
-                                smallSize: 8,
-                                child: const Icon(Icons.tune_rounded),
-                              ),
-                            ),
+                                ),
+                                IconButton(
+                                  tooltip: viewModel.viewMode == LibraryViewMode.grid
+                                      ? AppStrings.listView
+                                      : AppStrings.gridView,
+                                  onPressed: viewModel.toggleViewMode,
+                                  icon: Icon(
+                                    viewModel.viewMode == LibraryViewMode.grid
+                                        ? Icons.view_list_outlined
+                                        : Icons.grid_view_outlined,
+                                  ),
+                                ),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.sm,
+                                    ),
+                                  ),
+                                  child: IconButton(
+                                    key: const ValueKey<String>(
+                                      'library-filter-button',
+                                    ),
+                                    tooltip: AppStrings.filter,
+                                    onPressed: _openFilters,
+                                    icon: Badge(
+                                      isLabelVisible: viewModel.hasActiveFilters,
+                                      label: viewModel.hasActiveFilters
+                                          ? Text(
+                                              '${_activeFilterCount(viewModel)}',
+                                            )
+                                          : null,
+                                      smallSize: 8,
+                                      child: const Icon(Icons.tune_rounded),
+                                    ),
+                                  ),
+                                ),
                               ],
-                            ),
-                          ],
+                            );
+                            if (stacked) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  metadata,
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: actions,
+                                  ),
+                                ],
+                              );
+                            }
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: <Widget>[
+                                Expanded(child: metadata),
+                                const SizedBox(width: AppSpacing.sm),
+                                actions,
+                              ],
+                            );
+                          },
                         ),
                         if (viewModel.hasActiveFilters) ...<Widget>[
                           const SizedBox(height: AppSpacing.xs),
@@ -731,7 +759,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             horizontal,
-            AppSpacing.sm,
+            AppSpacing.xs,
             horizontal,
             AppSpacing.xxl,
           ),
@@ -883,8 +911,10 @@ class _ListTile extends StatelessWidget {
                         color: brand.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    OcrStatusLabel(status: screenshot.ocrStatus),
+                    if (screenshot.ocrStatus != OcrStatus.recognized) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xs),
+                      OcrStatusLabel(status: screenshot.ocrStatus),
+                    ],
                   ],
                 ),
               ),

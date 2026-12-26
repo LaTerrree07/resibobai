@@ -275,7 +275,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ],
                 ),
               ),
-              if (trailing != null) trailing,
+              ?trailing,
               const Icon(Icons.chevron_right_rounded),
             ],
           ),
@@ -286,7 +286,6 @@ class _FilterSheetState extends State<_FilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final AppBrandColors brand = AppBrandColors.of(context);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(

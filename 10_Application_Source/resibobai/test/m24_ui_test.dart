@@ -260,6 +260,50 @@ void main() {
       }
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'Library metadata and toolbar actions share one row at normal width',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1170, 2532);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final deps = await buildTestDependencies(screenshots: await _repo());
+        await tester.pumpWidget(ResiboBaiApp(dependencies: deps));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Library'));
+        await tester.pumpAndSettle();
+
+        final Offset countCenter = tester.getCenter(
+          find.text('2 screenshots'),
+        );
+        final Offset filterCenter = tester.getCenter(
+          find.byKey(const ValueKey<String>('library-filter-button')),
+        );
+        final Offset sortCenter = tester.getCenter(
+          find.byTooltip(AppStrings.sortBy),
+        );
+        final Offset gridCenter = tester.getCenter(
+          find.byTooltip(AppStrings.listView),
+        );
+
+        expect(filterCenter.dx, greaterThan(countCenter.dx));
+        expect(sortCenter.dx, greaterThan(countCenter.dx));
+        expect(gridCenter.dx, greaterThan(countCenter.dx));
+        expect(
+          (countCenter.dy - filterCenter.dy).abs(),
+          lessThan(24),
+          reason: 'metadata and filter should share one row',
+        );
+        expect(
+          (sortCenter.dy - filterCenter.dy).abs(),
+          lessThan(8),
+          reason: 'toolbar actions should align',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
 
