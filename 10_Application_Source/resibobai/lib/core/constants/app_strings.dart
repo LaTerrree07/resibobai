@@ -370,5 +370,5 @@ abstract final class AppStrings {
 
   static const String aboutDescription =
       'An offline-first screenshot organizer. Less scrolling. More finding.';
-  static const String appVersion = '0.1.0 (build 1)';
+  static const String appVersion = '1.0.0 (build 1)';
 }
