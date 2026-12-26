@@ -48,31 +48,24 @@
 
 ## Installation (Android)
 
-For ordinary users. No account, internet connection for core features, or computer is required.
+No account, internet connection for core features, or computer is required.
 
 Minimum supported Android version: Android 7.0 (API 24) or later.
-APK version: 1.0.0.
-
-1. Open the Google Drive download link on your Android phone.
-2. Download the ResiboBai APK.
-3. Open the downloaded APK from your Downloads folder.
-4. If prompted, allow installation from the browser or file manager you are using.
-5. Tap Install.
-6. Open ResiboBai and start importing screenshots.
-
-This download is a debug build for manual testing. It is not a signed release.
+APK version: 1.0.0. This APK is a debug-signed testing build.
 
 <p align="center">
   <a href="https://drive.google.com/file/d/1oRgL0YivS_zQs5ZgUtxXoI4M7JFQ7WBW/view?usp=drive_link">
-    <img src="https://img.shields.io/badge/Download-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+    <img src="https://img.shields.io/badge/Download_APK-v1.0.0-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v1.0.0" />
   </a>
 </p>
 
-Download link:
-https://drive.google.com/file/d/1oRgL0YivS_zQs5ZgUtxXoI4M7JFQ7WBW/view?usp=drive_link
+1. Download the APK on your Android phone.
+2. Open it from your Downloads folder.
+3. Allow installation from your browser or file manager if prompted.
+4. Tap Install.
+5. Open ResiboBai and import screenshots.
 
-To update: install the newer APK over the existing app. Do not uninstall first.
-Uninstalling first may remove your local data.
+Updates require compatible signing certificates. Install the newer APK over the existing app. Do not uninstall first, or you may lose local data.
 
 ## Overview
 
