@@ -17,7 +17,7 @@
   <a href="#overview">Overview</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#setup">Setup</a> ·
+  <a href="#developer-setup">Setup</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#known-limitations">Known limitations</a>
 </p>
@@ -117,8 +117,9 @@ For signing and device setup, see `docs/RELEASE_SIGNING.md` and `docs/INSTALLATI
 
 ## Privacy
 
-All data stays on the device. The app has no network permission of its own and does not
-upload screenshots or OCR text. Backups are disabled.
+All data stays on the device. The release build has no network permission and does not
+upload screenshots or OCR text. Debug and profile builds include the internet permission
+for Flutter development tooling. Backups are disabled.
 
 See `docs/PRIVACY_AND_SECURITY.md`.
 
