@@ -17,7 +17,7 @@
   <a href="#overview">Overview</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#developer-setup">Setup</a> ·
+  <a href="#developer-setup">Developer setup</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#known-limitations">Known limitations</a>
 </p>
@@ -46,26 +46,10 @@
   <img src="docs/screenshots/details.png" alt="Details screen" width="24%" />
 </p>
 
-## Installation (Android)
+## Availability
 
-No account, internet connection for core features, or computer is required.
-
-Minimum supported Android version: Android 7.0 (API 24) or later.
-APK version: 1.0.0. This APK is a debug-signed testing build.
-
-<p align="center">
-  <a href="https://drive.google.com/file/d/1oRgL0YivS_zQs5ZgUtxXoI4M7JFQ7WBW/view?usp=drive_link">
-    <img src="https://img.shields.io/badge/Download_APK-v1.0.0-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v1.0.0" />
-  </a>
-</p>
-
-1. Download the APK on your Android phone.
-2. Open it from your Downloads folder.
-3. Allow installation from your browser or file manager if prompted.
-4. Tap Install.
-5. Open ResiboBai and import screenshots.
-
-Updates require compatible signing certificates. Install the newer APK over the existing app. Do not uninstall first, or you may lose local data.
+ResiboBai is shared as source code for review. This repository does not provide a public
+APK download. Developers can build the app from source using the instructions below.
 
 ## Overview
 
