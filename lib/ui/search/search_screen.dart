@@ -115,8 +115,11 @@ class _SearchScreenState extends State<SearchScreen> {
     );
     return SafeArea(
       bottom: false,
-      child: CustomScrollView(
-        slivers: <Widget>[
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+          child: CustomScrollView(
+            slivers: <Widget>[
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               horizontal,
@@ -153,14 +156,22 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      IconButton(
-                        key: const ValueKey<String>('search-filter-button'),
-                        tooltip: AppStrings.filter,
-                        onPressed: _openFilters,
-                        icon: Badge(
-                          isLabelVisible: viewModel.hasActiveFilters,
-                          smallSize: 8,
-                          child: const Icon(Icons.tune_rounded),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        child: IconButton(
+                          key: const ValueKey<String>('search-filter-button'),
+                          tooltip: AppStrings.filter,
+                          onPressed: _openFilters,
+                          icon: Badge(
+                            isLabelVisible: viewModel.hasActiveFilters,
+                            smallSize: 8,
+                            child: const Icon(Icons.tune_rounded),
+                          ),
                         ),
                       ),
                     ],
@@ -207,8 +218,10 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
           ),
-          ..._bodySlivers(context, horizontal),
-        ],
+              ..._bodySlivers(context, horizontal),
+            ],
+          ),
+        ),
       ),
     );
   }

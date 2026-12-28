@@ -368,6 +368,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       builder: (context, _) {
         final bool selection = viewModel.selectionMode;
         final bool canAct = !_busy && viewModel.selectedCount > 0;
+        final Iterable<Screenshot> selectedItems = viewModel.items.where(
+          (Screenshot item) => viewModel.isSelected(item.id),
+        );
+        final bool allSelectedFavorites =
+            selectedItems.isNotEmpty &&
+            selectedItems.every((Screenshot item) => item.isFavorite);
         final bool foldersView = viewModel.section == LibrarySection.folders;
         final bool folderBack = foldersView && _foldersViewModel.canGoBack;
         return PopScope(
@@ -382,9 +388,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
           },
           child: SafeArea(
             bottom: false,
-            child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSizes.maxContentWidth,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
               if (selection)
                 AppPagePadding(
                   padding: EdgeInsets.fromLTRB(
@@ -446,18 +457,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               ),
                             ),
                             IconButton(
-                              tooltip: AppStrings.addToFavorites,
+                              tooltip: allSelectedFavorites
+                                  ? AppStrings.removeFromFavorites
+                                  : AppStrings.addToFavorites,
                               onPressed: canAct
-                                  ? () => _batchFavorite(true)
+                                  ? () => _batchFavorite(!allSelectedFavorites)
                                   : null,
-                              icon: const Icon(Icons.star_border_rounded),
-                            ),
-                            IconButton(
-                              tooltip: AppStrings.removeFromFavorites,
-                              onPressed: canAct
-                                  ? () => _batchFavorite(false)
-                                  : null,
-                              icon: const Icon(Icons.star_rounded),
+                              icon: Icon(
+                                allSelectedFavorites
+                                    ? Icons.star_rounded
+                                    : Icons.star_border_rounded,
+                              ),
                             ),
                             IconButton(
                               tooltip: AppStrings.share,
@@ -559,54 +569,57 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 ),
                               ],
                             );
-                            final Widget actions = Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                PopupMenuButton<LibrarySortOrder>(
-                                  tooltip: AppStrings.sortBy,
-                                  icon: const Icon(Icons.swap_vert_rounded),
-                                  padding:
-                                      const EdgeInsets.all(AppSpacing.md),
-                                  iconSize: 22,
-                                  initialValue: viewModel.sortOrder,
-                                  onSelected: viewModel.setSortOrder,
-                                  itemBuilder: (context) =>
-                                      <PopupMenuEntry<LibrarySortOrder>>[
-                                    CheckedPopupMenuItem<LibrarySortOrder>(
-                                      value: LibrarySortOrder.newestFirst,
-                                      checked: viewModel.sortOrder ==
-                                          LibrarySortOrder.newestFirst,
-                                      child: const Text(AppStrings.sortNewest),
-                                    ),
-                                    CheckedPopupMenuItem<LibrarySortOrder>(
-                                      value: LibrarySortOrder.oldestFirst,
-                                      checked: viewModel.sortOrder ==
-                                          LibrarySortOrder.oldestFirst,
-                                      child: const Text(AppStrings.sortOldest),
-                                    ),
-                                  ],
+                            final Widget actions = Container(
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.sm,
                                 ),
-                                IconButton(
-                                  tooltip: viewModel.viewMode == LibraryViewMode.grid
-                                      ? AppStrings.listView
-                                      : AppStrings.gridView,
-                                  onPressed: viewModel.toggleViewMode,
-                                  icon: Icon(
-                                    viewModel.viewMode == LibraryViewMode.grid
-                                        ? Icons.view_list_outlined
-                                        : Icons.grid_view_outlined,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  PopupMenuButton<LibrarySortOrder>(
+                                    tooltip: AppStrings.sortBy,
+                                    icon: const Icon(Icons.swap_vert_rounded),
+                                    padding:
+                                        const EdgeInsets.all(AppSpacing.md),
+                                    iconSize: 22,
+                                    initialValue: viewModel.sortOrder,
+                                    onSelected: viewModel.setSortOrder,
+                                    itemBuilder: (context) =>
+                                        <PopupMenuEntry<LibrarySortOrder>>[
+                                      CheckedPopupMenuItem<LibrarySortOrder>(
+                                        value: LibrarySortOrder.newestFirst,
+                                        checked: viewModel.sortOrder ==
+                                            LibrarySortOrder.newestFirst,
+                                        child: const Text(
+                                          AppStrings.sortNewest,
+                                        ),
+                                      ),
+                                      CheckedPopupMenuItem<LibrarySortOrder>(
+                                        value: LibrarySortOrder.oldestFirst,
+                                        checked: viewModel.sortOrder ==
+                                            LibrarySortOrder.oldestFirst,
+                                        child: const Text(AppStrings.sortOldest),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHigh,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.sm,
+                                  IconButton(
+                                    tooltip:
+                                        viewModel.viewMode == LibraryViewMode.grid
+                                        ? AppStrings.listView
+                                        : AppStrings.gridView,
+                                    onPressed: viewModel.toggleViewMode,
+                                    icon: Icon(
+                                      viewModel.viewMode == LibraryViewMode.grid
+                                          ? Icons.view_list_outlined
+                                          : Icons.grid_view_outlined,
                                     ),
                                   ),
-                                  child: IconButton(
+                                  IconButton(
                                     key: const ValueKey<String>(
                                       'library-filter-button',
                                     ),
@@ -623,8 +636,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                       child: const Icon(Icons.tune_rounded),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             );
                             if (stacked) {
                               return Column(
@@ -683,7 +696,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     onOpenDetails: widget.onOpenDetails,
                   ),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         );
