@@ -67,6 +67,12 @@ class AppSearchField extends StatelessWidget {
                 icon: const Icon(Icons.close),
                 onPressed: onClear,
               )
+            : readOnly && onTap != null
+            ? Icon(
+                Icons.arrow_forward_rounded,
+                size: AppSizes.iconCompact,
+                color: brand.textSecondary,
+              )
             : null,
         helperStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: brand.textSecondary,

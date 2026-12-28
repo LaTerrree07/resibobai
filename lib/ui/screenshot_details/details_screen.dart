@@ -325,7 +325,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               )
-            : _details(context, _row!),
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSizes.maxContentWidth,
+                  ),
+                  child: _details(context, _row!),
+                ),
+              ),
       ),
     );
   }
